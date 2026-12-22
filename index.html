@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Coach Andrés" />
+  <meta name="theme-color" content="#0f172a" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <title>Coach Andrés</title>
+  <style>
+    :root { --bg:#0f172a; --card:#1e293b; --text:#f8fafc; --muted:#94a3b8; --accent:#10b981; --warn:#f59e0b; --danger:#ef4444; }
+    * { box-sizing:border-box; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
+    body { margin:0; padding:16px; background:var(--bg); color:var(--text); }
+    h1 { font-size:1.25rem; margin:0 0 12px; }
+    .card { background:var(--card); border-radius:14px; padding:14px; margin-bottom:14px; }
+    label { display:block; font-size:.82rem; color:var(--muted); margin:10px 0 4px; }
+    select, input, textarea, button {
+      width:100%; padding:11px; border-radius:10px; border:1px solid #334155;
+      background:#0b1220; color:var(--text); font-size:.95rem;
+    }
+    textarea { min-height:76px; resize:vertical; }
+    button { margin-top:12px; background:var(--accent); color:#052e16; font-weight:700; border:none; }
+    button:disabled { opacity:.6; }
+    .pill { display:inline-block; padding:4px 10px; border-radius:999px; font-size:.75rem; font-weight:700; margin-bottom:8px; }
+    .ok { background:#064e3b; color:#6ee7b7; }
+    .warn { background:#78350f; color:#fde68a; }
+    .bad { background:#7f1d1d; color:#fca5a5; }
+    pre { white-space:pre-wrap; word-break:break-word; font-size:.82rem; color:#cbd5e1; margin:8px 0 0; }
+  </style>
+</head>
+<body>
+  <h1>Coach Personal — Andrés</h1>
+
+  <div class="card">
+    <label for="mode">¿Qué vas a registrar?</label>
+    <select id="mode">
+      <option value="meal">Comida (foto o texto)</option>
+      <option value="workout">Entreno (máquina, discos o texto)</option>
+    </select>
+
+    <label for="kneePain">Dolor en rodillas (bursitis, 0 a 10)</label>
+    <input id="kneePain" type="number" min="0" max="10" value="0" />
+    <div id="kneeBadge" class="pill ok">Rodillas OK (0/10)</div>
+
+    <label for="note">Detalle rápido (opcional si subes foto)</label>
+    <textarea id="note" placeholder="Ej: 3 empanadas / Hip thrust 4x10 con 2x45 lb por lado"></textarea>
+
+    <label for="photo">Foto efímera (se analiza con Gemini y NO se guarda)</label>
+    <input id="photo" type="file" accept="image/*" capture="environment" />
+
+    <label style="display:flex;align-items:center;gap:8px;margin-top:10px;">
+      <input id="updateCheckin" type="checkbox" style="width:auto;" />
+      Guardar también en check-in diario
+    </label>
+
+    <button id="send">Analizar y registrar en Sheets</button>
+  </div>
+
+  <div class="card" id="resultCard" style="display:none;">
+    <div id="statusBadge" class="pill ok">Listo</div>
+    <pre id="out"></pre>
+  </div>
+
+  <script>
+    const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbzx8k-08F4Tx5R9iBBdcQn3j9nxTtd1X00_PJG1WgBuUKLLPHzy6KrJ7cKHoOZrjcfR/exec';
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+
+    const kneeInput = document.getElementById('kneePain');
+    const kneeBadge = document.getElementById('kneeBadge');
+    kneeInput.addEventListener('input', () => {
+      const v = Number(kneeInput.value || 0);
+      if (v >= 4) {
+        kneeBadge.className = 'pill bad';
+        kneeBadge.textContent = `Alerta bursitis (${v}/10): bajar impacto`;
+      } else if (v >= 2) {
+        kneeBadge.className = 'pill warn';
+        kneeBadge.textContent = `Precaución rodilla (${v}/10)`;
+      } else {
+        kneeBadge.className = 'pill ok';
+        kneeBadge.textContent = `Rodillas OK (${v}/10)`;
+      }
+    });
+
+    async function compressImage(file) {
+      if (!file) return null;
+      const bitmap = await createImageBitmap(file);
+      const scale = Math.min(1, 1024 / Math.max(bitmap.width, bitmap.height));
+      const canvas = Object.assign(document.createElement('canvas'), {
+        width: Math.round(bitmap.width * scale),
+        height: Math.round(bitmap.height * scale)
+      });
+      canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.72);
+      return { mimeType: 'image/jpeg', imageBase64: dataUrl.split(',')[1] };
+    }
+
+    document.getElementById('send').onclick = async () => {
+      const btn = document.getElementById('send');
+      const resultCard = document.getElementById('resultCard');
+      const statusBadge = document.getElementById('statusBadge');
+      const out = document.getElementById('out');
+
+      btn.disabled = true;
+      btn.textContent = 'Analizando...';
+      resultCard.style.display = 'block';
+      statusBadge.className = 'pill warn';
+      statusBadge.textContent = 'Procesando';
+      out.textContent = '';
+
+      try {
+        const photoEl = document.getElementById('photo');
+        const img = await compressImage(photoEl.files[0]);
+        const payload = {
+          mode: document.getElementById('mode').value,
+          kneePain: Number(kneeInput.value || 0),
+          note: document.getElementById('note').value.trim(),
+          updateCheckin: document.getElementById('updateCheckin').checked,
+          ...(img || {})
+        };
+
+        const res = await fetch(WEB_APP_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+
+        if (!data.ok) throw new Error(data.error || 'Error desconocido');
+        statusBadge.className = 'pill ok';
+        statusBadge.textContent = 'Registrado en Sheets';
+        out.textContent = JSON.stringify(data.coach, null, 2);
+        photoEl.value = '';
+      } catch (err) {
+        statusBadge.className = 'pill bad';
+        statusBadge.textContent = 'Error';
+        out.textContent = err.message;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Analizar y registrar en Sheets';
+      }
+    };
+  </script>
+</body>
+</html>
