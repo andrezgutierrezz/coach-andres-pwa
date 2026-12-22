@@ -9,14 +9,17 @@
   <title>Coach Andrés</title>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
-    :root { --bg:#0f172a; --card:#1e293b; --text:#f8fafc; --muted:#94a3b8; --accent:#10b981; --blue:#38bdf8; --warn:#f59e0b; --danger:#ef4444; }
+    :root { --bg:#0f172a; --card:#1e293b; --text:#f8fafc; --muted:#94a3b8; --accent:#10b981; --blue:#38bdf8; --warn:#f59e0b; }
     * { box-sizing:border-box; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
     body { margin:0; padding:14px 14px 96px; background:var(--bg); color:var(--text); }
     h1 { font-size:1.1rem; margin:0; }
     h2 { font-size:.98rem; margin:0 0 8px; }
-    .top-bar { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; }
+    .top-bar { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px; }
     .top-actions { display:flex; align-items:center; gap:8px; }
     .btn-refresh { width:auto; padding:7px 11px; border-radius:8px; border:1px solid #334155; background:#0b1220; color:var(--text); font-size:.82rem; font-weight:700; cursor:pointer; }
+    .loader-bar { display:flex; align-items:center; gap:8px; font-size:.8rem; color:var(--blue); margin-bottom:10px; min-height:22px; }
+    .spinner { width:15px; height:15px; border:2px solid #334155; border-top-color:var(--blue); border-radius:50%; animation:spin .8s linear infinite; }
+    @keyframes spin { to { transform:rotate(360deg); } }
     .tabs { display:flex; gap:8px; margin-bottom:12px; }
     .tab { flex:1; padding:10px; border-radius:10px; border:1px solid #334155; background:#0b1220; color:var(--muted); font-weight:700; font-size:.82rem; }
     .tab.active { background:var(--accent); color:#052e16; border-color:var(--accent); }
@@ -30,11 +33,13 @@
     .badge-ok { background:#064e3b; color:#6ee7b7; }
     .badge-warn { background:#78350f; color:#fde68a; }
     .ex-card { background:#0b1220; border:1px solid #334155; border-radius:10px; padding:10px; margin-bottom:8px; }
-    .ex-title { font-weight:700; font-size:.9rem; color:var(--text); }
+    .ex-title { font-weight:700; font-size:.9rem; }
     .ex-meta { font-size:.78rem; color:var(--muted); margin-top:3px; }
-    .toggle-group { display:flex; gap:6px; margin-bottom:10px; }
-    .toggle-btn { flex:1; padding:7px; border-radius:8px; border:1px solid #334155; background:#0b1220; color:var(--muted); font-size:.8rem; font-weight:700; }
+    .row-actions { display:flex; gap:8px; margin-top:8px; }
+    .toggle-group { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px; }
+    .toggle-btn { flex:1; min-width:44px; padding:6px 8px; border-radius:8px; border:1px solid #334155; background:#0b1220; color:var(--muted); font-size:.78rem; font-weight:700; }
     .toggle-btn.active { background:var(--blue); color:#082f49; border-color:var(--blue); }
+    canvas { width:100%; height:170px; background:#0b1220; border-radius:10px; margin-bottom:10px; }
     label { display:block; font-size:.8rem; color:var(--muted); margin:8px 0 4px; }
     select, input, textarea, button { width:100%; padding:10px; border-radius:10px; border:1px solid #334155; background:#0b1220; color:var(--text); font-size:.9rem; }
     button.primary { background:var(--accent); color:#052e16; font-weight:700; border:none; margin-top:10px; }
@@ -55,7 +60,10 @@
       <div id="gsiBtn"></div>
     </div>
   </div>
-  <div id="authStatus" style="font-size:.78rem;color:var(--warn);margin-bottom:10px;">Verificando sesión de Google...</div>
+  <div class="loader-bar">
+    <div id="spinner" class="spinner hidden"></div>
+    <span id="authStatus" style="color:var(--warn);">Verificando sesión de Google...</span>
+  </div>
 
   <div class="tabs">
     <button class="tab active" onclick="showTab('resumen', this)">Resumen del día</button>
@@ -65,15 +73,6 @@
 
   <!-- RESUMEN DEL DÍA -->
   <section id="tab-resumen">
-    <div id="proposalBox" class="card alert hidden">
-      <h2>Propuesta de ajuste de rutina</h2>
-      <p id="proposalReason" style="font-size:.85rem;margin:4px 0 8px;"></p>
-      <div style="display:flex;gap:8px;">
-        <button class="primary" onclick="decideProposal('apply_proposal')">Aplicar ajuste</button>
-        <button class="secondary" onclick="decideProposal('keep_previous')">Mantener anterior</button>
-      </div>
-    </div>
-
     <div class="card">
       <h2>Balance de hoy vs. meta del nutriólogo</h2>
       <div class="grid">
@@ -82,7 +81,7 @@
         <div class="stat"><div class="lbl">Carbohidratos</div><div class="val" id="m-carb">--</div></div>
         <div class="stat"><div class="lbl">Grasa</div><div class="val" id="m-fat">--</div></div>
       </div>
-      <p id="nutriSummary" style="font-size:.84rem;color:#cbd5e1;margin:10px 0 6px;">Pulsa Acceder o Actualizar para cargar tus datos.</p>
+      <p id="nutriSummary" style="font-size:.84rem;color:#cbd5e1;margin:10px 0 6px;">Pulsa Acceder o Actualizar.</p>
       <div style="font-size:.8rem;color:#94a3b8;">
         <div><strong>Opción casa:</strong> <span id="optCasa">--</span></div>
         <div style="margin-top:4px;"><strong>Opción Bogotá:</strong> <span id="optBog">--</span></div>
@@ -126,30 +125,58 @@
 
   <!-- PLAN DE EJERCICIOS -->
   <section id="tab-plan" class="hidden">
+    <div id="proposalBox" class="card alert hidden">
+      <h2>Propuesta de ajuste de rutina (reemplaza la semana al confirmar)</h2>
+      <p id="proposalReason" style="font-size:.85rem;margin:4px 0 8px;"></p>
+      <div class="row-actions">
+        <button class="primary" onclick="decideProposal('apply_proposal')">Aplicar ajuste</button>
+        <button class="secondary" onclick="decideProposal('keep_previous')">Mantener anterior</button>
+      </div>
+    </div>
+
     <div class="card">
       <h2 id="planDayTitle">Plan de hoy — FitForAll Cedritos</h2>
       <p id="planDayMeta" style="font-size:.82rem;color:var(--muted);margin:0 0 10px;"></p>
       <div id="planTodayCards"></div>
-      <button class="secondary" id="toggleWeekBtn" onclick="toggleWeek()">Ver resto de la semana ▾</button>
+
+      <div class="row-actions">
+        <button class="secondary" onclick="openModifyModal()">Modificar hoy y resto de semana</button>
+        <button class="primary" onclick="generateRoutine()">Regenerar propuesta</button>
+      </div>
+
+      <div id="modifyBox" class="ex-card hidden" style="margin-top:10px;">
+        <label>¿Qué quieres ajustar?</label>
+        <textarea id="modAdjustment" placeholder="Ej: Bajar carga de pierna y priorizar torso/movilidad"></textarea>
+        <label>¿Por qué?</label>
+        <input id="modReason" type="text" placeholder="Ej: Molestia leve tras natación / fatiga" />
+        <button class="primary" onclick="submitModifyWeekPlan()">Enviar a deportólogo (propuesta semanal)</button>
+      </div>
+
+      <button class="secondary" id="toggleWeekBtn" onclick="toggleWeek()">Ver resto de la semana (Lun–Dom) ▾</button>
       <div id="planWeekCards" class="hidden" style="margin-top:10px;"></div>
-      <button class="primary" onclick="generateRoutine()">Generar / actualizar propuesta de rutina</button>
     </div>
   </section>
 
   <!-- MI MEMORIA -->
   <section id="tab-memoria" class="hidden">
     <div class="card">
-      <h2>Tracking de progreso</h2>
+      <h2>Histórico y cumplimiento</h2>
       <div class="toggle-group">
-        <button class="toggle-btn active" id="trkDailyBtn" onclick="setTrackMode('diario')">Diario</button>
-        <button class="toggle-btn" id="trkWeeklyBtn" onclick="setTrackMode('semanal')">Semanal (7 días)</button>
+        <button class="toggle-btn active" data-gran="diario" onclick="setGranularity('diario', this)">Diario</button>
+        <button class="toggle-btn" data-gran="semanal" onclick="setGranularity('semanal', this)">Semanal (Lun–Dom)</button>
       </div>
-      <div class="grid">
-        <div class="stat"><div class="lbl">Calorías consumidas</div><div class="val" id="t-kcal">--</div></div>
-        <div class="stat"><div class="lbl">% cumplimiento meta</div><div class="val" id="t-pct">--</div></div>
-        <div class="stat"><div class="lbl">Tiempo ejercicio est.</div><div class="val" id="t-time">--</div></div>
-        <div class="stat"><div class="lbl">Kcal quemadas est.</div><div class="val" id="t-burn">--</div></div>
+      <div class="toggle-group">
+        <button class="toggle-btn active" data-range="1W" onclick="setRange('1W', this)">1W</button>
+        <button class="toggle-btn" data-range="2W" onclick="setRange('2W', this)">2W</button>
+        <button class="toggle-btn" data-range="1M" onclick="setRange('1M', this)">1M</button>
+        <button class="toggle-btn" data-range="3M" onclick="setRange('3M', this)">3M</button>
+        <button class="toggle-btn" data-range="6M" onclick="setRange('6M', this)">6M</button>
+        <button class="toggle-btn" data-range="1Y" onclick="setRange('1Y', this)">1Y</button>
       </div>
+      <div class="ex-meta">Nutrición: calorías consumidas vs. meta + % cumplimiento</div>
+      <canvas id="chartNutri" width="600" height="220"></canvas>
+      <div class="ex-meta">Actividad: tiempo estimado (min) y kcal quemadas</div>
+      <canvas id="chartAct" width="600" height="220"></canvas>
     </div>
 
     <div class="card">
@@ -181,37 +208,34 @@
   <script>
     const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbzx8k-08F4Tx5R9iBBdcQn3j9nxTtd1X00_PJG1WgBuUKLLPHzy6KrJ7cKHoOZrjcfR/exec';
     const GOOGLE_CLIENT_ID = '25632641405-j85j7vp74sfoo8kf2d2u30s32m3g7ucs.apps.googleusercontent.com';
-    // Seguridad: idToken vive SOLO en memoria JS (nunca en localStorage/sessionStorage)
     let idToken = '';
     let pendingAction = null;
     let currentMode = 'meal';
     let lastDashboard = null;
-    let trackMode = 'diario';
+    let granularity = 'diario';
+    let rangeCode = '1W';
 
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
 
+    function setLoading(isLoading, msg) {
+      document.getElementById('spinner').classList.toggle('hidden', !isLoading);
+      if (msg) {
+        const st = document.getElementById('authStatus');
+        st.textContent = msg;
+        st.style.color = isLoading ? '#38bdf8' : '#6ee7b7';
+      }
+    }
+
     function handleCredentialResponse(resp) {
       idToken = resp.credential || '';
-      const st = document.getElementById('authStatus');
-      st.textContent = 'Sesión verificada con Google.';
-      st.style.color = '#6ee7b7';
-      if (pendingAction) {
-        const fn = pendingAction;
-        pendingAction = null;
-        fn();
-      } else {
-        loadDashboard();
-      }
+      setLoading(false, 'Sesión verificada con Google.');
+      if (pendingAction) { const fn = pendingAction; pendingAction = null; fn(); }
+      else loadDashboard();
     }
 
     window.onload = () => {
       if (window.google?.accounts?.id) {
-        google.accounts.id.initialize({
-          client_id: GOOGLE_CLIENT_ID,
-          callback: handleCredentialResponse,
-          auto_select: true,
-          cancel_on_tap_outside: false
-        });
+        google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: handleCredentialResponse, auto_select: true, cancel_on_tap_outside: false });
         google.accounts.id.renderButton(document.getElementById('gsiBtn'), { theme: 'outline', size: 'medium', text: 'signin' });
         google.accounts.id.prompt();
       }
@@ -221,6 +245,7 @@
       ['resumen','plan','memoria'].forEach(t => document.getElementById('tab-' + t).classList.toggle('hidden', t !== name));
       document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
+      if (name === 'memoria' && lastDashboard) renderCharts();
     }
 
     function openForm(mode) {
@@ -231,34 +256,25 @@
       document.getElementById('modalForm').classList.remove('hidden');
     }
 
+    function openModifyModal() {
+      document.getElementById('modifyBox').classList.toggle('hidden');
+    }
+
     function refreshDashboard() {
-      if (!idToken) {
-        pendingAction = loadDashboard;
-        google.accounts.id.prompt();
-        return;
-      }
+      if (!idToken) { pendingAction = loadDashboard; google.accounts.id.prompt(); return; }
       loadDashboard();
     }
 
-    async function postApi(payload) {
-      if (!idToken) {
-        pendingAction = () => postApi(payload);
-        google.accounts.id.prompt();
-        throw new Error('Renovando sesión de Google...');
-      }
-      const res = await fetch(WEB_APP_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ ...payload, idToken })
-      });
-      const data = await res.json();
-      if (data.code === 'UNAUTHORIZED') {
-        idToken = '';
-        document.getElementById('authStatus').textContent = 'Sesión expirada. Renovando con Google...';
-        document.getElementById('authStatus').style.color = '#f59e0b';
-        google.accounts.id.prompt();
-      }
-      return data;
+    async function postApi(payload, label = 'Procesando con Gemini...') {
+      if (!idToken) { pendingAction = () => postApi(payload, label); google.accounts.id.prompt(); throw new Error('Renovando sesión...'); }
+      setLoading(true, label);
+      try {
+        const res = await fetch(WEB_APP_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ ...payload, idToken }) });
+        const data = await res.json();
+        if (data.code === 'UNAUTHORIZED') { idToken = ''; setLoading(false, 'Sesión expirada. Renovando...'); google.accounts.id.prompt(); }
+        else setLoading(false, 'Datos sincronizados.');
+        return data;
+      } catch (e) { setLoading(false, 'Error de conexión.'); throw e; }
     }
 
     async function compressImage(file) {
@@ -286,54 +302,79 @@
       }
     }
 
-    function setTrackMode(mode) {
-      trackMode = mode;
-      document.getElementById('trkDailyBtn').classList.toggle('active', mode === 'diario');
-      document.getElementById('trkWeeklyBtn').classList.toggle('active', mode === 'semanal');
-      renderTracking(lastDashboard);
+    function rangeDays(code) {
+      return { '1W': 7, '2W': 14, '1M': 30, '3M': 90, '6M': 180, '1Y': 365 }[code] || 7;
     }
 
-    function renderTracking(d) {
-      if (!d) return;
-      if (trackMode === 'diario') {
-        const kcal = Math.round(d.totales_hoy?.kcal || 0);
-        const meta = Math.round(d.nutricion?.meta_kcal || 1800);
-        document.getElementById('t-kcal').textContent = `${kcal} / ${meta}`;
-        document.getElementById('t-pct').textContent = `${d.cumplimiento_diario_pct ?? 0}%`;
-        document.getElementById('t-time').textContent = `${d.actividad_hoy?.tiempo_estimado_min || 0} min`;
-        document.getElementById('t-burn').textContent = `${d.actividad_hoy?.kcal_estimadas_quemadas || 0} kcal`;
-      } else {
-        const kcal = Math.round(d.totales_semana?.kcal || 0);
-        const metaSem = Math.round((d.nutricion?.meta_kcal || 1800) * 7);
-        document.getElementById('t-kcal').textContent = `${kcal} / ${metaSem}`;
-        document.getElementById('t-pct').textContent = `${d.cumplimiento_semanal_pct ?? 0}%`;
-        document.getElementById('t-time').textContent = `${d.actividad_semana?.tiempo_estimado_min || 0} min`;
-        document.getElementById('t-burn').textContent = `${d.actividad_semana?.kcal_estimadas_quemadas || 0} kcal`;
+    function setGranularity(g, btn) {
+      granularity = g;
+      document.querySelectorAll('[data-gran]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderCharts();
+    }
+
+    function setRange(r, btn) {
+      rangeCode = r;
+      document.querySelectorAll('[data-range]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderCharts();
+    }
+
+    function drawBarChart(canvasId, items, valueKey, color, suffix = '') {
+      const cv = document.getElementById(canvasId);
+      const ctx = cv.getContext('2d');
+      ctx.clearRect(0, 0, cv.width, cv.height);
+      if (!items.length) {
+        ctx.fillStyle = '#94a3b8'; ctx.font = '14px sans-serif';
+        ctx.fillText('Sin registros en este rango.', 20, 110);
+        return;
       }
+      const maxVal = Math.max(1, ...items.map(x => Number(x[valueKey] || 0)));
+      const pad = 28, w = cv.width - pad * 2, h = cv.height - pad * 2;
+      const bw = Math.max(8, (w / items.length) - 6);
+      items.forEach((item, i) => {
+        const val = Number(item[valueKey] || 0);
+        const bh = (val / maxVal) * (h - 24);
+        const x = pad + i * (w / items.length) + 3;
+        const y = pad + h - bh;
+        ctx.fillStyle = color;
+        ctx.fillRect(x, y, bw, bh);
+        ctx.fillStyle = '#cbd5e1'; ctx.font = '11px sans-serif';
+        ctx.fillText(`${Math.round(val)}${suffix}`, x, Math.max(14, y - 4));
+        const lbl = (item.fecha || item.semana_inicio || '').slice(5);
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillText(lbl, x, cv.height - 8);
+      });
+    }
+
+    function renderCharts() {
+      if (!lastDashboard) return;
+      const days = rangeDays(rangeCode);
+      const cut = new Date(Date.now() - days * 86400000).toISOString().slice(0, 10);
+      const src = granularity === 'diario'
+        ? (lastDashboard.series_diarias || []).filter(r => r.fecha >= cut)
+        : (lastDashboard.series_semanales || []).filter(r => r.semana_inicio >= cut);
+      drawBarChart('chartNutri', src, 'kcal', '#10b981', 'k');
+      drawBarChart('chartAct', src, 'kcal_quemadas', '#38bdf8', 'q');
     }
 
     function renderPlan(plan) {
       const todayEl = document.getElementById('planTodayCards');
       const weekEl = document.getElementById('planWeekCards');
-      const titleEl = document.getElementById('planDayTitle');
-      const metaEl = document.getElementById('planDayMeta');
-
       if (!plan || !plan.hoy) {
-        todayEl.innerHTML = '<div class="ex-meta">Aún no hay rutina estructurada. Pulsa el botón verde para generar tu plan de hoy.</div>';
+        todayEl.innerHTML = '<div class="ex-meta">Aún no hay rutina activa. Pulsa Regenerar propuesta.</div>';
         weekEl.innerHTML = '';
         return;
       }
       const h = plan.hoy;
-      titleEl.textContent = `${h.dia || 'Hoy'} — ${h.enfoque || 'FitForAll Cedritos'}`;
-      metaEl.textContent = `Duración est.: ${h.duracion_min || 50} min · ${h.alerta_rodilla || 'Bajo impacto'}`;
-
+      document.getElementById('planDayTitle').textContent = `${h.dia || 'Hoy'} — ${h.enfoque || 'FitForAll Cedritos'}`;
+      document.getElementById('planDayMeta').textContent = `Duración est.: ${h.duracion_min || 55} min · ${h.alerta_rodilla || 'Bajo impacto'}`;
       todayEl.innerHTML = (h.bloques || []).map(b => `
         <div class="ex-card">
           <div class="ex-title">${b.ejercicio}</div>
           <div class="ex-meta">${b.maquina_o_equipo || ''} · <strong>${b.series_reps || ''}</strong> · ${b.carga_sugerida || ''} · Descanso: ${b.descanso || '60-90s'}</div>
         </div>
       `).join('');
-
       weekEl.innerHTML = (plan.semana || []).map(s => `
         <div class="ex-card">
           <div class="ex-title">${s.dia}: ${s.enfoque}</div>
@@ -346,7 +387,7 @@
       const el = document.getElementById('planWeekCards');
       const btn = document.getElementById('toggleWeekBtn');
       const hidden = el.classList.toggle('hidden');
-      btn.textContent = hidden ? 'Ver resto de la semana ▾' : 'Ocultar semana ▴';
+      btn.textContent = hidden ? 'Ver resto de la semana (Lun–Dom) ▾' : 'Ocultar semana ▴';
     }
 
     function renderDashboard(d) {
@@ -380,41 +421,24 @@
       }
 
       renderPlan(d.plan_activo);
-      renderTracking(d);
+      renderCharts();
       document.getElementById('examList').textContent = (d.examenes || []).map(x => `${x.fecha} — ${x.nombre_archivo}\n${x.hallazgos_clave}`).join('\n\n');
     }
 
-    async function loadDashboard() {
-      const data = await postApi({ action: 'dashboard' });
-      if (data.ok) renderDashboard(data.dashboard);
-    }
+    async function loadDashboard() { const data = await postApi({ action: 'dashboard' }, 'Cargando datos frescos...'); if (data.ok) renderDashboard(data.dashboard); }
 
     async function submitEvent() {
       const photoEl = document.getElementById('photo');
       const img = await compressImage(photoEl.files[0]);
-      const data = await postApi({
-        mode: currentMode,
-        momento: document.getElementById('momento').value,
-        kneePain: Number(document.getElementById('kneePain').value || 0),
-        note: document.getElementById('note').value.trim(),
-        ...(img || {})
-      });
+      const data = await postApi({ mode: currentMode, momento: document.getElementById('momento').value, kneePain: Number(document.getElementById('kneePain').value || 0), note: document.getElementById('note').value.trim(), ...(img || {}) }, 'Analizando y guardando...');
       document.getElementById('outCard').classList.remove('hidden');
       document.getElementById('out').textContent = JSON.stringify(data.coach || data, null, 2);
-      photoEl.value = '';
-      document.getElementById('note').value = '';
-      document.getElementById('modalForm').classList.add('hidden');
+      photoEl.value = ''; document.getElementById('note').value = ''; document.getElementById('modalForm').classList.add('hidden');
       if (data.dashboard) renderDashboard(data.dashboard);
     }
 
     async function submitCheckin() {
-      const data = await postApi({
-        action: 'checkin',
-        weightKg: Number(document.getElementById('ciWeight').value || 0),
-        sleepHours: Number(document.getElementById('ciSleep').value || 0),
-        kneePain: Number(document.getElementById('ciKnee').value || 0),
-        note: document.getElementById('ciNote').value.trim()
-      });
+      const data = await postApi({ action: 'checkin', weightKg: Number(document.getElementById('ciWeight').value || 0), sleepHours: Number(document.getElementById('ciSleep').value || 0), kneePain: Number(document.getElementById('ciKnee').value || 0), note: document.getElementById('ciNote').value.trim() }, 'Guardando check-in...');
       if (data.dashboard) renderDashboard(data.dashboard);
     }
 
@@ -423,22 +447,19 @@
       if (!file) return;
       const reader = new FileReader();
       reader.onload = async () => {
-        const base64 = reader.result.split(',')[1];
-        const data = await postApi({ action: 'exam', fileName: file.name, mimeType: file.type, fileBase64: base64 });
+        const data = await postApi({ action: 'exam', fileName: file.name, mimeType: file.type, fileBase64: reader.result.split(',')[1] }, 'Interpretando examen con Gemini...');
         if (data.dashboard) renderDashboard(data.dashboard);
       };
       reader.readAsDataURL(file);
     }
 
-    async function generateRoutine() {
-      const data = await postApi({ action: 'generate_routine', kneePain: Number(document.getElementById('ciKnee').value || 0) });
+    async function generateRoutine() { const data = await postApi({ action: 'generate_routine', kneePain: Number(document.getElementById('ciKnee').value || 0) }, 'Generando plan semanal...'); if (data.dashboard) renderDashboard(data.dashboard); }
+    async function submitModifyWeekPlan() {
+      const data = await postApi({ action: 'modify_week_plan', adjustment: document.getElementById('modAdjustment').value.trim(), reason: document.getElementById('modReason').value.trim() }, 'Redefiniendo semana con deportólogo...');
+      document.getElementById('modifyBox').classList.add('hidden');
       if (data.dashboard) renderDashboard(data.dashboard);
     }
-
-    async function decideProposal(decision) {
-      const data = await postApi({ action: decision });
-      if (data.dashboard) renderDashboard(data.dashboard);
-    }
+    async function decideProposal(decision) { const data = await postApi({ action: decision }, 'Actualizando plan...'); if (data.dashboard) renderDashboard(data.dashboard); }
   </script>
 </body>
 </html>
