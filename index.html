@@ -138,6 +138,7 @@
       <h2 id="planDayTitle">Plan de hoy — FitForAll Cedritos</h2>
       <p id="planDayMeta" style="font-size:.82rem;color:var(--muted);margin:0 0 10px;"></p>
       <div id="planTodayCards"></div>
+      <div id="auditBox" class="ex-meta" style="margin-top:8px;"></div>
 
       <div class="row-actions">
         <button class="secondary" onclick="openModifyModal()">Modificar hoy y resto de semana</button>
@@ -361,26 +362,55 @@
     function renderPlan(plan) {
       const todayEl = document.getElementById('planTodayCards');
       const weekEl = document.getElementById('planWeekCards');
-      if (!plan || !plan.hoy) {
-        todayEl.innerHTML = '<div class="ex-meta">Aún no hay rutina activa. Pulsa Regenerar propuesta.</div>';
+      const auditEl = document.getElementById('auditBox');
+      const order = ['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
+      const todayName = lastDashboard?.dia_hoy || order[(new Date().getDay() + 6) % 7];
+
+      const source = (plan && plan.hoy) ? plan : (lastDashboard?.propuesta_pendiente?.rutina || null);
+      if (!source || !source.hoy) {
+        todayEl.innerHTML = '<div class="ex-meta">Sin bloques cargados. Pulsa Regenerar propuesta.</div>';
         weekEl.innerHTML = '';
+        auditEl.textContent = '';
         return;
       }
-      const h = plan.hoy;
-      document.getElementById('planDayTitle').textContent = `${h.dia || 'Hoy'} — ${h.enfoque || 'FitForAll Cedritos'}`;
+
+      const h = source.hoy;
+      document.getElementById('planDayTitle').textContent = `Hoy (${todayName}) — ${h.enfoque || 'FitForAll Cedritos'}`;
       document.getElementById('planDayMeta').textContent = `Duración est.: ${h.duracion_min || 55} min · ${h.alerta_rodilla || 'Bajo impacto'}`;
-      todayEl.innerHTML = (h.bloques || []).map(b => `
-        <div class="ex-card">
-          <div class="ex-title">${b.ejercicio}</div>
-          <div class="ex-meta">${b.maquina_o_equipo || ''} · <strong>${b.series_reps || ''}</strong> · ${b.carga_sugerida || ''} · Descanso: ${b.descanso || '60-90s'}</div>
-        </div>
-      `).join('');
-      weekEl.innerHTML = (plan.semana || []).map(s => `
-        <div class="ex-card">
-          <div class="ex-title">${s.dia}: ${s.enfoque}</div>
-          <div class="ex-meta">${s.resumen}</div>
-        </div>
-      `).join('');
+
+      const bloques = Array.isArray(h.bloques) ? h.bloques : [];
+      todayEl.innerHTML = bloques.length
+        ? bloques.map(b => `
+            <div class="ex-card">
+              <div class="ex-title">${b.ejercicio || 'Ejercicio'}</div>
+              <div class="ex-meta">${b.maquina_o_equipo || 'FitForAll Cedritos'} · <strong>${b.series_reps || ''}</strong> · ${b.carga_sugerida || ''} · Descanso: ${b.descanso || '60-90s'}</div>
+            </div>
+          `).join('')
+        : '<div class="ex-meta">El plan actual no trajo bloques detallados; revisa el desglose semanal abajo o regenera.</div>';
+
+      const aud = source.auditoria_memoria;
+      auditEl.textContent = aud
+        ? `Memoria usada → Check-ins: ${aud.checkins_usados || '-'} | Exámenes: ${aud.examenes_usados || '-'} | Comidas: ${aud.comidas_y_energia || '-'} | Entrenos: ${aud.entrenos_y_fatiga || '-'}`
+        : '';
+
+      const semana = Array.isArray(source.semana) ? source.semana : [];
+      const todayIdx = order.indexOf(todayName);
+      const restantes = [...semana].sort((a, b) => {
+        const ia = order.findIndex(d => String(a.dia || '').toLowerCase().startsWith(d.slice(0,3).toLowerCase()));
+        const ib = order.findIndex(d => String(b.dia || '').toLowerCase().startsWith(d.slice(0,3).toLowerCase()));
+        const da = ia === -1 ? 99 : (ia - todayIdx + 7) % 7;
+        const db = ib === -1 ? 99 : (ib - todayIdx + 7) % 7;
+        return da - db;
+      });
+
+      weekEl.innerHTML = restantes.length
+        ? restantes.map(s => `
+            <div class="ex-card">
+              <div class="ex-title">${s.dia}: ${s.enfoque || ''}</div>
+              <div class="ex-meta">${s.resumen || ''}</div>
+            </div>
+          `).join('')
+        : '<div class="ex-meta">No hay días restantes guardados en este plan.</div>';
     }
 
     function toggleWeek() {
