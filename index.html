@@ -71,7 +71,6 @@
     <button class="tab" onclick="showTab('memoria', this)">Mi memoria</button>
   </div>
 
-  <!-- RESUMEN DEL DÍA -->
   <section id="tab-resumen">
     <div class="card">
       <h2>Balance de hoy vs. meta del nutriólogo</h2>
@@ -127,7 +126,6 @@
     <div class="card hidden" id="outCard"><pre id="out"></pre></div>
   </section>
 
-  <!-- PLAN DE EJERCICIOS -->
   <section id="tab-plan" class="hidden">
     <div class="card">
       <h2 id="planDayTitle">Plan de hoy — FitForAll Cedritos</h2>
@@ -150,7 +148,6 @@
     </div>
   </section>
 
-  <!-- MI MEMORIA -->
   <section id="tab-memoria" class="hidden">
     <div class="card">
       <h2>Histórico y cumplimiento</h2>
@@ -206,7 +203,6 @@
   <script>
     const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbzx8k-08F4Tx5R9iBBdcQn3j9nxTtd1X00_PJG1WgBuUKLLPHzy6KrJ7cKHoOZrjcfR/exec';
     const GOOGLE_CLIENT_ID = '25632641405-j85j7vp74sfoo8kf2d2u30s32m3g7ucs.apps.googleusercontent.com';
-    // Seguridad: idToken vive SOLO en memoria JS (nunca en localStorage/sessionStorage)
     let idToken = '';
     let pendingAction = null;
     let currentMode = 'meal';
@@ -300,7 +296,7 @@
           setLoading(false, data.error || 'Error en backend.');
           alert(data.error || 'No se pudo completar la acción.');
         } else {
-          setLoading(false, 'Datos sincronizados.');
+          setLoading(false, data.ai_fallback ? 'Guardado (IA pendiente por saturación).' : 'Datos sincronizados.');
         }
         return data;
       } catch (e) {
