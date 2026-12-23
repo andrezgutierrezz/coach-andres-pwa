@@ -24,7 +24,6 @@
     .tab { flex:1; padding:10px; border-radius:10px; border:1px solid #334155; background:#0b1220; color:var(--muted); font-weight:700; font-size:.82rem; }
     .tab.active { background:var(--accent); color:#052e16; border-color:var(--accent); }
     .card { background:var(--card); border-radius:14px; padding:14px; margin-bottom:12px; }
-    .alert { background:#451a03; border:1px solid var(--warn); }
     .grid { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; }
     .stat { background:#0b1220; border-radius:10px; padding:10px; }
     .stat .lbl { font-size:.75rem; color:var(--muted); }
@@ -35,7 +34,6 @@
     .ex-card { background:#0b1220; border:1px solid #334155; border-radius:10px; padding:10px; margin-bottom:8px; }
     .ex-title { font-weight:700; font-size:.9rem; }
     .ex-meta { font-size:.78rem; color:var(--muted); margin-top:3px; }
-    .row-actions { display:flex; gap:8px; margin-top:8px; }
     .toggle-group { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px; }
     .toggle-btn { flex:1; min-width:44px; padding:6px 8px; border-radius:8px; border:1px solid #334155; background:#0b1220; color:var(--muted); font-size:.78rem; font-weight:700; }
     .toggle-btn.active { background:var(--blue); color:#082f49; border-color:var(--blue); }
@@ -91,7 +89,8 @@
     <div class="card">
       <h2>Actividad física de hoy</h2>
       <div id="actBadge" class="badge badge-warn">Sin registros</div>
-      <p id="actResumen" style="font-size:.85rem;color:#cbd5e1;margin:4px 0 8px;">--</p>
+      <p id="actResumen" style="font-size:.85rem;color:#cbd5e1;margin:4px 0 6px;">--</p>
+      <p id="actPlanHoy" style="font-size:.82rem;color:#94a3b8;margin:0 0 8px;">Plan asignado hoy: --</p>
       <div class="grid">
         <div class="stat"><div class="lbl">Tiempo estimado</div><div class="val" id="actTime">--</div></div>
         <div class="stat"><div class="lbl">Kcal quemadas est.</div><div class="val" id="actKcal">--</div></div>
@@ -125,36 +124,25 @@
 
   <!-- PLAN DE EJERCICIOS -->
   <section id="tab-plan" class="hidden">
-    <div id="proposalBox" class="card alert hidden">
-      <h2>Propuesta de ajuste de rutina (reemplaza la semana al confirmar)</h2>
-      <p id="proposalReason" style="font-size:.85rem;margin:4px 0 8px;"></p>
-      <div class="row-actions">
-        <button class="primary" onclick="decideProposal('apply_proposal')">Aplicar ajuste</button>
-        <button class="secondary" onclick="decideProposal('keep_previous')">Mantener anterior</button>
-      </div>
-    </div>
-
     <div class="card">
       <h2 id="planDayTitle">Plan de hoy — FitForAll Cedritos</h2>
       <p id="planDayMeta" style="font-size:.82rem;color:var(--muted);margin:0 0 10px;"></p>
       <div id="planTodayCards"></div>
       <div id="auditBox" class="ex-meta" style="margin-top:8px;"></div>
 
-      <div class="row-actions">
-        <button class="secondary" onclick="openModifyModal()">Modificar hoy y resto de semana</button>
-        <button class="primary" onclick="generateRoutine()">Regenerar propuesta</button>
-      </div>
+      <button class="primary" onclick="openModifyModal()">Modificar hoy y resto de semana</button>
 
       <div id="modifyBox" class="ex-card hidden" style="margin-top:10px;">
         <label>¿Qué quieres ajustar?</label>
         <textarea id="modAdjustment" placeholder="Ej: Bajar carga de pierna y priorizar torso/movilidad"></textarea>
         <label>¿Por qué?</label>
         <input id="modReason" type="text" placeholder="Ej: Molestia leve tras natación / fatiga" />
-        <button class="primary" onclick="submitModifyWeekPlan()">Enviar a deportólogo (propuesta semanal)</button>
+        <button class="primary" onclick="submitModifyWeekPlan()">Guardar y actualizar semana</button>
       </div>
 
-      <button class="secondary" id="toggleWeekBtn" onclick="toggleWeek()">Ver resto de la semana (Lun–Dom) ▾</button>
-      <div id="planWeekCards" class="hidden" style="margin-top:10px;"></div>
+      <h2 style="margin-top:14px;">Días restantes de la semana</h2>
+      <button class="secondary" id="toggleWeekBtn" onclick="toggleWeek()">Ocultar resto de la semana ▴</button>
+      <div id="planWeekCards" style="margin-top:10px;"></div>
     </div>
   </section>
 
@@ -366,17 +354,18 @@
       const order = ['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
       const todayName = lastDashboard?.dia_hoy || order[(new Date().getDay() + 6) % 7];
 
-      const source = (plan && plan.hoy) ? plan : (lastDashboard?.propuesta_pendiente?.rutina || null);
+      const source = (plan && plan.hoy) ? plan : null;
       if (!source || !source.hoy) {
-        todayEl.innerHTML = '<div class="ex-meta">Sin bloques cargados. Pulsa Regenerar propuesta.</div>';
+        todayEl.innerHTML = '<div class="ex-meta">Usa "Modificar hoy y resto de semana" para generar tu plan.</div>';
         weekEl.innerHTML = '';
         auditEl.textContent = '';
+        document.getElementById('actPlanHoy').textContent = 'Plan asignado hoy: --';
         return;
       }
 
       const h = source.hoy;
       document.getElementById('planDayTitle').textContent = `Hoy (${todayName}) — ${h.enfoque || 'FitForAll Cedritos'}`;
-      document.getElementById('planDayMeta').textContent = `Duración est.: ${h.duracion_min || 55} min · ${h.alerta_rodilla || 'Bajo impacto'}`;
+      document.getElementById('planDayMeta').textContent = `Duración est.: ${h.duracion_min || 60} min · ${h.alerta_rodilla || 'Bajo impacto'}`;
 
       const bloques = Array.isArray(h.bloques) ? h.bloques : [];
       todayEl.innerHTML = bloques.length
@@ -386,7 +375,7 @@
               <div class="ex-meta">${b.maquina_o_equipo || 'FitForAll Cedritos'} · <strong>${b.series_reps || ''}</strong> · ${b.carga_sugerida || ''} · Descanso: ${b.descanso || '60-90s'}</div>
             </div>
           `).join('')
-        : '<div class="ex-meta">El plan actual no trajo bloques detallados; revisa el desglose semanal abajo o regenera.</div>';
+        : '<div class="ex-meta">Sin bloques detallados aún; edita con "Modificar hoy y resto de semana".</div>';
 
       const aud = source.auditoria_memoria;
       auditEl.textContent = aud
@@ -395,13 +384,15 @@
 
       const semana = Array.isArray(source.semana) ? source.semana : [];
       const todayIdx = order.indexOf(todayName);
-      const restantes = [...semana].sort((a, b) => {
-        const ia = order.findIndex(d => String(a.dia || '').toLowerCase().startsWith(d.slice(0,3).toLowerCase()));
-        const ib = order.findIndex(d => String(b.dia || '').toLowerCase().startsWith(d.slice(0,3).toLowerCase()));
-        const da = ia === -1 ? 99 : (ia - todayIdx + 7) % 7;
-        const db = ib === -1 ? 99 : (ib - todayIdx + 7) % 7;
-        return da - db;
-      });
+      const restantes = [...semana]
+        .filter(s => !String(s.dia || '').toLowerCase().startsWith(todayName.slice(0, 3).toLowerCase()))
+        .sort((a, b) => {
+          const ia = order.findIndex(d => String(a.dia || '').toLowerCase().startsWith(d.slice(0,3).toLowerCase()));
+          const ib = order.findIndex(d => String(b.dia || '').toLowerCase().startsWith(d.slice(0,3).toLowerCase()));
+          const da = ia === -1 ? 99 : (ia - todayIdx + 7) % 7;
+          const db = ib === -1 ? 99 : (ib - todayIdx + 7) % 7;
+          return da - db;
+        });
 
       weekEl.innerHTML = restantes.length
         ? restantes.map(s => `
@@ -410,14 +401,19 @@
               <div class="ex-meta">${s.resumen || ''}</div>
             </div>
           `).join('')
-        : '<div class="ex-meta">No hay días restantes guardados en este plan.</div>';
+        : '<div class="ex-meta">No hay días restantes en el plan guardado.</div>';
+
+      const planHoyTxt = bloques.length
+        ? `${h.enfoque || 'Entreno'} (${bloques.length} bloques · ~${h.duracion_min || 60} min)`
+        : (h.enfoque || 'Sin bloques asignados');
+      document.getElementById('actPlanHoy').textContent = `Plan asignado hoy: ${planHoyTxt}`;
     }
 
     function toggleWeek() {
       const el = document.getElementById('planWeekCards');
       const btn = document.getElementById('toggleWeekBtn');
       const hidden = el.classList.toggle('hidden');
-      btn.textContent = hidden ? 'Ver resto de la semana (Lun–Dom) ▾' : 'Ocultar semana ▴';
+      btn.textContent = hidden ? 'Ver resto de la semana (Lun–Dom) ▾' : 'Ocultar resto de la semana ▴';
     }
 
     function renderDashboard(d) {
@@ -441,14 +437,6 @@
       document.getElementById('actResumen').textContent = act.resumen || '--';
       document.getElementById('actTime').textContent = `${act.tiempo_estimado_min || 0} min`;
       document.getElementById('actKcal').textContent = `${act.kcal_estimadas_quemadas || 0} kcal`;
-
-      const propBox = document.getElementById('proposalBox');
-      if (d.propuesta_pendiente) {
-        propBox.classList.remove('hidden');
-        document.getElementById('proposalReason').textContent = d.propuesta_pendiente.motivo || 'Ajuste sugerido por tu coach';
-      } else {
-        propBox.classList.add('hidden');
-      }
 
       renderPlan(d.plan_activo);
       renderCharts();
@@ -483,13 +471,15 @@
       reader.readAsDataURL(file);
     }
 
-    async function generateRoutine() { const data = await postApi({ action: 'generate_routine', kneePain: Number(document.getElementById('ciKnee').value || 0) }, 'Generando plan semanal...'); if (data.dashboard) renderDashboard(data.dashboard); }
     async function submitModifyWeekPlan() {
-      const data = await postApi({ action: 'modify_week_plan', adjustment: document.getElementById('modAdjustment').value.trim(), reason: document.getElementById('modReason').value.trim() }, 'Redefiniendo semana con deportólogo...');
+      const data = await postApi({
+        action: 'modify_week_plan',
+        adjustment: document.getElementById('modAdjustment').value.trim(),
+        reason: document.getElementById('modReason').value.trim()
+      }, 'Actualizando hoy y resto de semana...');
       document.getElementById('modifyBox').classList.add('hidden');
       if (data.dashboard) renderDashboard(data.dashboard);
     }
-    async function decideProposal(decision) { const data = await postApi({ action: decision }, 'Actualizando plan...'); if (data.dashboard) renderDashboard(data.dashboard); }
   </script>
 </body>
 </html>
