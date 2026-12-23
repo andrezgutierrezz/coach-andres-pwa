@@ -292,7 +292,7 @@
     }
 
     function ensureTimer(idx, targetSec) {
-      if (!timers[idx] || timers[idx].targetSec !== targetSec && !timers[idx].running) {
+      if (!timers[idx] || (timers[idx].targetSec !== targetSec && !timers[idx].running)) {
         timers[idx] = { targetSec, remaining: targetSec, running: false, intervalId: null };
       }
       return timers[idx];
@@ -313,9 +313,7 @@
       t.intervalId = setInterval(() => {
         t.remaining -= 1;
         updateTimerUi(idx);
-        if (t.remaining <= 0) {
-          finishTimer(idx, true);
-        }
+        if (t.remaining <= 0) finishTimer(idx, true);
       }, 1000);
     }
 
