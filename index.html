@@ -82,10 +82,13 @@
         <div class="stat"><div class="lbl">Grasa</div><div class="val" id="m-fat">--</div></div>
       </div>
       <p id="nutriSummary" style="font-size:.84rem;color:#cbd5e1;margin:10px 0 6px;">Pulsa Acceder o Actualizar.</p>
-      <div style="font-size:.8rem;color:#94a3b8;">
-        <div><strong>Opción casa:</strong> <span id="optCasa">--</span></div>
-        <div style="margin-top:4px;"><strong>Opción Bogotá:</strong> <span id="optBog">--</span></div>
-      </div>
+      <div id="nutriCasaBox" style="font-size:.8rem;color:#cbd5e1;margin-top:8px;"></div>
+      <div id="nutriFueraBox" style="font-size:.8rem;color:#94a3b8;margin-top:8px;"></div>
+    </div>
+
+    <div id="missedYesterdayCard" class="card hidden" style="background:#451a03;border:1px solid #f59e0b;">
+      <h2>Recordatorio de entrenamiento</h2>
+      <p id="missedYesterdayMsg" style="font-size:.85rem;margin:0;color:#fde68a;"></p>
     </div>
 
     <div class="card">
@@ -105,9 +108,9 @@
         <label>Momento del día</label>
         <select id="momento">
           <option value="desayuno">Desayuno</option>
-          <option value="snack">Snack</option>
+          <option value="pre_entreno">Pre-entreno</option>
           <option value="almuerzo">Almuerzo</option>
-          <option value="merienda">Merienda</option>
+          <option value="snack">Snack</option>
           <option value="cena">Cena</option>
         </select>
       </div>
@@ -428,12 +431,17 @@
         });
 
       weekEl.innerHTML = restantes.length
-        ? restantes.map(s => `
-            <div class="ex-card">
-              <div class="ex-title">${s.dia}: ${s.enfoque || ''}</div>
-              <div class="ex-meta">${s.resumen || ''}</div>
-            </div>
-          `).join('')
+        ? restantes.map(s => {
+            const badge = s.estado === 'no_cumplido'
+              ? '<span style="color:#f59e0b;font-weight:700;"> · NO CUMPLIDO</span>'
+              : (s.estado === 'completado' ? '<span style="color:#10b981;font-weight:700;"> · COMPLETADO</span>' : '');
+            return `
+              <div class="ex-card">
+                <div class="ex-title">${s.dia}: ${s.enfoque || ''}${badge}</div>
+                <div class="ex-meta">${s.resumen || ''}</div>
+              </div>
+            `;
+          }).join('')
         : '<div class="ex-meta">No hay días restantes en el plan guardado.</div>';
 
       const planHoyTxt = bloques.length
@@ -460,8 +468,38 @@
       document.getElementById('m-carb').textContent = fmt(t.carbs_g, n.meta_carbs_g, 'g');
       document.getElementById('m-fat').textContent = fmt(t.grasa_g, n.meta_grasa_g, 'g');
       document.getElementById('nutriSummary').textContent = n.estado_resumen || '';
-      document.getElementById('optCasa').textContent = n.opcion_casa || '--';
-      document.getElementById('optBog').textContent = n.opcion_bogota || '--';
+
+      const pc = n.plan_casa || {};
+      document.getElementById('nutriCasaBox').innerHTML = `
+        <strong>En casa (todos los momentos):</strong>
+        <div style="margin-top:4px;">• Desayuno: ${pc.desayuno || '--'}</div>
+        <div>• Pre-entreno: ${pc.pre_entreno || '--'}</div>
+        <div>• Almuerzo: ${pc.almuerzo || '--'}</div>
+        <div>• Snack: ${pc.snack || '--'}</div>
+        <div>• Cena: ${pc.cena || '--'}</div>
+      `;
+
+      const fuera = Array.isArray(n.opciones_fuera_bogota) ? n.opciones_fuera_bogota : [];
+      document.getElementById('nutriFueraBox').innerHTML = fuera.length
+        ? `<strong>Comer afuera (Bogotá — qué pedir):</strong>` + fuera.map(r => `
+            <div style="background:#0b1220;border:1px solid #334155;border-radius:8px;padding:8px;margin-top:6px;">
+              <div style="color:#f8fafc;font-weight:700;">${r.restaurante || 'Restaurante'}</div>
+              <div>Desayuno: ${r.desayuno || '--'}</div>
+              <div>Pre-entreno: ${r.pre_entreno || '--'}</div>
+              <div>Almuerzo: ${r.almuerzo || '--'}</div>
+              <div>Snack: ${r.snack || '--'}</div>
+              <div>Cena: ${r.cena || '--'}</div>
+            </div>
+          `).join('')
+        : '';
+
+      const missedCard = document.getElementById('missedYesterdayCard');
+      if (d.aviso_ayer && d.aviso_ayer.mensaje) {
+        missedCard.classList.remove('hidden');
+        document.getElementById('missedYesterdayMsg').textContent = d.aviso_ayer.mensaje;
+      } else {
+        missedCard.classList.add('hidden');
+      }
 
       const act = d.actividad_hoy || {};
       const badge = document.getElementById('actBadge');
