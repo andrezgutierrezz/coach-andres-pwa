@@ -387,6 +387,31 @@
       document.getElementById('searchPopup').classList.add('hidden');
       document.getElementById('popupFrame').src = 'about:blank';
     }
+
+    // WEB AUDIO API NATIVA PARA PITIDOS
+    function playBeep(freq, duration, type = 'sine') {
+      try {
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gainNode = audioCtx.createGain();
+        
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        
+        gainNode.gain.setValueAtTime(0.01, audioCtx.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.3, audioCtx.currentTime + 0.02);
+        gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration - 0.02);
+        
+        osc.connect(gainNode);
+        gainNode.connect(audioCtx.destination);
+        
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {
+        console.warn("AudioContext no habilitado o bloqueado por el navegador:", e);
+      }
+    }
+
     function parseDurationSec(block) {
       const txt = `${block.series_reps || ''} ${block.ejercicio || ''}`.toLowerCase();
       const rangeSec = txt.match(/(\d+)\s*[-–]\s*(\d+)\s*(seg|s|segundos)/);
@@ -421,7 +446,19 @@
       t.intervalId = setInterval(() => {
         t.remaining -= 1;
         updateTimerUi(idx);
-        if (t.remaining <= 0) finishTimer(idx, true);
+        
+        // Pitidos de los últimos 5 segundos (segundo 5, 4, 3, 2, 1)
+        if (t.remaining > 0 && t.remaining <= 5) {
+          playBeep(880, 0.15, 'sine'); // Pitido agudo (La 5)
+        }
+        
+        if (t.remaining <= 0) {
+          // Pitido final largo y doble (Fin de tiempo)
+          playBeep(1200, 0.4, 'sine');
+          setTimeout(() => playBeep(1200, 0.5, 'sine'), 450);
+          
+          finishTimer(idx, true);
+        }
       }, 1000);
     }
     function pauseTimer(idx) {
