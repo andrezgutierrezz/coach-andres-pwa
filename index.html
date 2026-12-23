@@ -12,11 +12,12 @@
     :root { --bg:#0f172a; --card:#1e293b; --text:#f8fafc; --muted:#94a3b8; --accent:#10b981; --blue:#38bdf8; --warn:#f59e0b; }
     * { box-sizing:border-box; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
     body { margin:0; padding:14px 14px 96px; background:var(--bg); color:var(--text); }
-    h1 { font-size:1.1rem; margin:0; }
+    h1 { font-size:1.08rem; margin:0; }
     h2 { font-size:.98rem; margin:0 0 8px; }
-    .top-bar { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px; }
-    .top-actions { display:flex; align-items:center; gap:8px; }
-    .btn-refresh { width:auto; padding:7px 11px; border-radius:8px; border:1px solid #334155; background:#0b1220; color:var(--text); font-size:.82rem; font-weight:700; cursor:pointer; }
+    .top-bar { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:6px; }
+    .top-actions { display:flex; align-items:center; flex-wrap:wrap; gap:6px; }
+    .btn-mini { width:auto; padding:7px 10px; border-radius:8px; border:1px solid #334155; background:#0b1220; color:var(--text); font-size:.78rem; font-weight:700; cursor:pointer; }
+    .btn-ai { border-color:#0ea5e9; color:#7dd3fc; }
     .loader-bar { display:flex; align-items:center; gap:8px; font-size:.8rem; color:var(--blue); margin-bottom:10px; min-height:22px; }
     .spinner { width:15px; height:15px; border:2px solid #334155; border-top-color:var(--blue); border-radius:50%; animation:spin .8s linear infinite; }
     @keyframes spin { to { transform:rotate(360deg); } }
@@ -54,7 +55,8 @@
   <div class="top-bar">
     <h1>Coach Andrés — FitForAll</h1>
     <div class="top-actions">
-      <button class="btn-refresh" onclick="refreshDashboard()">↻ Actualizar</button>
+      <button class="btn-mini" onclick="refreshDashboard()">↻ Actualizar</button>
+      <button class="btn-mini btn-ai" onclick="recalculateCoach()">✦ Recalcular coach</button>
       <div id="gsiBtn"></div>
     </div>
   </div>
@@ -187,6 +189,11 @@
       <button class="primary" onclick="submitExam()">Interpretar con Gemini y guardar en Drive</button>
       <pre id="examList"></pre>
     </div>
+
+    <div class="card">
+      <h2>Memoria reciente de agentes</h2>
+      <pre id="convList">Sin interacciones registradas.</pre>
+    </div>
   </section>
 
   <div class="fab-bar">
@@ -197,17 +204,23 @@
   <script>
     const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbzx8k-08F4Tx5R9iBBdcQn3j9nxTtd1X00_PJG1WgBuUKLLPHzy6KrJ7cKHoOZrjcfR/exec';
     const GOOGLE_CLIENT_ID = '25632641405-j85j7vp74sfoo8kf2d2u30s32m3g7ucs.apps.googleusercontent.com';
+    // Seguridad: idToken vive SOLO en memoria JS (nunca en localStorage/sessionStorage)
     let idToken = '';
     let pendingAction = null;
     let currentMode = 'meal';
     let lastDashboard = null;
     let granularity = 'diario';
     let rangeCode = '1W';
+    let busy = false;
 
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
 
     function setLoading(isLoading, msg) {
+      busy = isLoading;
       document.getElementById('spinner').classList.toggle('hidden', !isLoading);
+      document.querySelectorAll('button').forEach(b => {
+        if (!b.classList.contains('tab') && !b.classList.contains('toggle-btn')) b.disabled = isLoading;
+      });
       if (msg) {
         const st = document.getElementById('authStatus');
         st.textContent = msg;
@@ -224,7 +237,12 @@
 
     window.onload = () => {
       if (window.google?.accounts?.id) {
-        google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: handleCredentialResponse, auto_select: true, cancel_on_tap_outside: false });
+        google.accounts.id.initialize({
+          client_id: GOOGLE_CLIENT_ID,
+          callback: handleCredentialResponse,
+          auto_select: true,
+          cancel_on_tap_outside: false
+        });
         google.accounts.id.renderButton(document.getElementById('gsiBtn'), { theme: 'outline', size: 'medium', text: 'signin' });
         google.accounts.id.prompt();
       }
@@ -250,20 +268,43 @@
     }
 
     function refreshDashboard() {
+      if (busy) return;
       if (!idToken) { pendingAction = loadDashboard; google.accounts.id.prompt(); return; }
       loadDashboard();
     }
 
-    async function postApi(payload, label = 'Procesando con Gemini...') {
+    function recalculateCoach() {
+      if (busy) return;
+      if (!idToken) { pendingAction = recalculateCoach; google.accounts.id.prompt(); return; }
+      postApi({ action: 'recalculate_coach' }, 'Recalculando con memoria...')
+        .then(data => { if (data.ok && data.dashboard) renderDashboard(data.dashboard); });
+    }
+
+    async function postApi(payload, label = 'Procesando...') {
       if (!idToken) { pendingAction = () => postApi(payload, label); google.accounts.id.prompt(); throw new Error('Renovando sesión...'); }
       setLoading(true, label);
       try {
-        const res = await fetch(WEB_APP_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ ...payload, idToken }) });
+        const res = await fetch(WEB_APP_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ ...payload, idToken })
+        });
         const data = await res.json();
-        if (data.code === 'UNAUTHORIZED') { idToken = ''; setLoading(false, 'Sesión expirada. Renovando...'); google.accounts.id.prompt(); }
-        else setLoading(false, 'Datos sincronizados.');
+        if (data.code === 'UNAUTHORIZED') {
+          idToken = '';
+          setLoading(false, 'Sesión expirada. Renovando...');
+          google.accounts.id.prompt();
+        } else if (!data.ok) {
+          setLoading(false, data.error || 'Error en backend.');
+          alert(data.error || 'No se pudo completar la acción.');
+        } else {
+          setLoading(false, 'Datos sincronizados.');
+        }
         return data;
-      } catch (e) { setLoading(false, 'Error de conexión.'); throw e; }
+      } catch (e) {
+        setLoading(false, 'Error de conexión.');
+        throw e;
+      }
     }
 
     async function compressImage(file) {
@@ -440,15 +481,25 @@
 
       renderPlan(d.plan_activo);
       renderCharts();
-      document.getElementById('examList').textContent = (d.examenes || []).map(x => `${x.fecha} — ${x.nombre_archivo}\n${x.hallazgos_clave}`).join('\n\n');
+      document.getElementById('examList').textContent = (d.examenes || []).map(x => `${x.fecha} — ${x.nombre_archivo}\n${x.hallazgos_clave}`).join('\n\n') || 'Sin exámenes.';
+      document.getElementById('convList').textContent = (d.conversaciones_recientes || []).map(c => `${c.fecha_hora} [${c.agente}/${c.accion}] ${c.resumen_respuesta}`).join('\n') || 'Sin interacciones registradas.';
     }
 
-    async function loadDashboard() { const data = await postApi({ action: 'dashboard' }, 'Cargando datos frescos...'); if (data.ok) renderDashboard(data.dashboard); }
+    async function loadDashboard() {
+      const data = await postApi({ action: 'dashboard' }, 'Cargando datos frescos...');
+      if (data.ok) renderDashboard(data.dashboard);
+    }
 
     async function submitEvent() {
       const photoEl = document.getElementById('photo');
       const img = await compressImage(photoEl.files[0]);
-      const data = await postApi({ mode: currentMode, momento: document.getElementById('momento').value, kneePain: Number(document.getElementById('kneePain').value || 0), note: document.getElementById('note').value.trim(), ...(img || {}) }, 'Analizando y guardando...');
+      const data = await postApi({
+        mode: currentMode,
+        momento: document.getElementById('momento').value,
+        kneePain: Number(document.getElementById('kneePain').value || 0),
+        note: document.getElementById('note').value.trim(),
+        ...(img || {})
+      }, 'Analizando y guardando...');
       document.getElementById('outCard').classList.remove('hidden');
       document.getElementById('out').textContent = JSON.stringify(data.coach || data, null, 2);
       photoEl.value = ''; document.getElementById('note').value = ''; document.getElementById('modalForm').classList.add('hidden');
@@ -456,7 +507,13 @@
     }
 
     async function submitCheckin() {
-      const data = await postApi({ action: 'checkin', weightKg: Number(document.getElementById('ciWeight').value || 0), sleepHours: Number(document.getElementById('ciSleep').value || 0), kneePain: Number(document.getElementById('ciKnee').value || 0), note: document.getElementById('ciNote').value.trim() }, 'Guardando check-in...');
+      const data = await postApi({
+        action: 'checkin',
+        weightKg: Number(document.getElementById('ciWeight').value || 0),
+        sleepHours: Number(document.getElementById('ciSleep').value || 0),
+        kneePain: Number(document.getElementById('ciKnee').value || 0),
+        note: document.getElementById('ciNote').value.trim()
+      }, 'Guardando check-in...');
       if (data.dashboard) renderDashboard(data.dashboard);
     }
 
@@ -477,8 +534,12 @@
         adjustment: document.getElementById('modAdjustment').value.trim(),
         reason: document.getElementById('modReason').value.trim()
       }, 'Actualizando hoy y resto de semana...');
-      document.getElementById('modifyBox').classList.add('hidden');
-      if (data.dashboard) renderDashboard(data.dashboard);
+      if (data.ok) {
+        document.getElementById('modifyBox').classList.add('hidden');
+        document.getElementById('modAdjustment').value = '';
+        document.getElementById('modReason').value = '';
+        if (data.dashboard) renderDashboard(data.dashboard);
+      }
     }
   </script>
 </body>
