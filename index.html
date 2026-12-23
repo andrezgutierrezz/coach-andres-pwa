@@ -38,6 +38,9 @@
     .ex-actions { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
     .ex-link { display:inline-flex; align-items:center; padding:6px 10px; border-radius:8px; border:1px solid #334155; background:#1e293b; color:#e2e8f0; font-size:.76rem; font-weight:700; text-decoration:none; }
     .ex-log-btn { width:auto; padding:6px 10px; border-radius:8px; border:none; background:var(--blue); color:#082f49; font-size:.76rem; font-weight:800; cursor:pointer; }
+    .file-chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
+    .file-chip { display:inline-flex; align-items:center; gap:6px; background:#0b1220; border:1px solid #334155; border-radius:8px; padding:4px 8px; font-size:.75rem; color:#e2e8f0; }
+    .file-chip button { width:auto; padding:0 4px; border:none; background:transparent; color:#f87171; font-weight:800; cursor:pointer; }
     .toggle-group { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px; }
     .toggle-btn { flex:1; min-width:44px; padding:6px 8px; border-radius:8px; border:1px solid #334155; background:#0b1220; color:var(--muted); font-size:.78rem; font-weight:700; }
     .toggle-btn.active { background:var(--blue); color:#082f49; border-color:var(--blue); }
@@ -90,8 +93,9 @@
     <input id="kneePain" type="number" min="0" max="10" value="0" />
     <label>Detalle (texto, peso usado o aclaración)</label>
     <textarea id="note" placeholder="Ej: Pechuga 180g con arroz / Prensa 4x12 90 lb"></textarea>
-    <label>Foto efímera (no se guarda)</label>
-    <input id="photo" type="file" accept="image/*" capture="environment" />
+    <label>Fotos efímeras (puedes agregar varias, no se guardan)</label>
+    <input id="photo" type="file" accept="image/*" multiple />
+    <div id="photoQueue" class="file-chips"></div>
     <button class="primary" onclick="submitEvent()">Analizar y guardar</button>
     <button class="secondary" onclick="document.getElementById('modalForm').classList.add('hidden')">Cerrar</button>
   </div>
@@ -186,8 +190,9 @@
     </div>
 
     <div class="card">
-      <h2>Subir examen médico (PDF o imagen)</h2>
-      <input id="examFile" type="file" accept="application/pdf,image/*" />
+      <h2>Subir exámenes médicos (uno o varios PDF/imágenes)</h2>
+      <input id="examFile" type="file" accept="application/pdf,image/*" multiple />
+      <div id="examQueue" class="file-chips"></div>
       <button class="primary" onclick="submitExam()">Interpretar con Gemini y guardar en Drive</button>
       <pre id="examList"></pre>
     </div>
@@ -211,6 +216,8 @@
     let currentMode = 'meal';
     let lastDashboard = null;
     let planBlocksCache = [];
+    let photoFilesQueue = [];
+    let examFilesQueue = [];
     let granularity = 'diario';
     let rangeCode = '1W';
     let busy = false;
@@ -219,6 +226,51 @@
 
     function escapeHtml(s) {
       return String(s || '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+    }
+
+    function fileKey(f) {
+      return `${f.name}__${f.size}__${f.lastModified}`;
+    }
+
+    function renderFileQueue(queue, containerId, queueName) {
+      const el = document.getElementById(containerId);
+      if (!el) return;
+      el.innerHTML = queue.length
+        ? queue.map((f, i) => `
+            <span class="file-chip">
+              <span>${escapeHtml(f.name)}</span>
+              <button type="button" onclick="removeQueuedFile('${queueName}', ${i})" aria-label="Quitar">×</button>
+            </span>
+          `).join('')
+        : '';
+    }
+
+    function removeQueuedFile(queueName, idx) {
+      if (queueName === 'photo') {
+        photoFilesQueue.splice(idx, 1);
+        renderFileQueue(photoFilesQueue, 'photoQueue', 'photo');
+      } else {
+        examFilesQueue.splice(idx, 1);
+        renderFileQueue(examFilesQueue, 'examQueue', 'exam');
+      }
+    }
+
+    function bindMultiInput(inputId, queueName, containerId) {
+      const input = document.getElementById(inputId);
+      if (!input) return;
+      input.addEventListener('change', () => {
+        const target = queueName === 'photo' ? photoFilesQueue : examFilesQueue;
+        const seen = new Set(target.map(fileKey));
+        Array.from(input.files || []).forEach(f => {
+          const k = fileKey(f);
+          if (!seen.has(k)) {
+            target.push(f);
+            seen.add(k);
+          }
+        });
+        input.value = '';
+        renderFileQueue(target, containerId, queueName);
+      });
     }
 
     function cleanExerciseQuery(block) {
@@ -257,6 +309,8 @@
     }
 
     window.onload = () => {
+      bindMultiInput('photo', 'photo', 'photoQueue');
+      bindMultiInput('examFile', 'exam', 'examQueue');
       if (window.google?.accounts?.id) {
         google.accounts.id.initialize({
           client_id: GOOGLE_CLIENT_ID,
@@ -319,9 +373,9 @@
         .then(data => { if (data.ok && data.dashboard) renderDashboard(data.dashboard); });
     }
 
-    async function postApi(payload, label = 'Procesando...') {
-      if (!idToken) { pendingAction = () => postApi(payload, label); google.accounts.id.prompt(); throw new Error('Renovando sesión...'); }
-      setLoading(true, label);
+    async function postApi(payload, label = 'Procesando...', { manageBusy = true } = {}) {
+      if (!idToken) { pendingAction = () => postApi(payload, label, { manageBusy }); google.accounts.id.prompt(); throw new Error('Renovando sesión...'); }
+      if (manageBusy) setLoading(true, label);
       try {
         const res = await fetch(WEB_APP_URL, {
           method: 'POST',
@@ -331,17 +385,17 @@
         const data = await res.json();
         if (data.code === 'UNAUTHORIZED') {
           idToken = '';
-          setLoading(false, 'Sesión expirada. Renovando...');
+          if (manageBusy) setLoading(false, 'Sesión expirada. Renovando...');
           google.accounts.id.prompt();
         } else if (!data.ok) {
-          setLoading(false, data.error || 'Error en backend.');
+          if (manageBusy) setLoading(false, data.error || 'Error en backend.');
           alert(data.error || 'No se pudo completar la acción.');
-        } else {
+        } else if (manageBusy) {
           setLoading(false, data.ai_fallback ? 'Guardado (IA pendiente por saturación).' : 'Datos sincronizados.');
         }
         return data;
       } catch (e) {
-        setLoading(false, 'Error de conexión.');
+        if (manageBusy) setLoading(false, 'Error de conexión.');
         throw e;
       }
     }
@@ -369,6 +423,19 @@
           img.src = url;
         });
       }
+    }
+
+    function readFileBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || '').split(',')[1] || '');
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function sleepMs(ms) {
+      return new Promise(r => setTimeout(r, ms));
     }
 
     function rangeDays(code) {
@@ -569,19 +636,44 @@
     }
 
     async function submitEvent() {
-      const photoEl = document.getElementById('photo');
-      const img = await compressImage(photoEl.files[0]);
-      const data = await postApi({
-        mode: currentMode,
-        momento: document.getElementById('momento').value,
-        kneePain: Number(document.getElementById('kneePain').value || 0),
-        note: document.getElementById('note').value.trim(),
-        ...(img || {})
-      }, 'Analizando y guardando...');
-      document.getElementById('outCard').classList.remove('hidden');
-      document.getElementById('out').textContent = JSON.stringify(data.coach || data, null, 2);
-      photoEl.value = ''; document.getElementById('note').value = ''; document.getElementById('modalForm').classList.add('hidden');
-      if (data.dashboard) renderDashboard(data.dashboard);
+      if (busy) return;
+      const files = photoFilesQueue.length ? [...photoFilesQueue] : [null];
+      const baseNote = document.getElementById('note').value.trim();
+      const momento = document.getElementById('momento').value;
+      const kneePain = Number(document.getElementById('kneePain').value || 0);
+      const results = [];
+      let latestDash = null;
+      let anyFallback = false;
+
+      setLoading(true, `Analizando y guardando (${files.length})...`);
+      try {
+        for (let i = 0; i < files.length; i++) {
+          const f = files[i];
+          const img = f ? await compressImage(f) : null;
+          const note = files.length > 1 && f ? `${baseNote ? baseNote + ' · ' : ''}Archivo ${i + 1}/${files.length} (${f.name})` : baseNote;
+          const data = await postApi({
+            mode: currentMode,
+            momento,
+            kneePain,
+            note,
+            ...(img || {})
+          }, `Analizando ${i + 1}/${files.length}...`, { manageBusy: false });
+          results.push(data.coach || data);
+          if (data.ai_fallback) anyFallback = true;
+          if (data.dashboard) latestDash = data.dashboard;
+          if (i < files.length - 1) await sleepMs(350);
+        }
+        document.getElementById('outCard').classList.remove('hidden');
+        document.getElementById('out').textContent = JSON.stringify(results.length === 1 ? results[0] : results, null, 2);
+        photoFilesQueue = [];
+        renderFileQueue(photoFilesQueue, 'photoQueue', 'photo');
+        document.getElementById('note').value = '';
+        document.getElementById('modalForm').classList.add('hidden');
+        if (latestDash) renderDashboard(latestDash);
+        setLoading(false, anyFallback ? 'Guardado (IA pendiente por saturación).' : 'Datos sincronizados.');
+      } catch (e) {
+        setLoading(false, 'Error al guardar lote.');
+      }
     }
 
     async function submitCheckin() {
@@ -596,14 +688,33 @@
     }
 
     async function submitExam() {
-      const file = document.getElementById('examFile').files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = async () => {
-        const data = await postApi({ action: 'exam', fileName: file.name, mimeType: file.type, fileBase64: reader.result.split(',')[1] }, 'Interpretando examen con Gemini...');
-        if (data.dashboard) renderDashboard(data.dashboard);
-      };
-      reader.readAsDataURL(file);
+      if (busy || !examFilesQueue.length) return;
+      const files = [...examFilesQueue];
+      let latestDash = null;
+      const summaries = [];
+
+      setLoading(true, `Interpretando ${files.length} examen(es)...`);
+      try {
+        for (let i = 0; i < files.length; i++) {
+          const file = files[i];
+          const b64 = await readFileBase64(file);
+          const data = await postApi({
+            action: 'exam',
+            fileName: file.name,
+            mimeType: file.type || 'application/pdf',
+            fileBase64: b64
+          }, `Examen ${i + 1}/${files.length}: ${file.name}`, { manageBusy: false });
+          if (data.dashboard) latestDash = data.dashboard;
+          summaries.push(`${file.name}: ${data.ok ? 'OK' : 'Error'}`);
+          if (i < files.length - 1) await sleepMs(350);
+        }
+        examFilesQueue = [];
+        renderFileQueue(examFilesQueue, 'examQueue', 'exam');
+        if (latestDash) renderDashboard(latestDash);
+        setLoading(false, `Exámenes procesados (${summaries.length}).`);
+      } catch (e) {
+        setLoading(false, 'Error al subir exámenes.');
+      }
     }
 
     async function submitModifyWeekPlan() {
