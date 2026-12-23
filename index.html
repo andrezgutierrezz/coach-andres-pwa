@@ -33,11 +33,20 @@
     .badge-ok { background:#064e3b; color:#6ee7b7; }
     .badge-warn { background:#78350f; color:#fde68a; }
     .ex-card { background:#0b1220; border:1px solid #334155; border-radius:10px; padding:10px; margin-bottom:8px; }
+    .ex-card.done { border-color:#10b981; }
+    .ex-head { display:flex; align-items:center; justify-content:space-between; gap:8px; }
     .ex-title { font-weight:700; font-size:.9rem; }
+    .check-pill { display:inline-flex; align-items:center; gap:5px; font-size:.75rem; font-weight:700; color:#6ee7b7; cursor:pointer; white-space:nowrap; }
+    .check-pill input { width:auto; margin:0; }
     .ex-meta { font-size:.78rem; color:var(--muted); margin-top:3px; }
     .ex-actions { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
     .ex-link { display:inline-flex; align-items:center; padding:6px 10px; border-radius:8px; border:1px solid #334155; background:#1e293b; color:#e2e8f0; font-size:.76rem; font-weight:700; text-decoration:none; }
     .ex-log-btn { width:auto; padding:6px 10px; border-radius:8px; border:none; background:var(--blue); color:#082f49; font-size:.76rem; font-weight:800; cursor:pointer; }
+    .timer-box { margin-top:8px; padding:8px; border-radius:8px; background:#111827; border:1px solid #334155; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; }
+    .timer-readout { font-variant-numeric:tabular-nums; font-weight:800; font-size:.95rem; color:#38bdf8; }
+    .timer-controls { display:flex; gap:6px; align-items:center; }
+    .timer-btn { width:auto; padding:5px 9px; border-radius:7px; border:1px solid #475569; background:#0b1220; color:#f8fafc; font-size:.74rem; font-weight:700; cursor:pointer; }
+    .timer-btn.go { background:#10b981; color:#052e16; border-color:#10b981; }
     .file-chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
     .file-chip { display:inline-flex; align-items:center; gap:6px; background:#0b1220; border:1px solid #334155; border-radius:8px; padding:4px 8px; font-size:.75rem; color:#e2e8f0; }
     .file-chip button { width:auto; padding:0 4px; border:none; background:transparent; color:#f87171; font-weight:800; cursor:pointer; }
@@ -91,7 +100,7 @@
     </div>
     <label>Dolor rodilla (0 a 10)</label>
     <input id="kneePain" type="number" min="0" max="10" value="0" />
-    <label>Detalle (texto, peso usado o aclaración)</label>
+    <label>Detalle (texto, peso usado o tiempo)</label>
     <textarea id="note" placeholder="Ej: Pechuga 180g con arroz / Prensa 4x12 90 lb"></textarea>
     <label>Fotos efímeras (puedes agregar varias, no se guardan)</label>
     <input id="photo" type="file" accept="image/*" multiple />
@@ -113,7 +122,15 @@
       </div>
       <p id="nutriSummary" style="font-size:.84rem;color:#cbd5e1;margin:10px 0 6px;">Pulsa Acceder o Actualizar.</p>
       <div id="nutriCasaBox" style="font-size:.8rem;color:#cbd5e1;margin-top:8px;"></div>
+
+      <div class="ex-card" style="margin-top:10px;">
+        <label>Cambiar menú en casa (criterios o motivo)</label>
+        <textarea id="homeCriteria" placeholder="Ej: Solo tengo atún, huevos y arroz; quiero máx 450 kcal en cena"></textarea>
+        <button class="btn-mini btn-ai" type="button" style="width:100%;margin-top:6px;" onclick="adjustMenu('home')">Actualizar menú en casa</button>
+      </div>
+
       <div id="nutriFueraBox" style="font-size:.8rem;color:#94a3b8;margin-top:8px;"></div>
+      <button class="btn-mini" type="button" style="width:100%;margin-top:8px;border-color:#10b981;color:#6ee7b7;" onclick="adjustMenu('outside')">Actualizar domicilios cerca de mi ubicación</button>
     </div>
 
     <div id="missedYesterdayCard" class="card hidden" style="background:#451a03;border:1px solid #f59e0b;">
@@ -135,7 +152,10 @@
 
   <section id="tab-plan" class="hidden">
     <div class="card">
-      <h2 id="planDayTitle">Plan de hoy — FitForAll Cedritos</h2>
+      <div class="ex-head">
+        <h2 id="planDayTitle">Plan de hoy — FitForAll Cedritos</h2>
+        <span id="planProgressBadge" class="badge badge-warn">0/0 cumplidos</span>
+      </div>
       <p id="planDayMeta" style="font-size:.82rem;color:var(--muted);margin:0 0 10px;"></p>
       <div id="planTodayCards"></div>
 
@@ -221,6 +241,7 @@
     let granularity = 'diario';
     let rangeCode = '1W';
     let busy = false;
+    const timers = {};
 
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
 
@@ -228,9 +249,109 @@
       return String(s || '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
     }
 
-    function fileKey(f) {
-      return `${f.name}__${f.size}__${f.lastModified}`;
+    function todayKey() {
+      return lastDashboard?.fecha || new Date().toISOString().slice(0, 10);
     }
+
+    function loadDoneSet() {
+      try {
+        const raw = localStorage.getItem('coach_done_' + todayKey());
+        return new Set(JSON.parse(raw || '[]'));
+      } catch (_) { return new Set(); }
+    }
+
+    function saveDoneSet(set) {
+      try { localStorage.setItem('coach_done_' + todayKey(), JSON.stringify([...set])); } catch (_) {}
+    }
+
+    function toggleExerciseDone(idx, checked) {
+      const set = loadDoneSet();
+      if (checked) set.add(idx); else set.delete(idx);
+      saveDoneSet(set);
+      if (lastDashboard) renderPlan(lastDashboard.plan_activo);
+    }
+
+    function parseDurationSec(block) {
+      const txt = `${block.series_reps || ''} ${block.ejercicio || ''}`.toLowerCase();
+      const rangeSec = txt.match(/(\d+)\s*[-–]\s*(\d+)\s*(seg|s|segundos)/);
+      if (rangeSec) return Number(rangeSec[2]);
+      const singleSec = txt.match(/(\d+)\s*(seg|s|segundos)/);
+      if (singleSec) return Number(singleSec[1]);
+      const rangeMin = txt.match(/(\d+)\s*[-–]\s*(\d+)\s*(min|minutos)/);
+      if (rangeMin) return Number(rangeMin[2]) * 60;
+      const singleMin = txt.match(/(\d+)\s*(min|minutos)/);
+      if (singleMin) return Number(singleMin[1]) * 60;
+      return 0;
+    }
+
+    function fmtSec(sec) {
+      const s = Math.max(0, Math.round(sec));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+    }
+
+    function ensureTimer(idx, targetSec) {
+      if (!timers[idx] || timers[idx].targetSec !== targetSec && !timers[idx].running) {
+        timers[idx] = { targetSec, remaining: targetSec, running: false, intervalId: null };
+      }
+      return timers[idx];
+    }
+
+    function updateTimerUi(idx) {
+      const t = timers[idx];
+      if (!t) return;
+      const el = document.getElementById(`timer-val-${idx}`);
+      if (el) el.textContent = fmtSec(t.remaining);
+    }
+
+    function startTimer(idx, targetSec) {
+      const t = ensureTimer(idx, targetSec);
+      if (t.remaining <= 0) t.remaining = targetSec;
+      if (t.running) return;
+      t.running = true;
+      t.intervalId = setInterval(() => {
+        t.remaining -= 1;
+        updateTimerUi(idx);
+        if (t.remaining <= 0) {
+          finishTimer(idx, true);
+        }
+      }, 1000);
+    }
+
+    function pauseTimer(idx) {
+      const t = timers[idx];
+      if (!t) return;
+      t.running = false;
+      if (t.intervalId) { clearInterval(t.intervalId); t.intervalId = null; }
+    }
+
+    function resetTimer(idx, targetSec) {
+      pauseTimer(idx);
+      timers[idx] = { targetSec, remaining: targetSec, running: false, intervalId: null };
+      updateTimerUi(idx);
+    }
+
+    function finishTimer(idx, completedToZero = false) {
+      const t = timers[idx];
+      pauseTimer(idx);
+      const target = t ? t.targetSec : 0;
+      const elapsed = t ? Math.max(0, target - Math.max(0, t.remaining)) : 0;
+      if (t) t.remaining = 0;
+      updateTimerUi(idx);
+
+      const block = planBlocksCache[idx];
+      if (block) {
+        const set = loadDoneSet();
+        set.add(idx);
+        saveDoneSet(set);
+        const info = `Tiempo ${completedToZero ? 'completado' : 'parcial'}: ${fmtSec(elapsed)} / ${fmtSec(target)}`;
+        openForm('workout', { ...block, carga_sugerida: `${block.carga_sugerida || ''} · ${info}`.trim() });
+        if (lastDashboard) renderPlan(lastDashboard.plan_activo);
+      }
+    }
+
+    function fileKey(f) { return `${f.name}__${f.size}__${f.lastModified}`; }
 
     function renderFileQueue(queue, containerId, queueName) {
       const el = document.getElementById(containerId);
@@ -246,13 +367,8 @@
     }
 
     function removeQueuedFile(queueName, idx) {
-      if (queueName === 'photo') {
-        photoFilesQueue.splice(idx, 1);
-        renderFileQueue(photoFilesQueue, 'photoQueue', 'photo');
-      } else {
-        examFilesQueue.splice(idx, 1);
-        renderFileQueue(examFilesQueue, 'examQueue', 'exam');
-      }
+      if (queueName === 'photo') { photoFilesQueue.splice(idx, 1); renderFileQueue(photoFilesQueue, 'photoQueue', 'photo'); }
+      else { examFilesQueue.splice(idx, 1); renderFileQueue(examFilesQueue, 'examQueue', 'exam'); }
     }
 
     function bindMultiInput(inputId, queueName, containerId) {
@@ -263,10 +379,7 @@
         const seen = new Set(target.map(fileKey));
         Array.from(input.files || []).forEach(f => {
           const k = fileKey(f);
-          if (!seen.has(k)) {
-            target.push(f);
-            seen.add(k);
-          }
+          if (!seen.has(k)) { target.push(f); seen.add(k); }
         });
         input.value = '';
         renderFileQueue(target, containerId, queueName);
@@ -279,13 +392,11 @@
     }
 
     function buildGoogleImagesUrl(block) {
-      const q = `${cleanExerciseQuery(block)} tecnica`;
-      return `https://www.google.com/search?tbm=isch&q=${encodeURIComponent(q)}`;
+      return `https://www.google.com/search?tbm=isch&q=${encodeURIComponent(cleanExerciseQuery(block) + ' tecnica')}`;
     }
 
     function buildYoutubeUrl(block) {
-      const q = `${cleanExerciseQuery(block)} forma correcta`;
-      return `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`;
+      return `https://www.youtube.com/results?search_query=${encodeURIComponent(cleanExerciseQuery(block) + ' forma correcta')}`;
     }
 
     function setLoading(isLoading, msg) {
@@ -340,7 +451,7 @@
         : (mode === 'meal' ? 'Registrar comida' : 'Registrar ejercicio (FitForAll)');
       document.getElementById('mealMomentWrap').classList.toggle('hidden', mode !== 'meal');
       if (prefill) {
-        const carga = prefill.carga_sugerida ? ` · Sugerido: ${prefill.carga_sugerida}` : '';
+        const carga = prefill.carga_sugerida ? ` · ${prefill.carga_sugerida}` : '';
         const sr = prefill.series_reps ? ` ${prefill.series_reps}` : '';
         document.getElementById('note').value = `${prefill.ejercicio}${sr}${carga}`;
         document.getElementById('kneePain').value = document.getElementById('ciKnee').value || '0';
@@ -356,9 +467,7 @@
       openForm('workout', b);
     }
 
-    function openModifyModal() {
-      document.getElementById('modifyBox').classList.toggle('hidden');
-    }
+    function openModifyModal() { document.getElementById('modifyBox').classList.toggle('hidden'); }
 
     function refreshDashboard() {
       if (busy) return;
@@ -371,6 +480,35 @@
       if (!idToken) { pendingAction = recalculateCoach; google.accounts.id.prompt(); return; }
       postApi({ action: 'recalculate_coach' }, 'Recalculando con memoria...')
         .then(data => { if (data.ok && data.dashboard) renderDashboard(data.dashboard); });
+    }
+
+    function getDeviceCoords() {
+      return new Promise(resolve => {
+        if (!navigator.geolocation) return resolve(null);
+        navigator.geolocation.getCurrentPosition(
+          p => resolve({ lat: p.coords.latitude, lon: p.coords.longitude, accuracy: Math.round(p.coords.accuracy || 0) }),
+          () => resolve(null),
+          { enableHighAccuracy: true, timeout: 7000 }
+        );
+      });
+    }
+
+    async function adjustMenu(scope) {
+      if (busy) return;
+      if (!idToken) { pendingAction = () => adjustMenu(scope); google.accounts.id.prompt(); return; }
+      const criteria = document.getElementById('homeCriteria').value.trim();
+      const coords = scope === 'outside' ? await getDeviceCoords() : null;
+      const data = await postApi({
+        action: 'adjust_menu',
+        scope,
+        criteria,
+        coords,
+        currentNutri: lastDashboard?.nutricion || {}
+      }, scope === 'outside' ? 'Buscando domicilios cercanos...' : 'Ajustando menú en casa...');
+      if (data.ok && data.nutricion && lastDashboard) {
+        lastDashboard.nutricion = data.nutricion;
+        renderDashboard(lastDashboard);
+      }
     }
 
     async function postApi(payload, label = 'Procesando...', { manageBusy = true } = {}) {
@@ -434,37 +572,17 @@
       });
     }
 
-    function sleepMs(ms) {
-      return new Promise(r => setTimeout(r, ms));
-    }
+    function sleepMs(ms) { return new Promise(r => setTimeout(r, ms)); }
+    function rangeDays(code) { return { '1W': 7, '2W': 14, '1M': 30, '3M': 90, '6M': 180, '1Y': 365 }[code] || 7; }
 
-    function rangeDays(code) {
-      return { '1W': 7, '2W': 14, '1M': 30, '3M': 90, '6M': 180, '1Y': 365 }[code] || 7;
-    }
-
-    function setGranularity(g, btn) {
-      granularity = g;
-      document.querySelectorAll('[data-gran]').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      renderCharts();
-    }
-
-    function setRange(r, btn) {
-      rangeCode = r;
-      document.querySelectorAll('[data-range]').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      renderCharts();
-    }
+    function setGranularity(g, btn) { granularity = g; document.querySelectorAll('[data-gran]').forEach(b => b.classList.remove('active')); btn.classList.add('active'); renderCharts(); }
+    function setRange(r, btn) { rangeCode = r; document.querySelectorAll('[data-range]').forEach(b => b.classList.remove('active')); btn.classList.add('active'); renderCharts(); }
 
     function drawBarChart(canvasId, items, valueKey, color, suffix = '') {
       const cv = document.getElementById(canvasId);
       const ctx = cv.getContext('2d');
       ctx.clearRect(0, 0, cv.width, cv.height);
-      if (!items.length) {
-        ctx.fillStyle = '#94a3b8'; ctx.font = '14px sans-serif';
-        ctx.fillText('Sin registros en este rango.', 20, 110);
-        return;
-      }
+      if (!items.length) { ctx.fillStyle = '#94a3b8'; ctx.font = '14px sans-serif'; ctx.fillText('Sin registros en este rango.', 20, 110); return; }
       const maxVal = Math.max(1, ...items.map(x => Number(x[valueKey] || 0)));
       const pad = 28, w = cv.width - pad * 2, h = cv.height - pad * 2;
       const bw = Math.max(8, (w / items.length) - 6);
@@ -473,13 +591,10 @@
         const bh = (val / maxVal) * (h - 24);
         const x = pad + i * (w / items.length) + 3;
         const y = pad + h - bh;
-        ctx.fillStyle = color;
-        ctx.fillRect(x, y, bw, bh);
-        ctx.fillStyle = '#cbd5e1'; ctx.font = '11px sans-serif';
-        ctx.fillText(`${Math.round(val)}${suffix}`, x, Math.max(14, y - 4));
+        ctx.fillStyle = color; ctx.fillRect(x, y, bw, bh);
+        ctx.fillStyle = '#cbd5e1'; ctx.font = '11px sans-serif'; ctx.fillText(`${Math.round(val)}${suffix}`, x, Math.max(14, y - 4));
         const lbl = (item.fecha || item.semana_inicio || '').slice(5);
-        ctx.fillStyle = '#94a3b8';
-        ctx.fillText(lbl, x, cv.height - 8);
+        ctx.fillStyle = '#94a3b8'; ctx.fillText(lbl, x, cv.height - 8);
       });
     }
 
@@ -497,12 +612,14 @@
     function renderPlan(plan) {
       const todayEl = document.getElementById('planTodayCards');
       const weekEl = document.getElementById('planWeekCards');
+      const badge = document.getElementById('planProgressBadge');
       const order = ['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
       const todayName = lastDashboard?.dia_hoy || order[(new Date().getDay() + 6) % 7];
 
       const source = (plan && plan.hoy) ? plan : null;
       if (!source || !source.hoy) {
         planBlocksCache = [];
+        badge.textContent = '0/0 cumplidos';
         todayEl.innerHTML = '<div class="ex-meta">Usa "Modificar hoy y resto de semana" para generar tu plan.</div>';
         weekEl.innerHTML = '';
         document.getElementById('actPlanHoy').textContent = 'Plan asignado hoy: --';
@@ -515,17 +632,41 @@
 
       const bloques = Array.isArray(h.bloques) ? h.bloques : [];
       planBlocksCache = bloques;
+      const doneSet = loadDoneSet();
+      const doneCount = bloques.filter((_, i) => doneSet.has(i)).length;
+      badge.className = bloques.length && doneCount === bloques.length ? 'badge badge-ok' : 'badge badge-warn';
+      badge.textContent = `${doneCount}/${bloques.length} cumplidos`;
+
       todayEl.innerHTML = bloques.length
         ? bloques.map((b, idx) => {
-            const imgUrl = buildGoogleImagesUrl(b);
-            const ytUrl = buildYoutubeUrl(b);
+            const isDone = doneSet.has(idx);
+            const targetSec = parseDurationSec(b);
+            const t = targetSec > 0 ? ensureTimer(idx, targetSec) : null;
+            const timerHtml = targetSec > 0 ? `
+              <div class="timer-box">
+                <span class="timer-readout" id="timer-val-${idx}">${fmtSec(t.remaining)}</span>
+                <div class="timer-controls">
+                  <button class="timer-btn go" type="button" onclick="startTimer(${idx}, ${targetSec})">Iniciar</button>
+                  <button class="timer-btn" type="button" onclick="pauseTimer(${idx})">Pausar</button>
+                  <button class="timer-btn" type="button" onclick="resetTimer(${idx}, ${targetSec})">Reiniciar</button>
+                  <button class="timer-btn" type="button" onclick="finishTimer(${idx}, false)">Finalizar</button>
+                </div>
+              </div>
+            ` : '';
             return `
-              <div class="ex-card">
-                <div class="ex-title">${escapeHtml(b.ejercicio || 'Ejercicio')}</div>
+              <div class="ex-card ${isDone ? 'done' : ''}">
+                <div class="ex-head">
+                  <div class="ex-title">${escapeHtml(b.ejercicio || 'Ejercicio')}</div>
+                  <label class="check-pill">
+                    <input type="checkbox" ${isDone ? 'checked' : ''} onchange="toggleExerciseDone(${idx}, this.checked)" />
+                    <span>Cumplido</span>
+                  </label>
+                </div>
                 <div class="ex-meta">${escapeHtml(b.maquina_o_equipo || 'FitForAll Cedritos')} · <strong>${escapeHtml(b.series_reps || '')}</strong> · ${escapeHtml(b.carga_sugerida || '')} · Descanso: ${escapeHtml(b.descanso || '60-90s')}</div>
+                ${timerHtml}
                 <div class="ex-actions">
-                  <a class="ex-link" href="${imgUrl}" target="_blank" rel="noopener noreferrer">Google Imágenes</a>
-                  <a class="ex-link" href="${ytUrl}" target="_blank" rel="noopener noreferrer">YouTube técnica</a>
+                  <a class="ex-link" href="${buildGoogleImagesUrl(b)}" target="_blank" rel="noopener noreferrer">Google Imágenes</a>
+                  <a class="ex-link" href="${buildYoutubeUrl(b)}" target="_blank" rel="noopener noreferrer">YouTube técnica</a>
                   <button class="ex-log-btn" type="button" onclick="openExerciseLog(${idx})">+ Foto y registrar</button>
                 </div>
               </div>
@@ -540,29 +681,19 @@
         .sort((a, b) => {
           const ia = order.findIndex(d => String(a.dia || '').toLowerCase().startsWith(d.slice(0,3).toLowerCase()));
           const ib = order.findIndex(d => String(b.dia || '').toLowerCase().startsWith(d.slice(0,3).toLowerCase()));
-          const da = ia === -1 ? 99 : (ia - todayIdx + 7) % 7;
-          const db = ib === -1 ? 99 : (ib - todayIdx + 7) % 7;
-          return da - db;
+          return ((ia === -1 ? 99 : (ia - todayIdx + 7) % 7) - (ib === -1 ? 99 : (ib - todayIdx + 7) % 7));
         });
 
       weekEl.innerHTML = restantes.length
         ? restantes.map(s => {
-            const badge = s.estado === 'no_cumplido'
+            const badgeS = s.estado === 'no_cumplido'
               ? '<span style="color:#f59e0b;font-weight:700;"> · NO CUMPLIDO</span>'
               : (s.estado === 'completado' ? '<span style="color:#10b981;font-weight:700;"> · COMPLETADO</span>' : '');
-            return `
-              <div class="ex-card">
-                <div class="ex-title">${escapeHtml(s.dia)}: ${escapeHtml(s.enfoque || '')}${badge}</div>
-                <div class="ex-meta">${escapeHtml(s.resumen || '')}</div>
-              </div>
-            `;
+            return `<div class="ex-card"><div class="ex-title">${escapeHtml(s.dia)}: ${escapeHtml(s.enfoque || '')}${badgeS}</div><div class="ex-meta">${escapeHtml(s.resumen || '')}</div></div>`;
           }).join('')
         : '<div class="ex-meta">No hay días restantes en el plan guardado.</div>';
 
-      const planHoyTxt = bloques.length
-        ? `${h.enfoque || 'Entreno'} (${bloques.length} bloques · ~${h.duracion_min || 60} min)`
-        : (h.enfoque || 'Sin bloques asignados');
-      document.getElementById('actPlanHoy').textContent = `Plan asignado hoy: ${planHoyTxt}`;
+      document.getElementById('actPlanHoy').textContent = `Plan asignado hoy: ${h.enfoque || 'Entreno'} (${bloques.length} bloques · ~${h.duracion_min || 60} min)`;
     }
 
     function toggleWeek() {
@@ -596,9 +727,9 @@
 
       const fuera = Array.isArray(n.opciones_fuera_bogota) ? n.opciones_fuera_bogota : [];
       document.getElementById('nutriFueraBox').innerHTML = fuera.length
-        ? `<strong>Comer afuera (Bogotá — qué pedir):</strong>` + fuera.map(r => `
+        ? `<strong>Comer afuera / domicilios cerca de ti:</strong>` + fuera.map(r => `
             <div style="background:#0b1220;border:1px solid #334155;border-radius:8px;padding:8px;margin-top:6px;">
-              <div style="color:#f8fafc;font-weight:700;">${escapeHtml(r.restaurante || 'Restaurante')}</div>
+              <div style="color:#f8fafc;font-weight:700;">${escapeHtml(r.restaurante || 'Restaurante')} ${r.zona_cercania ? '· ' + escapeHtml(r.zona_cercania) : ''}</div>
               <div>Desayuno: ${escapeHtml(r.desayuno || '--')}</div>
               <div>Pre-entreno: ${escapeHtml(r.pre_entreno || '--')}</div>
               <div>Almuerzo: ${escapeHtml(r.almuerzo || '--')}</div>
@@ -609,12 +740,8 @@
         : '';
 
       const missedCard = document.getElementById('missedYesterdayCard');
-      if (d.aviso_ayer && d.aviso_ayer.mensaje) {
-        missedCard.classList.remove('hidden');
-        document.getElementById('missedYesterdayMsg').textContent = d.aviso_ayer.mensaje;
-      } else {
-        missedCard.classList.add('hidden');
-      }
+      if (d.aviso_ayer && d.aviso_ayer.mensaje) { missedCard.classList.remove('hidden'); document.getElementById('missedYesterdayMsg').textContent = d.aviso_ayer.mensaje; }
+      else missedCard.classList.add('hidden');
 
       const act = d.actividad_hoy || {};
       const badge = document.getElementById('actBadge');
@@ -630,10 +757,7 @@
       document.getElementById('convList').textContent = (d.conversaciones_recientes || []).map(c => `${c.fecha_hora} [${c.agente}/${c.accion}] ${c.resumen_respuesta}`).join('\n') || 'Sin interacciones registradas.';
     }
 
-    async function loadDashboard() {
-      const data = await postApi({ action: 'dashboard' }, 'Cargando datos frescos...');
-      if (data.ok) renderDashboard(data.dashboard);
-    }
+    async function loadDashboard() { const data = await postApi({ action: 'dashboard' }, 'Cargando datos frescos...'); if (data.ok) renderDashboard(data.dashboard); }
 
     async function submitEvent() {
       if (busy) return;
@@ -642,8 +766,7 @@
       const momento = document.getElementById('momento').value;
       const kneePain = Number(document.getElementById('kneePain').value || 0);
       const results = [];
-      let latestDash = null;
-      let anyFallback = false;
+      let latestDash = null, anyFallback = false;
 
       setLoading(true, `Analizando y guardando (${files.length})...`);
       try {
@@ -651,13 +774,7 @@
           const f = files[i];
           const img = f ? await compressImage(f) : null;
           const note = files.length > 1 && f ? `${baseNote ? baseNote + ' · ' : ''}Archivo ${i + 1}/${files.length} (${f.name})` : baseNote;
-          const data = await postApi({
-            mode: currentMode,
-            momento,
-            kneePain,
-            note,
-            ...(img || {})
-          }, `Analizando ${i + 1}/${files.length}...`, { manageBusy: false });
+          const data = await postApi({ mode: currentMode, momento, kneePain, note, ...(img || {}) }, `Analizando ${i + 1}/${files.length}...`, { manageBusy: false });
           results.push(data.coach || data);
           if (data.ai_fallback) anyFallback = true;
           if (data.dashboard) latestDash = data.dashboard;
@@ -665,25 +782,15 @@
         }
         document.getElementById('outCard').classList.remove('hidden');
         document.getElementById('out').textContent = JSON.stringify(results.length === 1 ? results[0] : results, null, 2);
-        photoFilesQueue = [];
-        renderFileQueue(photoFilesQueue, 'photoQueue', 'photo');
-        document.getElementById('note').value = '';
-        document.getElementById('modalForm').classList.add('hidden');
+        photoFilesQueue = []; renderFileQueue(photoFilesQueue, 'photoQueue', 'photo');
+        document.getElementById('note').value = ''; document.getElementById('modalForm').classList.add('hidden');
         if (latestDash) renderDashboard(latestDash);
         setLoading(false, anyFallback ? 'Guardado (IA pendiente por saturación).' : 'Datos sincronizados.');
-      } catch (e) {
-        setLoading(false, 'Error al guardar lote.');
-      }
+      } catch (e) { setLoading(false, 'Error al guardar lote.'); }
     }
 
     async function submitCheckin() {
-      const data = await postApi({
-        action: 'checkin',
-        weightKg: Number(document.getElementById('ciWeight').value || 0),
-        sleepHours: Number(document.getElementById('ciSleep').value || 0),
-        kneePain: Number(document.getElementById('ciKnee').value || 0),
-        note: document.getElementById('ciNote').value.trim()
-      }, 'Guardando check-in...');
+      const data = await postApi({ action: 'checkin', weightKg: Number(document.getElementById('ciWeight').value || 0), sleepHours: Number(document.getElementById('ciSleep').value || 0), kneePain: Number(document.getElementById('ciKnee').value || 0), note: document.getElementById('ciNote').value.trim() }, 'Guardando check-in...');
       if (data.dashboard) renderDashboard(data.dashboard);
     }
 
@@ -691,42 +798,26 @@
       if (busy || !examFilesQueue.length) return;
       const files = [...examFilesQueue];
       let latestDash = null;
-      const summaries = [];
-
       setLoading(true, `Interpretando ${files.length} examen(es)...`);
       try {
         for (let i = 0; i < files.length; i++) {
           const file = files[i];
           const b64 = await readFileBase64(file);
-          const data = await postApi({
-            action: 'exam',
-            fileName: file.name,
-            mimeType: file.type || 'application/pdf',
-            fileBase64: b64
-          }, `Examen ${i + 1}/${files.length}: ${file.name}`, { manageBusy: false });
+          const data = await postApi({ action: 'exam', fileName: file.name, mimeType: file.type || 'application/pdf', fileBase64: b64 }, `Examen ${i + 1}/${files.length}: ${file.name}`, { manageBusy: false });
           if (data.dashboard) latestDash = data.dashboard;
-          summaries.push(`${file.name}: ${data.ok ? 'OK' : 'Error'}`);
           if (i < files.length - 1) await sleepMs(350);
         }
-        examFilesQueue = [];
-        renderFileQueue(examFilesQueue, 'examQueue', 'exam');
+        examFilesQueue = []; renderFileQueue(examFilesQueue, 'examQueue', 'exam');
         if (latestDash) renderDashboard(latestDash);
-        setLoading(false, `Exámenes procesados (${summaries.length}).`);
-      } catch (e) {
-        setLoading(false, 'Error al subir exámenes.');
-      }
+        setLoading(false, `Exámenes procesados (${files.length}).`);
+      } catch (e) { setLoading(false, 'Error al subir exámenes.'); }
     }
 
     async function submitModifyWeekPlan() {
-      const data = await postApi({
-        action: 'modify_week_plan',
-        adjustment: document.getElementById('modAdjustment').value.trim(),
-        reason: document.getElementById('modReason').value.trim()
-      }, 'Actualizando hoy y resto de semana...');
+      const data = await postApi({ action: 'modify_week_plan', adjustment: document.getElementById('modAdjustment').value.trim(), reason: document.getElementById('modReason').value.trim() }, 'Actualizando hoy y resto de semana...');
       if (data.ok) {
         document.getElementById('modifyBox').classList.add('hidden');
-        document.getElementById('modAdjustment').value = '';
-        document.getElementById('modReason').value = '';
+        document.getElementById('modAdjustment').value = ''; document.getElementById('modReason').value = '';
         if (data.dashboard) renderDashboard(data.dashboard);
       }
     }
