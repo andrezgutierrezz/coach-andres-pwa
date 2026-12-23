@@ -32,6 +32,8 @@
     .badge { display:inline-block; padding:3px 9px; border-radius:999px; font-size:.72rem; font-weight:700; margin-bottom:6px; }
     .badge-ok { background:#064e3b; color:#6ee7b7; }
     .badge-warn { background:#78350f; color:#fde68a; }
+    .slot-row { display:flex; justify-content:space-between; gap:8px; padding:5px 0; border-bottom:1px solid #1e293b; font-size:.8rem; }
+    .slot-row:last-child { border-bottom:none; }
     .ex-card { background:#0b1220; border:1px solid #334155; border-radius:10px; padding:10px; margin-bottom:8px; }
     .ex-card.done { border-color:#10b981; }
     .ex-head { display:flex; align-items:center; justify-content:space-between; gap:8px; }
@@ -40,7 +42,7 @@
     .check-pill input { width:auto; margin:0; }
     .ex-meta { font-size:.78rem; color:var(--muted); margin-top:3px; }
     .ex-actions { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
-    .ex-link { display:inline-flex; align-items:center; padding:6px 10px; border-radius:8px; border:1px solid #334155; background:#1e293b; color:#e2e8f0; font-size:.76rem; font-weight:700; text-decoration:none; }
+    .ex-link { display:inline-flex; align-items:center; padding:6px 10px; border-radius:8px; border:1px solid #334155; background:#1e293b; color:#e2e8f0; font-size:.76rem; font-weight:700; text-decoration:none; cursor:pointer; width:auto; }
     .ex-log-btn { width:auto; padding:6px 10px; border-radius:8px; border:none; background:var(--blue); color:#082f49; font-size:.76rem; font-weight:800; cursor:pointer; }
     .timer-box { margin-top:8px; padding:8px; border-radius:8px; background:#111827; border:1px solid #334155; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; }
     .timer-readout { font-variant-numeric:tabular-nums; font-weight:800; font-size:.95rem; color:#38bdf8; }
@@ -50,6 +52,12 @@
     .file-chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
     .file-chip { display:inline-flex; align-items:center; gap:6px; background:#0b1220; border:1px solid #334155; border-radius:8px; padding:4px 8px; font-size:.75rem; color:#e2e8f0; }
     .file-chip button { width:auto; padding:0 4px; border:none; background:transparent; color:#f87171; font-weight:800; cursor:pointer; }
+    .popup-backdrop { position:fixed; inset:0; background:rgba(2,6,23,.82); display:flex; align-items:center; justify-content:center; padding:12px; z-index:999; }
+    .popup-box { width:100%; max-width:720px; height:82vh; background:#0f172a; border:1px solid #334155; border-radius:14px; display:flex; flex-direction:column; overflow:hidden; }
+    .popup-head { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:10px 12px; background:#1e293b; border-bottom:1px solid #334155; }
+    .popup-title { font-size:.9rem; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .popup-frame { flex:1; width:100%; border:none; background:#fff; }
+    .popup-foot { padding:8px 12px; background:#1e293b; border-top:1px solid #334155; font-size:.74rem; color:#cbd5e1; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
     .toggle-group { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px; }
     .toggle-btn { flex:1; min-width:44px; padding:6px 8px; border-radius:8px; border:1px solid #334155; background:#0b1220; color:var(--muted); font-size:.78rem; font-weight:700; }
     .toggle-btn.active { background:var(--blue); color:#082f49; border-color:var(--blue); }
@@ -120,7 +128,8 @@
         <div class="stat"><div class="lbl">Carbohidratos</div><div class="val" id="m-carb">--</div></div>
         <div class="stat"><div class="lbl">Grasa</div><div class="val" id="m-fat">--</div></div>
       </div>
-      <p id="nutriSummary" style="font-size:.84rem;color:#cbd5e1;margin:10px 0 6px;">Pulsa Acceder o Actualizar.</p>
+      <p id="saldoBox" style="font-size:.8rem;color:#6ee7b7;margin:8px 0 4px;">Saldo restante hoy: --</p>
+      <p id="nutriSummary" style="font-size:.84rem;color:#cbd5e1;margin:4px 0 6px;">Pulsa Acceder o Actualizar.</p>
       <div id="nutriCasaBox" style="font-size:.8rem;color:#cbd5e1;margin-top:8px;"></div>
 
       <div class="ex-card" style="margin-top:10px;">
@@ -223,6 +232,21 @@
     </div>
   </section>
 
+  <!-- Pop-up interno para búsqueda en Google Imágenes / YouTube -->
+  <div id="searchPopup" class="popup-backdrop hidden" onclick="if (event.target === this) closeSearchPopup()">
+    <div class="popup-box">
+      <div class="popup-head">
+        <div id="popupTitle" class="popup-title">Búsqueda</div>
+        <button type="button" class="btn-mini" onclick="closeSearchPopup()">Cerrar ×</button>
+      </div>
+      <iframe id="popupFrame" class="popup-frame" referrerpolicy="no-referrer-when-downgrade" loading="lazy"></iframe>
+      <div class="popup-foot">
+        <span>Si tu navegador bloquea la vista embebida (X-Frame-Options), ábrela directamente:</span>
+        <a id="popupFallbackLink" class="ex-link" href="#" target="_blank" rel="noopener noreferrer">Abrir resultado ↗</a>
+      </div>
+    </div>
+  </div>
+
   <div class="fab-bar">
     <button class="fab fab-meal" onclick="openForm('meal')">+ Registro comida</button>
     <button class="fab fab-work" onclick="openForm('workout')">+ Registro ejercicio</button>
@@ -254,10 +278,8 @@
     }
 
     function loadDoneSet() {
-      try {
-        const raw = localStorage.getItem('coach_done_' + todayKey());
-        return new Set(JSON.parse(raw || '[]'));
-      } catch (_) { return new Set(); }
+      try { return new Set(JSON.parse(localStorage.getItem('coach_done_' + todayKey()) || '[]')); }
+      catch (_) { return new Set(); }
     }
 
     function saveDoneSet(set) {
@@ -269,6 +291,25 @@
       if (checked) set.add(idx); else set.delete(idx);
       saveDoneSet(set);
       if (lastDashboard) renderPlan(lastDashboard.plan_activo);
+    }
+
+    function openSearchPopup(type, idx) {
+      const b = planBlocksCache[idx];
+      if (!b) return;
+      const base = [b.ejercicio, b.maquina_o_equipo].filter(Boolean).join(' ').replace(/\([^)]*\)/g, ' ').trim() || 'ejercicio gimnasio';
+      const isYt = type === 'youtube';
+      const url = isYt
+        ? `https://www.youtube.com/results?search_query=${encodeURIComponent(base + ' forma correcta')}`
+        : `https://www.google.com/search?tbm=isch&igu=1&q=${encodeURIComponent(base + ' tecnica')}`;
+      document.getElementById('popupTitle').textContent = `${isYt ? 'YouTube' : 'Google Imágenes'}: ${b.ejercicio || base}`;
+      document.getElementById('popupFrame').src = url;
+      document.getElementById('popupFallbackLink').href = url;
+      document.getElementById('searchPopup').classList.remove('hidden');
+    }
+
+    function closeSearchPopup() {
+      document.getElementById('searchPopup').classList.add('hidden');
+      document.getElementById('popupFrame').src = 'about:blank';
     }
 
     function parseDurationSec(block) {
@@ -286,9 +327,7 @@
 
     function fmtSec(sec) {
       const s = Math.max(0, Math.round(sec));
-      const m = Math.floor(s / 60);
-      const r = s % 60;
-      return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+      return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
     }
 
     function ensureTimer(idx, targetSec) {
@@ -299,10 +338,8 @@
     }
 
     function updateTimerUi(idx) {
-      const t = timers[idx];
-      if (!t) return;
       const el = document.getElementById(`timer-val-${idx}`);
-      if (el) el.textContent = fmtSec(t.remaining);
+      if (el && timers[idx]) el.textContent = fmtSec(timers[idx].remaining);
     }
 
     function startTimer(idx, targetSec) {
@@ -382,19 +419,6 @@
         input.value = '';
         renderFileQueue(target, containerId, queueName);
       });
-    }
-
-    function cleanExerciseQuery(block) {
-      const base = [block.ejercicio, block.maquina_o_equipo].filter(Boolean).join(' ').replace(/\([^)]*\)/g, ' ').trim();
-      return base || 'ejercicio gimnasio';
-    }
-
-    function buildGoogleImagesUrl(block) {
-      return `https://www.google.com/search?tbm=isch&q=${encodeURIComponent(cleanExerciseQuery(block) + ' tecnica')}`;
-    }
-
-    function buildYoutubeUrl(block) {
-      return `https://www.youtube.com/results?search_query=${encodeURIComponent(cleanExerciseQuery(block) + ' forma correcta')}`;
     }
 
     function setLoading(isLoading, msg) {
@@ -503,10 +527,8 @@
         coords,
         currentNutri: lastDashboard?.nutricion || {}
       }, scope === 'outside' ? 'Buscando domicilios cercanos...' : 'Ajustando menú en casa...');
-      if (data.ok && data.nutricion && lastDashboard) {
-        lastDashboard.nutricion = data.nutricion;
-        renderDashboard(lastDashboard);
-      }
+      if (data.ok && data.dashboard) renderDashboard(data.dashboard);
+      else if (data.ok && data.nutricion && lastDashboard) { lastDashboard.nutricion = data.nutricion; renderDashboard(lastDashboard); }
     }
 
     async function postApi(payload, label = 'Procesando...', { manageBusy = true } = {}) {
@@ -663,8 +685,8 @@
                 <div class="ex-meta">${escapeHtml(b.maquina_o_equipo || 'FitForAll Cedritos')} · <strong>${escapeHtml(b.series_reps || '')}</strong> · ${escapeHtml(b.carga_sugerida || '')} · Descanso: ${escapeHtml(b.descanso || '60-90s')}</div>
                 ${timerHtml}
                 <div class="ex-actions">
-                  <a class="ex-link" href="${buildGoogleImagesUrl(b)}" target="_blank" rel="noopener noreferrer">Google Imágenes</a>
-                  <a class="ex-link" href="${buildYoutubeUrl(b)}" target="_blank" rel="noopener noreferrer">YouTube técnica</a>
+                  <button class="ex-link" type="button" onclick="openSearchPopup('google', ${idx})">Google Imágenes</button>
+                  <button class="ex-link" type="button" onclick="openSearchPopup('youtube', ${idx})">YouTube técnica</button>
                   <button class="ex-log-btn" type="button" onclick="openExerciseLog(${idx})">+ Foto y registrar</button>
                 </div>
               </div>
@@ -706,21 +728,33 @@
       lastDashboard = d;
       const t = d.totales_hoy || { kcal:0, proteina_g:0, carbs_g:0, grasa_g:0 };
       const n = d.nutricion || { meta_kcal:1800, meta_proteina_g:150, meta_carbs_g:165, meta_grasa_g:55 };
+      const s = d.saldo_restante || { kcal: Math.max(0, Math.round(n.meta_kcal - t.kcal)), proteina_g: Math.max(0, Math.round(n.meta_proteina_g - t.proteina_g)) };
       const fmt = (cur, meta, u) => `${Math.round(cur)} / ${meta}${u} (${cur - meta >= 0 ? '+' : ''}${Math.round(cur - meta)})`;
       document.getElementById('m-kcal').textContent = fmt(t.kcal, n.meta_kcal, '');
       document.getElementById('m-prot').textContent = fmt(t.proteina_g, n.meta_proteina_g, 'g');
       document.getElementById('m-carb').textContent = fmt(t.carbs_g, n.meta_carbs_g, 'g');
       document.getElementById('m-fat').textContent = fmt(t.grasa_g, n.meta_grasa_g, 'g');
+      document.getElementById('saldoBox').textContent = `Saldo restante hoy: ${s.kcal} kcal · ${s.proteina_g} g proteína · ${s.carbs_g || 0} g carbs · ${s.grasa_g || 0} g grasa`;
       document.getElementById('nutriSummary').textContent = n.estado_resumen || '';
 
       const pc = n.plan_casa || {};
+      const mh = d.momentos_hechos || {};
+      const slotLine = (key, label) => {
+        const doneKcal = mh[key] ? Math.round(mh[key]) : 0;
+        const status = doneKcal > 0
+          ? `<span style="color:#10b981;font-weight:700;">✓ ${doneKcal} kcal</span>`
+          : `<span style="color:#94a3b8;">Pendiente</span>`;
+        return `<div class="slot-row"><span><strong>${label}:</strong> ${escapeHtml(pc[key] || '--')}</span>${status}</div>`;
+      };
       document.getElementById('nutriCasaBox').innerHTML = `
-        <strong>En casa (todos los momentos):</strong>
-        <div style="margin-top:4px;">• Desayuno: ${escapeHtml(pc.desayuno || '--')}</div>
-        <div>• Pre-entreno: ${escapeHtml(pc.pre_entreno || '--')}</div>
-        <div>• Almuerzo: ${escapeHtml(pc.almuerzo || '--')}</div>
-        <div>• Snack: ${escapeHtml(pc.snack || '--')}</div>
-        <div>• Cena: ${escapeHtml(pc.cena || '--')}</div>
+        <strong>Planeado vs. hecho en casa:</strong>
+        <div style="margin-top:4px;">
+          ${slotLine('desayuno', 'Desayuno')}
+          ${slotLine('pre_entreno', 'Pre-entreno')}
+          ${slotLine('almuerzo', 'Almuerzo')}
+          ${slotLine('snack', 'Snack')}
+          ${slotLine('cena', 'Cena')}
+        </div>
       `;
 
       const fuera = Array.isArray(n.opciones_fuera_bogota) ? n.opciones_fuera_bogota : [];
