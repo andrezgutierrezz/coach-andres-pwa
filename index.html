@@ -74,6 +74,30 @@
     <button class="tab" onclick="showTab('memoria', this)">Mi memoria</button>
   </div>
 
+  <div id="modalForm" class="card hidden" style="border:1px solid #38bdf8;">
+    <h2 id="formTitle">Registrar</h2>
+    <div id="mealMomentWrap">
+      <label>Momento del día</label>
+      <select id="momento">
+        <option value="desayuno">Desayuno</option>
+        <option value="pre_entreno">Pre-entreno</option>
+        <option value="almuerzo">Almuerzo</option>
+        <option value="snack">Snack</option>
+        <option value="cena">Cena</option>
+      </select>
+    </div>
+    <label>Dolor rodilla (0 a 10)</label>
+    <input id="kneePain" type="number" min="0" max="10" value="0" />
+    <label>Detalle (texto, peso usado o aclaración)</label>
+    <textarea id="note" placeholder="Ej: Pechuga 180g con arroz / Prensa 4x12 90 lb"></textarea>
+    <label>Foto efímera (no se guarda)</label>
+    <input id="photo" type="file" accept="image/*" capture="environment" />
+    <button class="primary" onclick="submitEvent()">Analizar y guardar</button>
+    <button class="secondary" onclick="document.getElementById('modalForm').classList.add('hidden')">Cerrar</button>
+  </div>
+
+  <div class="card hidden" id="outCard"><pre id="out"></pre></div>
+
   <section id="tab-resumen">
     <div class="card">
       <h2>Balance de hoy vs. meta del nutriólogo</h2>
@@ -103,30 +127,6 @@
         <div class="stat"><div class="lbl">Kcal quemadas est.</div><div class="val" id="actKcal">--</div></div>
       </div>
     </div>
-
-    <div id="modalForm" class="card hidden">
-      <h2 id="formTitle">Registrar</h2>
-      <div id="mealMomentWrap">
-        <label>Momento del día</label>
-        <select id="momento">
-          <option value="desayuno">Desayuno</option>
-          <option value="pre_entreno">Pre-entreno</option>
-          <option value="almuerzo">Almuerzo</option>
-          <option value="snack">Snack</option>
-          <option value="cena">Cena</option>
-        </select>
-      </div>
-      <label>Dolor rodilla (0 a 10)</label>
-      <input id="kneePain" type="number" min="0" max="10" value="0" />
-      <label>Detalle (texto, peso usado o aclaración)</label>
-      <textarea id="note" placeholder="Ej: Pechuga 180g con arroz / Prensa 4x12 90 lb"></textarea>
-      <label>Foto efímera (no se guarda)</label>
-      <input id="photo" type="file" accept="image/*" capture="environment" />
-      <button class="primary" onclick="submitEvent()">Analizar y guardar</button>
-      <button class="secondary" onclick="document.getElementById('modalForm').classList.add('hidden')">Cerrar</button>
-    </div>
-
-    <div class="card hidden" id="outCard"><pre id="out"></pre></div>
   </section>
 
   <section id="tab-plan" class="hidden">
@@ -278,7 +278,9 @@
 
     function openForm(mode, prefill = null) {
       currentMode = mode;
-      showTab('resumen', document.querySelectorAll('.tab')[0]);
+      const targetTab = mode === 'workout' ? 'plan' : 'resumen';
+      const targetIdx = mode === 'workout' ? 1 : 0;
+      showTab(targetTab, document.querySelectorAll('.tab')[targetIdx]);
       document.getElementById('formTitle').textContent = prefill?.ejercicio
         ? `Registrar: ${prefill.ejercicio}`
         : (mode === 'meal' ? 'Registrar comida' : 'Registrar ejercicio (FitForAll)');
@@ -291,7 +293,7 @@
       }
       const modal = document.getElementById('modalForm');
       modal.classList.remove('hidden');
-      modal.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      modal.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
     function openExerciseLog(idx) {
