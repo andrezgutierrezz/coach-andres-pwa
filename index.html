@@ -167,3 +167,697 @@
       </div>
       <p id="planDayMeta" style="font-size:.82rem;color:var(--muted);margin:0 0 10px;"></p>
       <div id="planTodayCards"></div>
+
+      <button class="primary" onclick="openModifyModal()">Modificar hoy y resto de semana</button>
+
+      <div id="modifyBox" class="ex-card hidden" style="margin-top:10px;">
+        <label>¿Qué quieres ajustar?</label>
+        <textarea id="modAdjustment" placeholder="Ej: Bajar carga de pierna y priorizar torso/movilidad"></textarea>
+        <label>¿Por qué?</label>
+        <input id="modReason" type="text" placeholder="Ej: Molestia leve tras natación / fatiga" />
+        <button class="primary" onclick="submitModifyWeekPlan()">Guardar y actualizar semana</button>
+      </div>
+
+      <h2 style="margin-top:14px;">Días restantes de la semana</h2>
+      <button class="secondary" id="toggleWeekBtn" onclick="toggleWeek()">Ocultar resto de la semana ▴</button>
+      <div id="planWeekCards" style="margin-top:10px;"></div>
+    </div>
+  </section>
+
+  <section id="tab-memoria" class="hidden">
+    <div class="card">
+      <h2>Histórico y cumplimiento</h2>
+      <div class="toggle-group">
+        <button class="toggle-btn active" data-gran="diario" onclick="setGranularity('diario', this)">Diario</button>
+        <button class="toggle-btn" data-gran="semanal" onclick="setGranularity('semanal', this)">Semanal (Lun–Dom)</button>
+      </div>
+      <div class="toggle-group">
+        <button class="toggle-btn active" data-range="1W" onclick="setRange('1W', this)">1W</button>
+        <button class="toggle-btn" data-range="2W" onclick="setRange('2W', this)">2W</button>
+        <button class="toggle-btn" data-range="1M" onclick="setRange('1M', this)">1M</button>
+        <button class="toggle-btn" data-range="3M" onclick="setRange('3M', this)">3M</button>
+        <button class="toggle-btn" data-range="6M" onclick="setRange('6M', this)">6M</button>
+        <button class="toggle-btn" data-range="1Y" onclick="setRange('1Y', this)">1Y</button>
+      </div>
+      <div class="ex-meta">Nutrición: calorías consumidas vs. meta + % cumplimiento</div>
+      <canvas id="chartNutri" width="600" height="220"></canvas>
+      <div class="ex-meta">Actividad: tiempo estimado (min) y kcal quemadas</div>
+      <canvas id="chartAct" width="600" height="220"></canvas>
+    </div>
+
+    <div class="card">
+      <h2>Check-in diario</h2>
+      <label>Peso actual (kg)</label>
+      <input id="ciWeight" type="number" step="0.1" placeholder="83" />
+      <label>Horas de sueño</label>
+      <input id="ciSleep" type="number" step="0.5" placeholder="7" />
+      <label>Dolor en rodillas (0 a 10)</label>
+      <input id="ciKnee" type="number" min="0" max="10" value="0" />
+      <label>Notas del día</label>
+      <textarea id="ciNote" placeholder="Energía, molestias, adherencia..."></textarea>
+      <button class="primary" onclick="submitCheckin()">Guardar check-in</button>
+    </div>
+
+    <div class="card">
+      <h2>Subir exámenes médicos (uno o varios PDF/imágenes)</h2>
+      <input id="examFile" type="file" accept="application/pdf,image/*" multiple />
+      <div id="examQueue" class="file-chips"></div>
+      <button class="primary" onclick="submitExam()">Interpretar con Gemini y guardar en Drive</button>
+      <pre id="examList"></pre>
+    </div>
+
+    <div class="card">
+      <h2>Memoria reciente de agentes</h2>
+      <pre id="convList">Sin interacciones registradas.</pre>
+    </div>
+  </section>
+
+  <!-- Pop-up interno para Google Imágenes -->
+  <div id="searchPopup" class="popup-backdrop hidden" onclick="if (event.target === this) closeSearchPopup()">
+    <div class="popup-box">
+      <div class="popup-head">
+        <div id="popupTitle" class="popup-title">Google Imágenes</div>
+        <button type="button" class="btn-mini" onclick="closeSearchPopup()">Cerrar ×</button>
+      </div>
+      <iframe id="popupFrame" class="popup-frame" referrerpolicy="no-referrer-when-downgrade" loading="lazy"></iframe>
+      <div class="popup-foot">
+        <span>Si tu navegador bloquea la vista embebida (X-Frame-Options), ábrela directamente:</span>
+        <a id="popupFallbackLink" class="ex-link" href="#" target="_blank" rel="noopener noreferrer">Abrir resultado ↗</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="fab-bar">
+    <button class="fab fab-meal" onclick="openForm('meal')">+ Registro comida</button>
+    <button class="fab fab-work" onclick="openForm('workout')">+ Registro ejercicio</button>
+  </div>
+
+  <script>
+    const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbzx8k-08F4Tx5R9iBBdcQn3j9nxTtd1X00_PJG1WgBuUKLLPHzy6KrJ7cKHoOZrjcfR/exec';
+    const GOOGLE_CLIENT_ID = '25632641405-j85j7vp74sfoo8kf2d2u30s32m3g7ucs.apps.googleusercontent.com';
+    let idToken = '';
+    let pendingAction = null;
+    let currentMode = 'meal';
+    let lastDashboard = null;
+    let planBlocksCache = [];
+    let photoFilesQueue = [];
+    let examFilesQueue = [];
+    let granularity = 'diario';
+    let rangeCode = '1W';
+    let busy = false;
+    const timers = {};
+
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
+
+    function escapeHtml(s) {
+      return String(s || '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+    }
+
+    function todayKey() {
+      return lastDashboard?.fecha || new Date().toISOString().slice(0, 10);
+    }
+
+    function loadDoneSet() {
+      try { return new Set(JSON.parse(localStorage.getItem('coach_done_' + todayKey()) || '[]')); }
+      catch (_) { return new Set(); }
+    }
+
+    function saveDoneSet(set) {
+      try { localStorage.setItem('coach_done_' + todayKey(), JSON.stringify([...set])); } catch (_) {}
+    }
+
+    function toggleExerciseDone(idx, checked) {
+      const set = loadDoneSet();
+      if (checked) set.add(idx); else set.delete(idx);
+      saveDoneSet(set);
+      if (lastDashboard) renderPlan(lastDashboard.plan_activo);
+    }
+
+    function cleanExerciseQuery(block) {
+      return [block.ejercicio, block.maquina_o_equipo].filter(Boolean).join(' ').replace(/\([^)]*\)/g, ' ').trim() || 'ejercicio gimnasio';
+    }
+
+    function buildYoutubeUrl(block) {
+      return `https://www.youtube.com/results?search_query=${encodeURIComponent(cleanExerciseQuery(block) + ' forma correcta')}`;
+    }
+
+    function openSearchPopup(type, idx) {
+      const b = planBlocksCache[idx];
+      if (!b) return;
+      const base = cleanExerciseQuery(b);
+      const url = `https://www.google.com/search?tbm=isch&igu=1&q=${encodeURIComponent(base + ' tecnica')}`;
+      document.getElementById('popupTitle').textContent = `Google Imágenes: ${b.ejercicio || base}`;
+      document.getElementById('popupFrame').src = url;
+      document.getElementById('popupFallbackLink').href = url;
+      document.getElementById('searchPopup').classList.remove('hidden');
+    }
+
+    function closeSearchPopup() {
+      document.getElementById('searchPopup').classList.add('hidden');
+      document.getElementById('popupFrame').src = 'about:blank';
+    }
+
+    function parseDurationSec(block) {
+      const txt = `${block.series_reps || ''} ${block.ejercicio || ''}`.toLowerCase();
+      const rangeSec = txt.match(/(\d+)\s*[-–]\s*(\d+)\s*(seg|s|segundos)/);
+      if (rangeSec) return Number(rangeSec[2]);
+      const singleSec = txt.match(/(\d+)\s*(seg|s|segundos)/);
+      if (singleSec) return Number(singleSec[1]);
+      const rangeMin = txt.match(/(\d+)\s*[-–]\s*(\d+)\s*(min|minutos)/);
+      if (rangeMin) return Number(rangeMin[2]) * 60;
+      const singleMin = txt.match(/(\d+)\s*(min|minutos)/);
+      if (singleMin) return Number(singleMin[1]) * 60;
+      return 0;
+    }
+
+    function fmtSec(sec) {
+      const s = Math.max(0, Math.round(sec));
+      return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+    }
+
+    function ensureTimer(idx, targetSec) {
+      if (!timers[idx] || (timers[idx].targetSec !== targetSec && !timers[idx].running)) {
+        timers[idx] = { targetSec, remaining: targetSec, running: false, intervalId: null };
+      }
+      return timers[idx];
+    }
+
+    function updateTimerUi(idx) {
+      const el = document.getElementById(`timer-val-${idx}`);
+      if (el && timers[idx]) el.textContent = fmtSec(timers[idx].remaining);
+    }
+
+    function startTimer(idx, targetSec) {
+      const t = ensureTimer(idx, targetSec);
+      if (t.remaining <= 0) t.remaining = targetSec;
+      if (t.running) return;
+      t.running = true;
+      t.intervalId = setInterval(() => {
+        t.remaining -= 1;
+        updateTimerUi(idx);
+        if (t.remaining <= 0) finishTimer(idx, true);
+      }, 1000);
+    }
+
+    function pauseTimer(idx) {
+      const t = timers[idx];
+      if (!t) return;
+      t.running = false;
+      if (t.intervalId) { clearInterval(t.intervalId); t.intervalId = null; }
+    }
+
+    function resetTimer(idx, targetSec) {
+      pauseTimer(idx);
+      timers[idx] = { targetSec, remaining: targetSec, running: false, intervalId: null };
+      updateTimerUi(idx);
+    }
+
+    function finishTimer(idx, completedToZero = false) {
+      const t = timers[idx];
+      pauseTimer(idx);
+      const target = t ? t.targetSec : 0;
+      const elapsed = t ? Math.max(0, target - Math.max(0, t.remaining)) : 0;
+      if (t) t.remaining = 0;
+      updateTimerUi(idx);
+
+      const block = planBlocksCache[idx];
+      if (block) {
+        const set = loadDoneSet();
+        set.add(idx);
+        saveDoneSet(set);
+        const info = `Tiempo ${completedToZero ? 'completado' : 'parcial'}: ${fmtSec(elapsed)} / ${fmtSec(target)}`;
+        openForm('workout', { ...block, carga_sugerida: `${block.carga_sugerida || ''} · ${info}`.trim() });
+        if (lastDashboard) renderPlan(lastDashboard.plan_activo);
+      }
+    }
+
+    function fileKey(f) { return `${f.name}__${f.size}__${f.lastModified}`; }
+
+    function renderFileQueue(queue, containerId, queueName) {
+      const el = document.getElementById(containerId);
+      if (!el) return;
+      el.innerHTML = queue.length
+        ? queue.map((f, i) => `
+            <span class="file-chip">
+              <span>${escapeHtml(f.name)}</span>
+              <button type="button" onclick="removeQueuedFile('${queueName}', ${i})" aria-label="Quitar">×</button>
+            </span>
+          `).join('')
+        : '';
+    }
+
+    function removeQueuedFile(queueName, idx) {
+      if (queueName === 'photo') { photoFilesQueue.splice(idx, 1); renderFileQueue(photoFilesQueue, 'photoQueue', 'photo'); }
+      else { examFilesQueue.splice(idx, 1); renderFileQueue(examFilesQueue, 'examQueue', 'exam'); }
+    }
+
+    function bindMultiInput(inputId, queueName, containerId) {
+      const input = document.getElementById(inputId);
+      if (!input) return;
+      input.addEventListener('change', () => {
+        const target = queueName === 'photo' ? photoFilesQueue : examFilesQueue;
+        const seen = new Set(target.map(fileKey));
+        Array.from(input.files || []).forEach(f => {
+          const k = fileKey(f);
+          if (!seen.has(k)) { target.push(f); seen.add(k); }
+        });
+        input.value = '';
+        renderFileQueue(target, containerId, queueName);
+      });
+    }
+
+    function setLoading(isLoading, msg) {
+      busy = isLoading;
+      document.getElementById('spinner').classList.toggle('hidden', !isLoading);
+      document.querySelectorAll('button').forEach(b => {
+        if (!b.classList.contains('tab') && !b.classList.contains('toggle-btn')) b.disabled = isLoading;
+      });
+      if (msg) {
+        const st = document.getElementById('authStatus');
+        st.textContent = msg;
+        st.style.color = isLoading ? '#38bdf8' : '#6ee7b7';
+      }
+    }
+
+    function handleCredentialResponse(resp) {
+      idToken = resp.credential || '';
+      setLoading(false, 'Sesión verificada con Google.');
+      if (pendingAction) { const fn = pendingAction; pendingAction = null; fn(); }
+      else loadDashboard();
+    }
+
+    window.onload = () => {
+      bindMultiInput('photo', 'photo', 'photoQueue');
+      bindMultiInput('examFile', 'exam', 'examQueue');
+      if (window.google?.accounts?.id) {
+        google.accounts.id.initialize({
+          client_id: GOOGLE_CLIENT_ID,
+          callback: handleCredentialResponse,
+          auto_select: true,
+          cancel_on_tap_outside: false
+        });
+        google.accounts.id.renderButton(document.getElementById('gsiBtn'), { theme: 'outline', size: 'medium', text: 'signin' });
+        google.accounts.id.prompt();
+      }
+    };
+
+    function showTab(name, btn) {
+      ['resumen','plan','memoria'].forEach(t => document.getElementById('tab-' + t).classList.toggle('hidden', t !== name));
+      document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      if (name === 'memoria' && lastDashboard) renderCharts();
+    }
+
+    function openForm(mode, prefill = null) {
+      currentMode = mode;
+      const targetTab = mode === 'workout' ? 'plan' : 'resumen';
+      const targetIdx = mode === 'workout' ? 1 : 0;
+      showTab(targetTab, document.querySelectorAll('.tab')[targetIdx]);
+      document.getElementById('formTitle').textContent = prefill?.ejercicio
+        ? `Registrar: ${prefill.ejercicio}`
+        : (mode === 'meal' ? 'Registrar comida' : 'Registrar ejercicio (FitForAll)');
+      document.getElementById('mealMomentWrap').classList.toggle('hidden', mode !== 'meal');
+      if (prefill) {
+        const carga = prefill.carga_sugerida ? ` · ${prefill.carga_sugerida}` : '';
+        const sr = prefill.series_reps ? ` ${prefill.series_reps}` : '';
+        document.getElementById('note').value = `${prefill.ejercicio}${sr}${carga}`;
+        document.getElementById('kneePain').value = document.getElementById('ciKnee').value || '0';
+      }
+      const modal = document.getElementById('modalForm');
+      modal.classList.remove('hidden');
+      modal.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function openExerciseLog(idx) {
+      const b = planBlocksCache[idx];
+      if (!b) return;
+      openForm('workout', b);
+    }
+
+    function openModifyModal() { document.getElementById('modifyBox').classList.toggle('hidden'); }
+
+    function refreshDashboard() {
+      if (busy) return;
+      if (!idToken) { pendingAction = loadDashboard; google.accounts.id.prompt(); return; }
+      loadDashboard();
+    }
+
+    function recalculateCoach() {
+      if (busy) return;
+      if (!idToken) { pendingAction = recalculateCoach; google.accounts.id.prompt(); return; }
+      postApi({ action: 'recalculate_coach' }, 'Recalculando con memoria...')
+        .then(data => { if (data.ok && data.dashboard) renderDashboard(data.dashboard); });
+    }
+
+    function getDeviceCoords() {
+      return new Promise(resolve => {
+        if (!navigator.geolocation) return resolve(null);
+        navigator.geolocation.getCurrentPosition(
+          p => resolve({ lat: p.coords.latitude, lon: p.coords.longitude, accuracy: Math.round(p.coords.accuracy || 0) }),
+          () => resolve(null),
+          { enableHighAccuracy: true, timeout: 7000 }
+        );
+      });
+    }
+
+    async function adjustMenu(scope) {
+      if (busy) return;
+      if (!idToken) { pendingAction = () => adjustMenu(scope); google.accounts.id.prompt(); return; }
+      const criteria = document.getElementById('homeCriteria').value.trim();
+      const coords = scope === 'outside' ? await getDeviceCoords() : null;
+      const data = await postApi({
+        action: 'adjust_menu',
+        scope,
+        criteria,
+        coords,
+        currentNutri: lastDashboard?.nutricion || {}
+      }, scope === 'outside' ? 'Buscando domicilios cercanos...' : 'Ajustando menú en casa...');
+      if (data.ok && data.dashboard) renderDashboard(data.dashboard);
+      else if (data.ok && data.nutricion && lastDashboard) { lastDashboard.nutricion = data.nutricion; renderDashboard(lastDashboard); }
+    }
+
+    async function postApi(payload, label = 'Procesando...', { manageBusy = true } = {}) {
+      if (!idToken) { pendingAction = () => postApi(payload, label, { manageBusy }); google.accounts.id.prompt(); throw new Error('Renovando sesión...'); }
+      if (manageBusy) setLoading(true, label);
+      try {
+        const res = await fetch(WEB_APP_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ ...payload, idToken })
+        });
+        const data = await res.json();
+        if (data.code === 'UNAUTHORIZED') {
+          idToken = '';
+          if (manageBusy) setLoading(false, 'Sesión expirada. Renovando...');
+          google.accounts.id.prompt();
+        } else if (!data.ok) {
+          if (manageBusy) setLoading(false, data.error || 'Error en backend.');
+          alert(data.error || 'No se pudo completar la acción.');
+        } else if (manageBusy) {
+          setLoading(false, data.ai_fallback ? 'Guardado (IA pendiente por saturación).' : 'Datos sincronizados.');
+        }
+        return data;
+      } catch (e) {
+        if (manageBusy) setLoading(false, 'Error de conexión.');
+        throw e;
+      }
+    }
+
+    async function compressImage(file) {
+      if (!file) return null;
+      try {
+        const bitmap = await createImageBitmap(file);
+        const scale = Math.min(1, 1024 / Math.max(bitmap.width, bitmap.height));
+        const c = Object.assign(document.createElement('canvas'), { width: Math.round(bitmap.width * scale), height: Math.round(bitmap.height * scale) });
+        c.getContext('2d').drawImage(bitmap, 0, 0, c.width, c.height);
+        return { mimeType: 'image/jpeg', imageBase64: c.toDataURL('image/jpeg', 0.72).split(',')[1] };
+      } catch (_) {
+        return new Promise((resolve, reject) => {
+          const url = URL.createObjectURL(file);
+          const img = new Image();
+          img.onload = () => {
+            const scale = Math.min(1, 1024 / Math.max(img.width, img.height));
+            const c = Object.assign(document.createElement('canvas'), { width: Math.round(img.width * scale), height: Math.round(img.height * scale) });
+            c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+            URL.revokeObjectURL(url);
+            resolve({ mimeType: 'image/jpeg', imageBase64: c.toDataURL('image/jpeg', 0.72).split(',')[1] });
+          };
+          img.onerror = reject;
+          img.src = url;
+        });
+      }
+    }
+
+    function readFileBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || '').split(',')[1] || '');
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function sleepMs(ms) { return new Promise(r => setTimeout(r, ms)); }
+    function rangeDays(code) { return { '1W': 7, '2W': 14, '1M': 30, '3M': 90, '6M': 180, '1Y': 365 }[code] || 7; }
+
+    function setGranularity(g, btn) { granularity = g; document.querySelectorAll('[data-gran]').forEach(b => b.classList.remove('active')); btn.classList.add('active'); renderCharts(); }
+    function setRange(r, btn) { rangeCode = r; document.querySelectorAll('[data-range]').forEach(b => b.classList.remove('active')); btn.classList.add('active'); renderCharts(); }
+
+    function drawBarChart(canvasId, items, valueKey, color, suffix = '') {
+      const cv = document.getElementById(canvasId);
+      const ctx = cv.getContext('2d');
+      ctx.clearRect(0, 0, cv.width, cv.height);
+      if (!items.length) { ctx.fillStyle = '#94a3b8'; ctx.font = '14px sans-serif'; ctx.fillText('Sin registros en este rango.', 20, 110); return; }
+      const maxVal = Math.max(1, ...items.map(x => Number(x[valueKey] || 0)));
+      const pad = 28, w = cv.width - pad * 2, h = cv.height - pad * 2;
+      const bw = Math.max(8, (w / items.length) - 6);
+      items.forEach((item, i) => {
+        const val = Number(item[valueKey] || 0);
+        const bh = (val / maxVal) * (h - 24);
+        const x = pad + i * (w / items.length) + 3;
+        const y = pad + h - bh;
+        ctx.fillStyle = color; ctx.fillRect(x, y, bw, bh);
+        ctx.fillStyle = '#cbd5e1'; ctx.font = '11px sans-serif'; ctx.fillText(`${Math.round(val)}${suffix}`, x, Math.max(14, y - 4));
+        const lbl = (item.fecha || item.semana_inicio || '').slice(5);
+        ctx.fillStyle = '#94a3b8'; ctx.fillText(lbl, x, cv.height - 8);
+      });
+    }
+
+    function renderCharts() {
+      if (!lastDashboard) return;
+      const days = rangeDays(rangeCode);
+      const cut = new Date(Date.now() - days * 86400000).toISOString().slice(0, 10);
+      const src = granularity === 'diario'
+        ? (lastDashboard.series_diarias || []).filter(r => r.fecha >= cut)
+        : (lastDashboard.series_semanales || []).filter(r => r.semana_inicio >= cut);
+      drawBarChart('chartNutri', src, 'kcal', '#10b981', 'k');
+      drawBarChart('chartAct', src, 'kcal_quemadas', '#38bdf8', 'q');
+    }
+
+    function renderPlan(plan) {
+      const todayEl = document.getElementById('planTodayCards');
+      const weekEl = document.getElementById('planWeekCards');
+      const badge = document.getElementById('planProgressBadge');
+      const order = ['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
+      const todayName = lastDashboard?.dia_hoy || order[(new Date().getDay() + 6) % 7];
+
+      const source = (plan && plan.hoy) ? plan : null;
+      if (!source || !source.hoy) {
+        planBlocksCache = [];
+        badge.textContent = '0/0 cumplidos';
+        todayEl.innerHTML = '<div class="ex-meta">Usa "Modificar hoy y resto de semana" para generar tu plan.</div>';
+        weekEl.innerHTML = '';
+        document.getElementById('actPlanHoy').textContent = 'Plan asignado hoy: --';
+        return;
+      }
+
+      const h = source.hoy;
+      document.getElementById('planDayTitle').textContent = `Hoy (${todayName}) — ${h.enfoque || 'FitForAll Cedritos'}`;
+      document.getElementById('planDayMeta').textContent = `Duración est.: ${h.duracion_min || 60} min · ${h.alerta_rodilla || 'Bajo impacto'}`;
+
+      const bloques = Array.isArray(h.bloques) ? h.bloques : [];
+      planBlocksCache = bloques;
+      const doneSet = loadDoneSet();
+      const doneCount = bloques.filter((_, i) => doneSet.has(i)).length;
+      badge.className = bloques.length && doneCount === bloques.length ? 'badge badge-ok' : 'badge badge-warn';
+      badge.textContent = `${doneCount}/${bloques.length} cumplidos`;
+
+      todayEl.innerHTML = bloques.length
+        ? bloques.map((b, idx) => {
+            const isDone = doneSet.has(idx);
+            const targetSec = parseDurationSec(b);
+            const t = targetSec > 0 ? ensureTimer(idx, targetSec) : null;
+            const timerHtml = targetSec > 0 ? `
+              <div class="timer-box">
+                <span class="timer-readout" id="timer-val-${idx}">${fmtSec(t.remaining)}</span>
+                <div class="timer-controls">
+                  <button class="timer-btn go" type="button" onclick="startTimer(${idx}, ${targetSec})">Iniciar</button>
+                  <button class="timer-btn" type="button" onclick="pauseTimer(${idx})">Pausar</button>
+                  <button class="timer-btn" type="button" onclick="resetTimer(${idx}, ${targetSec})">Reiniciar</button>
+                  <button class="timer-btn" type="button" onclick="finishTimer(${idx}, false)">Finalizar</button>
+                </div>
+              </div>
+            ` : '';
+            return `
+              <div class="ex-card ${isDone ? 'done' : ''}">
+                <div class="ex-head">
+                  <div class="ex-title">${escapeHtml(b.ejercicio || 'Ejercicio')}</div>
+                  <label class="check-pill">
+                    <input type="checkbox" ${isDone ? 'checked' : ''} onchange="toggleExerciseDone(${idx}, this.checked)" />
+                    <span>Cumplido</span>
+                  </label>
+                </div>
+                <div class="ex-meta">${escapeHtml(b.maquina_o_equipo || 'FitForAll Cedritos')} · <strong>${escapeHtml(b.series_reps || '')}</strong> · ${escapeHtml(b.carga_sugerida || '')} · Descanso: ${escapeHtml(b.descanso || '60-90s')}</div>
+                ${timerHtml}
+                <div class="ex-actions">
+                  <button class="ex-link" type="button" onclick="openSearchPopup('google', ${idx})">Google Imágenes</button>
+                  <a class="ex-link" href="${buildYoutubeUrl(b)}" target="_blank" rel="noopener noreferrer">YouTube técnica</a>
+                  <button class="ex-log-btn" type="button" onclick="openExerciseLog(${idx})">+ Foto y registrar</button>
+                </div>
+              </div>
+            `;
+          }).join('')
+        : '<div class="ex-meta">Sin bloques detallados aún; edita con "Modificar hoy y resto de semana".</div>';
+
+      const semana = Array.isArray(source.semana) ? source.semana : [];
+      const todayIdx = order.indexOf(todayName);
+      const restantes = [...semana]
+        .filter(s => !String(s.dia || '').toLowerCase().startsWith(todayName.slice(0, 3).toLowerCase()))
+        .sort((a, b) => {
+          const ia = order.findIndex(d => String(a.dia || '').toLowerCase().startsWith(d.slice(0,3).toLowerCase()));
+          const ib = order.findIndex(d => String(b.dia || '').toLowerCase().startsWith(d.slice(0,3).toLowerCase()));
+          return ((ia === -1 ? 99 : (ia - todayIdx + 7) % 7) - (ib === -1 ? 99 : (ib - todayIdx + 7) % 7));
+        });
+
+      weekEl.innerHTML = restantes.length
+        ? restantes.map(s => {
+            const badgeS = s.estado === 'no_cumplido'
+              ? '<span style="color:#f59e0b;font-weight:700;"> · NO CUMPLIDO</span>'
+              : (s.estado === 'completado' ? '<span style="color:#10b981;font-weight:700;"> · COMPLETADO</span>' : '');
+            return `<div class="ex-card"><div class="ex-title">${escapeHtml(s.dia)}: ${escapeHtml(s.enfoque || '')}${badgeS}</div><div class="ex-meta">${escapeHtml(s.resumen || '')}</div></div>`;
+          }).join('')
+        : '<div class="ex-meta">No hay días restantes en el plan guardado.</div>';
+
+      document.getElementById('actPlanHoy').textContent = `Plan asignado hoy: ${h.enfoque || 'Entreno'} (${bloques.length} bloques · ~${h.duracion_min || 60} min)`;
+    }
+
+    function toggleWeek() {
+      const el = document.getElementById('planWeekCards');
+      const btn = document.getElementById('toggleWeekBtn');
+      const hidden = el.classList.toggle('hidden');
+      btn.textContent = hidden ? 'Ver resto de la semana (Lun–Dom) ▾' : 'Ocultar resto de la semana ▴';
+    }
+
+    function renderDashboard(d) {
+      if (!d) return;
+      lastDashboard = d;
+      const t = d.totales_hoy || { kcal:0, proteina_g:0, carbs_g:0, grasa_g:0 };
+      const n = d.nutricion || { meta_kcal:1800, meta_proteina_g:150, meta_carbs_g:165, meta_grasa_g:55 };
+      const s = d.saldo_restante || { kcal: Math.max(0, Math.round(n.meta_kcal - t.kcal)), proteina_g: Math.max(0, Math.round(n.meta_proteina_g - t.proteina_g)) };
+      const fmt = (cur, meta, u) => `${Math.round(cur)} / ${meta}${u} (${cur - meta >= 0 ? '+' : ''}${Math.round(cur - meta)})`;
+      document.getElementById('m-kcal').textContent = fmt(t.kcal, n.meta_kcal, '');
+      document.getElementById('m-prot').textContent = fmt(t.proteina_g, n.meta_proteina_g, 'g');
+      document.getElementById('m-carb').textContent = fmt(t.carbs_g, n.meta_carbs_g, 'g');
+      document.getElementById('m-fat').textContent = fmt(t.grasa_g, n.meta_grasa_g, 'g');
+      document.getElementById('saldoBox').textContent = `Saldo restante hoy: ${s.kcal} kcal · ${s.proteina_g} g proteína · ${s.carbs_g || 0} g carbs · ${s.grasa_g || 0} g grasa`;
+      document.getElementById('nutriSummary').textContent = n.estado_resumen || '';
+
+      const pc = n.plan_casa || {};
+      const mh = d.momentos_hechos || {};
+      const slotLine = (key, label) => {
+        const doneKcal = mh[key] ? Math.round(mh[key]) : 0;
+        const status = doneKcal > 0
+          ? `<span style="color:#10b981;font-weight:700;">✓ ${doneKcal} kcal</span>`
+          : `<span style="color:#94a3b8;">Pendiente</span>`;
+        return `<div class="slot-row"><span><strong>${label}:</strong> ${escapeHtml(pc[key] || '--')}</span>${status}</div>`;
+      };
+      document.getElementById('nutriCasaBox').innerHTML = `
+        <strong>Planeado vs. hecho en casa:</strong>
+        <div style="margin-top:4px;">
+          ${slotLine('desayuno', 'Desayuno')}
+          ${slotLine('pre_entreno', 'Pre-entreno')}
+          ${slotLine('almuerzo', 'Almuerzo')}
+          ${slotLine('snack', 'Snack')}
+          ${slotLine('cena', 'Cena')}
+        </div>
+      `;
+
+      const fuera = Array.isArray(n.opciones_fuera_bogota) ? n.opciones_fuera_bogota : [];
+      document.getElementById('nutriFueraBox').innerHTML = fuera.length
+        ? `<strong>Comer afuera / domicilios cerca de ti:</strong>` + fuera.map(r => `
+            <div style="background:#0b1220;border:1px solid #334155;border-radius:8px;padding:8px;margin-top:6px;">
+              <div style="color:#f8fafc;font-weight:700;">${escapeHtml(r.restaurante || 'Restaurante')} ${r.zona_cercania ? '· ' + escapeHtml(r.zona_cercania) : ''}</div>
+              <div>Desayuno: ${escapeHtml(r.desayuno || '--')}</div>
+              <div>Pre-entreno: ${escapeHtml(r.pre_entreno || '--')}</div>
+              <div>Almuerzo: ${escapeHtml(r.almuerzo || '--')}</div>
+              <div>Snack: ${escapeHtml(r.snack || '--')}</div>
+              <div>Cena: ${escapeHtml(r.cena || '--')}</div>
+            </div>
+          `).join('')
+        : '';
+
+      const missedCard = document.getElementById('missedYesterdayCard');
+      if (d.aviso_ayer && d.aviso_ayer.mensaje) { missedCard.classList.remove('hidden'); document.getElementById('missedYesterdayMsg').textContent = d.aviso_ayer.mensaje; }
+      else missedCard.classList.add('hidden');
+
+      const act = d.actividad_hoy || {};
+      const badge = document.getElementById('actBadge');
+      badge.className = act.hizo_ejercicio ? 'badge badge-ok' : 'badge badge-warn';
+      badge.textContent = act.hizo_ejercicio ? 'Entreno completado hoy' : 'Pendiente / descanso';
+      document.getElementById('actResumen').textContent = act.resumen || '--';
+      document.getElementById('actTime').textContent = `${act.tiempo_estimado_min || 0} min`;
+      document.getElementById('actKcal').textContent = `${act.kcal_estimadas_quemadas || 0} kcal`;
+
+      renderPlan(d.plan_activo);
+      renderCharts();
+      document.getElementById('examList').textContent = (d.examenes || []).map(x => `${x.fecha} — ${x.nombre_archivo}\n${x.hallazgos_clave}`).join('\n\n') || 'Sin exámenes.';
+      document.getElementById('convList').textContent = (d.conversaciones_recientes || []).map(c => `${c.fecha_hora} [${c.agente}/${c.accion}] ${c.resumen_respuesta}`).join('\n') || 'Sin interacciones registradas.';
+    }
+
+    async function loadDashboard() { const data = await postApi({ action: 'dashboard' }, 'Cargando datos frescos...'); if (data.ok) renderDashboard(data.dashboard); }
+
+    async function submitEvent() {
+      if (busy) return;
+      const files = photoFilesQueue.length ? [...photoFilesQueue] : [null];
+      const baseNote = document.getElementById('note').value.trim();
+      const momento = document.getElementById('momento').value;
+      const kneePain = Number(document.getElementById('kneePain').value || 0);
+      const results = [];
+      let latestDash = null, anyFallback = false;
+
+      setLoading(true, `Analizando y guardando (${files.length})...`);
+      try {
+        for (let i = 0; i < files.length; i++) {
+          const f = files[i];
+          const img = f ? await compressImage(f) : null;
+          const note = files.length > 1 && f ? `${baseNote ? baseNote + ' · ' : ''}Archivo ${i + 1}/${files.length} (${f.name})` : baseNote;
+          const data = await postApi({ mode: currentMode, momento, kneePain, note, ...(img || {}) }, `Analizando ${i + 1}/${files.length}...`, { manageBusy: false });
+          results.push(data.coach || data);
+          if (data.ai_fallback) anyFallback = true;
+          if (data.dashboard) latestDash = data.dashboard;
+          if (i < files.length - 1) await sleepMs(350);
+        }
+        document.getElementById('outCard').classList.remove('hidden');
+        document.getElementById('out').textContent = JSON.stringify(results.length === 1 ? results[0] : results, null, 2);
+        photoFilesQueue = []; renderFileQueue(photoFilesQueue, 'photoQueue', 'photo');
+        document.getElementById('note').value = ''; document.getElementById('modalForm').classList.add('hidden');
+        if (latestDash) renderDashboard(latestDash);
+        setLoading(false, anyFallback ? 'Guardado (IA pendiente por saturación).' : 'Datos sincronizados.');
+      } catch (e) { setLoading(false, 'Error al guardar lote.'); }
+    }
+
+    async function submitCheckin() {
+      const data = await postApi({ action: 'checkin', weightKg: Number(document.getElementById('ciWeight').value || 0), sleepHours: Number(document.getElementById('ciSleep').value || 0), kneePain: Number(document.getElementById('ciKnee').value || 0), note: document.getElementById('ciNote').value.trim() }, 'Guardando check-in...');
+      if (data.dashboard) renderDashboard(data.dashboard);
+    }
+
+    async function submitExam() {
+      if (busy || !examFilesQueue.length) return;
+      const files = [...examFilesQueue];
+      let latestDash = null;
+      setLoading(true, `Interpretando ${files.length} examen(es)...`);
+      try {
+        for (let i = 0; i < files.length; i++) {
+          const file = files[i];
+          const b64 = await readFileBase64(file);
+          const data = await postApi({ action: 'exam', fileName: file.name, mimeType: file.type || 'application/pdf', fileBase64: b64 }, `Examen ${i + 1}/${files.length}: ${file.name}`, { manageBusy: false });
+          if (data.dashboard) latestDash = data.dashboard;
+          if (i < files.length - 1) await sleepMs(350);
+        }
+        examFilesQueue = []; renderFileQueue(examFilesQueue, 'examQueue', 'exam');
+        if (latestDash) renderDashboard(latestDash);
+        setLoading(false, `Exámenes procesados (${files.length}).`);
+      } catch (e) { setLoading(false, 'Error al subir exámenes.'); }
+    }
+
+    async function submitModifyWeekPlan() {
+      const data = await postApi({ action: 'modify_week_plan', adjustment: document.getElementById('modAdjustment').value.trim(), reason: document.getElementById('modReason').value.trim() }, 'Actualizando hoy y resto de semana...');
+      if (data.ok) {
+        document.getElementById('modifyBox').classList.add('hidden');
+        document.getElementById('modAdjustment').value = ''; document.getElementById('modReason').value = '';
+        if (data.dashboard) renderDashboard(data.dashboard);
+      }
+    }
+  </script>
+</body>
+</html>
