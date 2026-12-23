@@ -130,7 +130,6 @@
       <h2 id="planDayTitle">Plan de hoy — FitForAll Cedritos</h2>
       <p id="planDayMeta" style="font-size:.82rem;color:var(--muted);margin:0 0 10px;"></p>
       <div id="planTodayCards"></div>
-      <div id="auditBox" class="ex-meta" style="margin-top:8px;"></div>
 
       <button class="primary" onclick="openModifyModal()">Modificar hoy y resto de semana</button>
 
@@ -391,7 +390,6 @@
     function renderPlan(plan) {
       const todayEl = document.getElementById('planTodayCards');
       const weekEl = document.getElementById('planWeekCards');
-      const auditEl = document.getElementById('auditBox');
       const order = ['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
       const todayName = lastDashboard?.dia_hoy || order[(new Date().getDay() + 6) % 7];
 
@@ -399,7 +397,6 @@
       if (!source || !source.hoy) {
         todayEl.innerHTML = '<div class="ex-meta">Usa "Modificar hoy y resto de semana" para generar tu plan.</div>';
         weekEl.innerHTML = '';
-        auditEl.textContent = '';
         document.getElementById('actPlanHoy').textContent = 'Plan asignado hoy: --';
         return;
       }
@@ -417,11 +414,6 @@
             </div>
           `).join('')
         : '<div class="ex-meta">Sin bloques detallados aún; edita con "Modificar hoy y resto de semana".</div>';
-
-      const aud = source.auditoria_memoria;
-      auditEl.textContent = aud
-        ? `Memoria usada → Check-ins: ${aud.checkins_usados || '-'} | Exámenes: ${aud.examenes_usados || '-'} | Comidas: ${aud.comidas_y_energia || '-'} | Entrenos: ${aud.entrenos_y_fatiga || '-'}`
-        : '';
 
       const semana = Array.isArray(source.semana) ? source.semana : [];
       const todayIdx = order.indexOf(todayName);
