@@ -35,6 +35,9 @@
     .ex-card { background:#0b1220; border:1px solid #334155; border-radius:10px; padding:10px; margin-bottom:8px; }
     .ex-title { font-weight:700; font-size:.9rem; }
     .ex-meta { font-size:.78rem; color:var(--muted); margin-top:3px; }
+    .ex-actions { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+    .ex-link { display:inline-flex; align-items:center; padding:6px 10px; border-radius:8px; border:1px solid #334155; background:#1e293b; color:#e2e8f0; font-size:.76rem; font-weight:700; text-decoration:none; }
+    .ex-log-btn { width:auto; padding:6px 10px; border-radius:8px; border:none; background:var(--blue); color:#082f49; font-size:.76rem; font-weight:800; cursor:pointer; }
     .toggle-group { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px; }
     .toggle-btn { flex:1; min-width:44px; padding:6px 8px; border-radius:8px; border:1px solid #334155; background:#0b1220; color:var(--muted); font-size:.78rem; font-weight:700; }
     .toggle-btn.active { background:var(--blue); color:#082f49; border-color:var(--blue); }
@@ -115,8 +118,8 @@
       </div>
       <label>Dolor rodilla (0 a 10)</label>
       <input id="kneePain" type="number" min="0" max="10" value="0" />
-      <label>Detalle (texto o aclaración)</label>
-      <textarea id="note" placeholder="Ej: Pechuga 180g con arroz / Prensa 4x12"></textarea>
+      <label>Detalle (texto, peso usado o aclaración)</label>
+      <textarea id="note" placeholder="Ej: Pechuga 180g con arroz / Prensa 4x12 90 lb"></textarea>
       <label>Foto efímera (no se guarda)</label>
       <input id="photo" type="file" accept="image/*" capture="environment" />
       <button class="primary" onclick="submitEvent()">Analizar y guardar</button>
@@ -207,11 +210,31 @@
     let pendingAction = null;
     let currentMode = 'meal';
     let lastDashboard = null;
+    let planBlocksCache = [];
     let granularity = 'diario';
     let rangeCode = '1W';
     let busy = false;
 
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
+
+    function escapeHtml(s) {
+      return String(s || '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+    }
+
+    function cleanExerciseQuery(block) {
+      const base = [block.ejercicio, block.maquina_o_equipo].filter(Boolean).join(' ').replace(/\([^)]*\)/g, ' ').trim();
+      return base || 'ejercicio gimnasio';
+    }
+
+    function buildGoogleImagesUrl(block) {
+      const q = `${cleanExerciseQuery(block)} tecnica`;
+      return `https://www.google.com/search?tbm=isch&q=${encodeURIComponent(q)}`;
+    }
+
+    function buildYoutubeUrl(block) {
+      const q = `${cleanExerciseQuery(block)} forma correcta`;
+      return `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`;
+    }
 
     function setLoading(isLoading, msg) {
       busy = isLoading;
@@ -249,16 +272,33 @@
     function showTab(name, btn) {
       ['resumen','plan','memoria'].forEach(t => document.getElementById('tab-' + t).classList.toggle('hidden', t !== name));
       document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
+      if (btn) btn.classList.add('active');
       if (name === 'memoria' && lastDashboard) renderCharts();
     }
 
-    function openForm(mode) {
+    function openForm(mode, prefill = null) {
       currentMode = mode;
       showTab('resumen', document.querySelectorAll('.tab')[0]);
-      document.getElementById('formTitle').textContent = mode === 'meal' ? 'Registrar comida' : 'Registrar ejercicio (FitForAll)';
+      document.getElementById('formTitle').textContent = prefill?.ejercicio
+        ? `Registrar: ${prefill.ejercicio}`
+        : (mode === 'meal' ? 'Registrar comida' : 'Registrar ejercicio (FitForAll)');
       document.getElementById('mealMomentWrap').classList.toggle('hidden', mode !== 'meal');
-      document.getElementById('modalForm').classList.remove('hidden');
+      if (prefill) {
+        const carga = prefill.carga_sugerida ? ` · Sugerido: ${prefill.carga_sugerida}` : '';
+        const sr = prefill.series_reps ? ` ${prefill.series_reps}` : '';
+        document.getElementById('note').value = `${prefill.ejercicio}${sr}${carga}`;
+        document.getElementById('kneePain').value = document.getElementById('ciKnee').value || '0';
+      }
+      const modal = document.getElementById('modalForm');
+      modal.classList.remove('hidden');
+      modal.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function openExerciseLog(idx) {
+      const b = planBlocksCache[idx];
+      if (!b) return;
+      openForm('workout', b);
+      document.getElementById('photo').click();
     }
 
     function openModifyModal() {
@@ -394,6 +434,7 @@
 
       const source = (plan && plan.hoy) ? plan : null;
       if (!source || !source.hoy) {
+        planBlocksCache = [];
         todayEl.innerHTML = '<div class="ex-meta">Usa "Modificar hoy y resto de semana" para generar tu plan.</div>';
         weekEl.innerHTML = '';
         document.getElementById('actPlanHoy').textContent = 'Plan asignado hoy: --';
@@ -405,13 +446,23 @@
       document.getElementById('planDayMeta').textContent = `Duración est.: ${h.duracion_min || 60} min · ${h.alerta_rodilla || 'Bajo impacto'}`;
 
       const bloques = Array.isArray(h.bloques) ? h.bloques : [];
+      planBlocksCache = bloques;
       todayEl.innerHTML = bloques.length
-        ? bloques.map(b => `
-            <div class="ex-card">
-              <div class="ex-title">${b.ejercicio || 'Ejercicio'}</div>
-              <div class="ex-meta">${b.maquina_o_equipo || 'FitForAll Cedritos'} · <strong>${b.series_reps || ''}</strong> · ${b.carga_sugerida || ''} · Descanso: ${b.descanso || '60-90s'}</div>
-            </div>
-          `).join('')
+        ? bloques.map((b, idx) => {
+            const imgUrl = buildGoogleImagesUrl(b);
+            const ytUrl = buildYoutubeUrl(b);
+            return `
+              <div class="ex-card">
+                <div class="ex-title">${escapeHtml(b.ejercicio || 'Ejercicio')}</div>
+                <div class="ex-meta">${escapeHtml(b.maquina_o_equipo || 'FitForAll Cedritos')} · <strong>${escapeHtml(b.series_reps || '')}</strong> · ${escapeHtml(b.carga_sugerida || '')} · Descanso: ${escapeHtml(b.descanso || '60-90s')}</div>
+                <div class="ex-actions">
+                  <a class="ex-link" href="${imgUrl}" target="_blank" rel="noopener noreferrer">Google Imágenes</a>
+                  <a class="ex-link" href="${ytUrl}" target="_blank" rel="noopener noreferrer">YouTube técnica</a>
+                  <button class="ex-log-btn" type="button" onclick="openExerciseLog(${idx})">+ Foto y registrar</button>
+                </div>
+              </div>
+            `;
+          }).join('')
         : '<div class="ex-meta">Sin bloques detallados aún; edita con "Modificar hoy y resto de semana".</div>';
 
       const semana = Array.isArray(source.semana) ? source.semana : [];
@@ -433,8 +484,8 @@
               : (s.estado === 'completado' ? '<span style="color:#10b981;font-weight:700;"> · COMPLETADO</span>' : '');
             return `
               <div class="ex-card">
-                <div class="ex-title">${s.dia}: ${s.enfoque || ''}${badge}</div>
-                <div class="ex-meta">${s.resumen || ''}</div>
+                <div class="ex-title">${escapeHtml(s.dia)}: ${escapeHtml(s.enfoque || '')}${badge}</div>
+                <div class="ex-meta">${escapeHtml(s.resumen || '')}</div>
               </div>
             `;
           }).join('')
@@ -468,23 +519,23 @@
       const pc = n.plan_casa || {};
       document.getElementById('nutriCasaBox').innerHTML = `
         <strong>En casa (todos los momentos):</strong>
-        <div style="margin-top:4px;">• Desayuno: ${pc.desayuno || '--'}</div>
-        <div>• Pre-entreno: ${pc.pre_entreno || '--'}</div>
-        <div>• Almuerzo: ${pc.almuerzo || '--'}</div>
-        <div>• Snack: ${pc.snack || '--'}</div>
-        <div>• Cena: ${pc.cena || '--'}</div>
+        <div style="margin-top:4px;">• Desayuno: ${escapeHtml(pc.desayuno || '--')}</div>
+        <div>• Pre-entreno: ${escapeHtml(pc.pre_entreno || '--')}</div>
+        <div>• Almuerzo: ${escapeHtml(pc.almuerzo || '--')}</div>
+        <div>• Snack: ${escapeHtml(pc.snack || '--')}</div>
+        <div>• Cena: ${escapeHtml(pc.cena || '--')}</div>
       `;
 
       const fuera = Array.isArray(n.opciones_fuera_bogota) ? n.opciones_fuera_bogota : [];
       document.getElementById('nutriFueraBox').innerHTML = fuera.length
         ? `<strong>Comer afuera (Bogotá — qué pedir):</strong>` + fuera.map(r => `
             <div style="background:#0b1220;border:1px solid #334155;border-radius:8px;padding:8px;margin-top:6px;">
-              <div style="color:#f8fafc;font-weight:700;">${r.restaurante || 'Restaurante'}</div>
-              <div>Desayuno: ${r.desayuno || '--'}</div>
-              <div>Pre-entreno: ${r.pre_entreno || '--'}</div>
-              <div>Almuerzo: ${r.almuerzo || '--'}</div>
-              <div>Snack: ${r.snack || '--'}</div>
-              <div>Cena: ${r.cena || '--'}</div>
+              <div style="color:#f8fafc;font-weight:700;">${escapeHtml(r.restaurante || 'Restaurante')}</div>
+              <div>Desayuno: ${escapeHtml(r.desayuno || '--')}</div>
+              <div>Pre-entreno: ${escapeHtml(r.pre_entreno || '--')}</div>
+              <div>Almuerzo: ${escapeHtml(r.almuerzo || '--')}</div>
+              <div>Snack: ${escapeHtml(r.snack || '--')}</div>
+              <div>Cena: ${escapeHtml(r.cena || '--')}</div>
             </div>
           `).join('')
         : '';
