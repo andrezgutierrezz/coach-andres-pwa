@@ -245,6 +245,28 @@
         <button class="btn-action btn-accent full-width" style="margin-top:8px;" onclick="submitCheckinWithLoader(this)"><span>Guardar check-in</span></button>
       </div>
 
+      <div class="card" id="card-progress-photos">
+        <div class="card-header">
+          <h2 class="card-title">Registro fotográfico (Drive)</h2>
+          <span id="progPhotoBadge" class="slot-badge pending">Sin fotos</span>
+        </div>
+        <p style="font-size:.76rem;color:var(--muted);margin:0 0 8px;">Se guardan en Drive con fecha de cargue (<strong>Progreso_Fotos_Coach_Guti</strong>) y cada agente deja su lectura en memoria. Ideal: misma luz, mañana en ayunas.</p>
+        <label>Ángulos incluidos</label>
+        <select id="progAngles">
+          <option value="frente_perfil_espalda">Frente + perfil + espalda</option>
+          <option value="frente">Frente</option>
+          <option value="perfil">Perfil</option>
+          <option value="espalda">Espalda</option>
+        </select>
+        <label>Notas (opcional)</label>
+        <textarea id="progNote" rows="2" placeholder="Ej: Ayunas, retención leve, 83 kg"></textarea>
+        <label>Fotos de progreso (múltiples)</label>
+        <input id="progFile" type="file" accept="image/*" multiple />
+        <div id="progQueue" class="file-chips"></div>
+        <button class="btn-action btn-ai full-width" style="margin-top:8px;" onclick="submitProgressPhotosWithLoader(this)"><span>Guardar en Drive y evaluar en junta</span></button>
+        <div id="progList" style="margin-top:10px;"></div>
+      </div>
+
       <div class="card" id="card-exams">
         <h2 class="card-title">Exámenes</h2>
         <input id="examFile" type="file" accept="application/pdf,image/*" multiple />
@@ -305,7 +327,7 @@
     const GOOGLE_CLIENT_ID = '25632641405-j85j7vp74sfoo8kf2d2u30s32m3g7ucs.apps.googleusercontent.com';
     const SESSION_STORAGE_KEY = 'coach_guti_session_v1';
     let idToken = '', pendingAction = null, currentMode = 'meal', lastDashboard = null, currentMealSlot = null;
-    let planBlocksCache = [], photoFilesQueue = [], examFilesQueue = [], chatFilesQueue = [], granularity = 'diario', rangeCode = '1W', metricMode = 'abs';
+    let planBlocksCache = [], photoFilesQueue = [], examFilesQueue = [], chatFilesQueue = [], progFilesQueue = [], granularity = 'diario', rangeCode = '1W', metricMode = 'abs';
     const timers = {}, mealSlotsStore = {};
 
     function setAuthenticatedUi(isAuth) {
@@ -363,9 +385,10 @@
     }
 
     window.onload = () => {
-      bindMultiInput('photo', 'photo', 'photoQueue');
-      bindMultiInput('examFile', 'exam', 'examQueue');
-      bindMultiInput('chatFile', 'chat', 'chatQueue');
+      bindMultiInput('photo', 'photo');
+      bindMultiInput('examFile', 'exam');
+      bindMultiInput('chatFile', 'chat');
+      bindMultiInput('progFile', 'prog');
       const stored = readStoredSession();
       if (window.google?.accounts?.id) {
         google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: handleCredentialResponse, auto_select: Boolean(stored), cancel_on_tap_outside: false });
@@ -442,6 +465,7 @@
     function getQueueByName(name) {
       if (name === 'photo') return { q: photoFilesQueue, outId: 'photoQueue' };
       if (name === 'exam') return { q: examFilesQueue, outId: 'examQueue' };
+      if (name === 'prog') return { q: progFilesQueue, outId: 'progQueue' };
       return { q: chatFilesQueue, outId: 'chatQueue' };
     }
     function renderQueue(name) {
@@ -449,7 +473,7 @@
       document.getElementById(outId).innerHTML = q.map((f, i) => `<span class="file-chip">${escapeHtml(f.name)} <button type="button" onclick="removeFile('${name}',${i})">×</button></span>`).join('');
     }
     function bindMultiInput(id, name) {
-      const inp = document.getElementById(id);
+      const inp = document.getElementById(id); if (!inp) return;
       inp.addEventListener('change', () => {
         const { q } = getQueueByName(name);
         Array.from(inp.files || []).forEach(f => q.push(f));
@@ -492,6 +516,27 @@
     async function refreshDashboardWithLoader(btn) { setBtnLoading(btn, true, '↻'); try { await loadDashboardSilent(); } finally { setBtnLoading(btn, false); } }
     async function recalculateCoachWithLoader(btn) { setBtnLoading(btn, true, '✦'); try { const d = await postApi({ action: 'recalculate_coach' }); if (d.ok && d.dashboard) renderDashboard(d.dashboard); } finally { setBtnLoading(btn, false); } }
     async function adjustMenuWithLoader(scope, btn) { const c = scope === 'home' ? document.getElementById('card-adjust-home') : null; if (c) createLocalOverlay(c, 'Consultando nutriólogo...'); else setBtnLoading(btn, true); try { const d = await postApi({ action: 'adjust_menu', scope, criteria: document.getElementById('homeCriteria').value.trim(), currentNutri: lastDashboard?.nutricion || {} }); if (d.ok && d.dashboard) renderDashboard(d.dashboard); } finally { if (c) removeLocalOverlay(c); else setBtnLoading(btn, false); } }
+
+    async function submitProgressPhotosWithLoader(btn) {
+      if (!progFilesQueue.length) { alert('Selecciona al menos una foto de progreso.'); return; }
+      const c = document.getElementById('card-progress-photos');
+      createLocalOverlay(c, 'Guardando en Drive y evaluando con la junta...');
+      setBtnLoading(btn, true);
+      try {
+        const attachments = await filesToTransientAttachments(progFilesQueue);
+        const d = await postApi({
+          action: 'progress_photos',
+          angulos: document.getElementById('progAngles').value,
+          notas: document.getElementById('progNote').value.trim(),
+          attachments
+        });
+        if (d.ok) {
+          progFilesQueue = []; renderQueue('prog');
+          document.getElementById('progNote').value = '';
+          if (d.dashboard) renderDashboard(d.dashboard);
+        }
+      } finally { removeLocalOverlay(c); setBtnLoading(btn, false); }
+    }
 
     async function submitEventWithLoader(btn) {
       setBtnLoading(btn, true);
@@ -604,6 +649,35 @@
       }).join('');
     }
 
+    function renderProgressPhotos(list) {
+      const el = document.getElementById('progList'), badge = document.getElementById('progPhotoBadge');
+      if (!el) return;
+      const items = Array.isArray(list) ? [...list].reverse() : [];
+      if (!items.length) {
+        if (badge) badge.textContent = 'Sin fotos';
+        el.innerHTML = '<div style="font-size:.78rem;color:var(--muted);">Sin registros fotográficos aún.</div>';
+        return;
+      }
+      if (badge) { badge.className = 'slot-badge done'; badge.textContent = `${items.length} reg.`; }
+      el.innerHTML = items.map(p => {
+        const urls = String(p.drive_urls || '').split('|').map(u => u.trim()).filter(Boolean);
+        const links = urls.map((u, i) => `<a class="btn-action" style="padding:3px 8px;font-size:.7rem;" href="${escapeHtml(u)}" target="_blank" rel="noopener noreferrer">Foto ${i + 1} ↗</a>`).join(' ');
+        return `<div class="ex-card" style="margin-bottom:8px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+            <strong>${escapeHtml(p.fecha || '')} · ${escapeHtml(p.angulos || '')}</strong>
+            <div style="display:flex;gap:4px;">${links}</div>
+          </div>
+          <div style="font-size:.76rem;color:#cbd5e1;margin-top:6px;">
+            <div><strong style="color:#34d399;">Nutriólogo:</strong> ${escapeHtml(p.lectura_nutriologo || '')}</div>
+            <div><strong style="color:#38bdf8;">Entrenador:</strong> ${escapeHtml(p.lectura_entrenador || '')}</div>
+            <div><strong style="color:#fbbf24;">Deportólogo:</strong> ${escapeHtml(p.lectura_deportologo || '')}</div>
+            <div><strong style="color:#c084fc;">Coach:</strong> ${escapeHtml(p.lectura_coach || '')}</div>
+            <div style="margin-top:4px;"><strong style="color:#10b981;">General:</strong> ${escapeHtml(p.lectura_general || '')}</div>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
     function renderDashboard(d) {
       if (!d) return; lastDashboard = d;
       document.getElementById('todayLabel').textContent = `${d.dia_hoy || 'Hoy'} · Coach Guti AI`;
@@ -621,6 +695,7 @@
       document.getElementById('actResumen').textContent = act.resumen || '--';
       document.getElementById('actPlanHoy').textContent = `${act.tiempo_estimado_min || 0} min · ${act.kcal_estimadas_quemadas || 0} kcal`;
       renderPlan(d.plan_activo); renderCharts();
+      renderProgressPhotos(d.progreso_fotos);
       document.getElementById('examList').textContent = (d.examenes || []).map(x => `${x.fecha} — ${x.nombre_archivo}\n${x.hallazgos_clave}`).join('\n\n') || 'Sin exámenes.';
       document.getElementById('convList').textContent = (d.conversaciones_recientes || []).map(c => `${c.fecha_hora} [${c.agente}/${c.accion}] ${c.resumen_respuesta}`).join('\n') || 'Sin registros.';
     }
