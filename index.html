@@ -6,154 +6,145 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#090d16" />
   <link rel="manifest" href="manifest.webmanifest" />
-  <title>Coach Andrés — FitForAll</title>
+  <title>Coach Guti AI</title>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
-    :root {
-      --bg: #090d16; --card: #111827; --card-inner: #162032; --border: #1f2937;
-      --text: #f8fafc; --muted: #94a3b8; --accent: #10b981; --warn-bg: rgba(245, 158, 11, 0.1);
-      --warn-text: #fbbf24; --blue: #0284c7; --blue-light: #38bdf8; --warn: #f59e0b;
-    }
-    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; -webkit-tap-highlight-color: transparent; }
-    body { margin: 0; padding: 16px 16px 110px; background: var(--bg); color: var(--text); font-size: 0.9rem; line-height: 1.5; }
-    .top-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; padding-bottom: 8px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
-    .brand-title { font-size: 1.15rem; font-weight: 800; display: flex; align-items: center; gap: 6px; letter-spacing: -0.3px; }
-    .brand-sub { font-size: 0.75rem; color: var(--muted); font-weight: 400; }
-    .top-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .btn-action { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--border); background: #141c2e; color: var(--text); font-size: 0.78rem; font-weight: 700; cursor: pointer; text-decoration: none; transition: all 0.2s ease; }
-    .btn-action:active { transform: scale(0.97); }
-    .btn-action.btn-ai { background: linear-gradient(135deg, #0369a1, #0284c7); border-color: #38bdf8; color: #fff; }
-    .btn-action.btn-accent { background: linear-gradient(135deg, #047857, #10b981); border-color: #34d399; color: #fff; }
-    .btn-action.btn-warn { background: var(--warn-bg); border-color: var(--warn); color: var(--warn-text); }
-    .btn-action.full-width { width: 100%; padding: 12px; font-size: 0.88rem; }
-    .local-spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid rgba(255, 255, 255, 0.3); border-top-color: #fff; border-radius: 50%; animation: spin 0.6s linear infinite; margin-right: 4px; }
-    @keyframes spin { to { transform: rotate(360deg); } }
-    .loading-overlay { position: absolute; inset: 0; background: rgba(11, 17, 30, 0.85); border-radius: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; z-index: 10; backdrop-filter: blur(2px); }
-    .loading-overlay .spinner-lg { width: 26px; height: 26px; border: 3px solid rgba(56, 189, 248, 0.2); border-top-color: var(--blue-light); border-radius: 50%; animation: spin 0.7s linear infinite; }
-    .loading-overlay span { font-size: 0.8rem; font-weight: 600; color: var(--blue-light); }
-    .alert-card { background: var(--warn-bg); border: 1px solid rgba(245, 158, 11, 0.3); border-radius: 12px; padding: 12px 14px; margin-bottom: 14px; display: flex; gap: 10px; align-items: flex-start; }
-    .confirm-card { background: #0f172a; border: 1px solid #38bdf8; border-radius: 12px; padding: 12px 14px; margin-bottom: 14px; }
-    .confirm-card.rejected { border-color: var(--warn); background: rgba(245, 158, 11, 0.08); }
-    .alert-icon { font-size: 1.2rem; margin-top: -1px; }
-    .alert-title { font-weight: 700; font-size: 0.82rem; color: var(--warn-text); margin-bottom: 2px; }
-    .alert-desc { font-size: 0.76rem; color: #fde68a; line-height: 1.4; }
-    .tabs { display: flex; gap: 6px; background: #0f172a; padding: 4px; border-radius: 12px; margin-bottom: 16px; border: 1px solid var(--border); }
-    .tab { flex: 1; padding: 10px 6px; border-radius: 9px; border: none; background: transparent; color: var(--muted); font-weight: 700; font-size: 0.82rem; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; transition: all 0.2s ease; }
-    .tab.active { background: var(--card); color: var(--text); box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
-    .card { position: relative; background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 16px; margin-bottom: 14px; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15); }
-    .card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; gap: 8px; }
-    .card-title { font-size: 0.95rem; font-weight: 800; display: flex; align-items: center; gap: 6px; letter-spacing: -0.2px; margin: 0; }
-    .nutrition-widget { display: flex; align-items: center; gap: 18px; margin-bottom: 16px; }
-    .ring-container { position: relative; width: 105px; height: 105px; flex-shrink: 0; }
-    .ring-svg { transform: rotate(-90deg); width: 100%; height: 100%; }
-    .ring-bg { fill: none; stroke: #1e293b; stroke-width: 9; }
-    .ring-progress { fill: none; stroke: var(--accent); stroke-width: 9; stroke-linecap: round; stroke-dasharray: 264; stroke-dashoffset: 264; transition: stroke-dashoffset 0.5s ease; }
-    .ring-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
-    .ring-val { font-size: 1.15rem; font-weight: 900; line-height: 1.1; }
-    .ring-lbl { font-size: 0.65rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
-    .macros-container { flex: 1; display: flex; flex-direction: column; gap: 8px; }
-    .macro-row { display: flex; flex-direction: column; gap: 3px; }
-    .macro-info { display: flex; justify-content: space-between; font-size: 0.74rem; font-weight: 600; }
-    .macro-lbl { color: var(--muted); }
-    .macro-val { color: var(--text); }
-    .macro-bar-bg { height: 6px; background: #1e293b; border-radius: 4px; overflow: hidden; }
-    .macro-bar-fill { height: 100%; border-radius: 4px; width: 0%; transition: width 0.5s ease; }
-    .slot-list { display: flex; flex-direction: column; gap: 8px; }
-    .slot-card { background: var(--card-inner); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-    .slot-card.done { border-color: rgba(16, 185, 129, 0.4); background: rgba(16, 185, 129, 0.04); }
-    .slot-main { flex: 1; min-width: 0; }
-    .slot-meta { display: flex; align-items: center; gap: 6px; font-size: 0.72rem; text-transform: uppercase; font-weight: 700; letter-spacing: 0.3px; margin-bottom: 2px; }
-    .slot-title { font-size: 0.82rem; font-weight: 500; color: #e2e8f0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .slot-badge { padding: 4px 8px; border-radius: 8px; font-size: 0.7rem; font-weight: 700; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
-    .slot-badge.done { background: rgba(16, 185, 129, 0.15); color: #34d399; }
-    .slot-badge.pending { background: rgba(148, 163, 184, 0.1); color: var(--muted); }
-    .activity-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
-    .act-stat-box { background: #0f172a; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); }
-    .act-stat-lbl { font-size: 0.68rem; color: var(--muted); text-transform: uppercase; }
-    .act-stat-val { font-size: 0.88rem; font-weight: 700; color: var(--blue-light); margin-top: 1px; }
-    .ex-card { background: var(--card-inner); border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 10px; }
-    .ex-card.done { border-color: var(--accent); background: rgba(16, 185, 129, 0.04); }
-    .ex-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
-    .ex-title { font-weight: 700; font-size: 0.9rem; color: var(--text); }
-    .ex-subtitle { font-size: 0.74rem; color: var(--muted); margin-bottom: 4px; }
-    .ex-meta { font-size: 0.78rem; color: var(--muted); }
-    .ex-load-badge { display: inline-block; background: rgba(2, 132, 199, 0.15); border: 1px solid rgba(56, 189, 248, 0.3); color: var(--blue-light); font-size: 0.72rem; font-weight: 700; padding: 2px 6px; border-radius: 6px; margin-top: 3px; }
-    .ex-actions { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
-    .check-pill { display: inline-flex; align-items: center; gap: 5px; color: #6ee7b7; cursor: pointer; white-space: nowrap; }
-    .check-pill input { width: auto; margin: 0; }
-    .timer-bar { display: flex; align-items: center; justify-content: space-between; background: #0d1321; padding: 6px 10px; border-radius: 8px; margin-top: 8px; border: 1px solid var(--border); gap: 8px; flex-wrap: wrap; }
-    .timer-clock { font-family: monospace; font-size: 0.95rem; font-weight: 800; color: var(--blue-light); }
-    .timer-btns { display: flex; gap: 4px; }
-    .btn-t { padding: 4px 8px; font-size: 0.7rem; border-radius: 6px; border: 1px solid #334155; background: #1e293b; color: #fff; cursor: pointer; }
-    .btn-t.start { background: var(--accent); color: #052e16; border-color: var(--accent); font-weight: 700; }
-    .form-grid { display: flex; flex-direction: column; gap: 10px; }
-    label { font-size: 0.76rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.3px; display: block; margin-bottom: 4px; }
-    select, input, textarea { width: 100%; background: var(--card-inner); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; color: var(--text); font-size: 0.86rem; }
-    select:focus, input:focus, textarea:focus { border-color: var(--blue-light); outline: none; }
-    .badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 999px; font-size: 0.7rem; font-weight: 700; white-space: nowrap; }
-    .badge-ok { background: #064e3b; color: #6ee7b7; }
-    .badge-warn { background: #78350f; color: #fde68a; }
-    .canvas-container { background: var(--card-inner); border-radius: 12px; padding: 12px; margin-top: 10px; border: 1px solid var(--border); }
-    canvas { width: 100%; height: 160px; background: #0b1220; border-radius: 8px; }
-    .popup-backdrop { position: fixed; inset: 0; background: rgba(2,6,23,.85); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 999; backdrop-filter: blur(4px); }
-    .popup-box { width: 100%; max-width: 640px; height: 80vh; background: var(--card); border: 1px solid var(--border); border-radius: 16px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
-    .popup-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 16px; background: var(--card-inner); border-bottom: 1px solid var(--border); }
-    .popup-title { font-size: 0.9rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .popup-frame { flex: 1; width: 100%; border: none; background: #000; }
-    .fab-bar { position: fixed; left: 16px; right: 16px; bottom: 16px; display: flex; gap: 10px; z-index: 90; }
-    .fab { flex: 1; padding: 13px; border-radius: 14px; border: none; font-weight: 800; font-size: 0.88rem; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4); display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; }
-    .fab-meal { background: linear-gradient(135deg, #059669, #10b981); color: #fff; }
-    .fab-work { background: linear-gradient(135deg, #0284c7, #38bdf8); color: #fff; }
-    .hidden { display: none !important; }
-    .file-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
-    .file-chip { display: inline-flex; align-items: center; gap: 6px; background: #0f172a; border: 1px solid var(--border); border-radius: 8px; padding: 4px 8px; font-size: 0.72rem; }
-    .file-chip button { background: transparent; border: none; color: #ef4444; font-weight: bold; cursor: pointer; }
-    pre { white-space: pre-wrap; word-break: break-word; font-size: 0.74rem; color: #cbd5e1; background: #0b1220; padding: 10px; border-radius: 8px; border: 1px solid var(--border); }
+    :root { --bg:#090d16; --card:#111827; --card-inner:#162032; --border:#1f2937; --text:#f8fafc; --muted:#94a3b8; --accent:#10b981; --blue:#0284c7; --blue-light:#38bdf8; --warn:#f59e0b; --warn-bg:rgba(245,158,11,.1); }
+    * { box-sizing:border-box; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; -webkit-tap-highlight-color:transparent; }
+    body { margin:0; padding:16px 16px 110px; background:var(--bg); color:var(--text); font-size:.9rem; line-height:1.5; }
+    .login-screen { min-height:calc(100vh - 80px); display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; gap:16px; padding:24px; }
+    .login-card { width:100%; max-width:420px; background:var(--card); border:1px solid var(--border); border-radius:20px; padding:28px 22px; box-shadow:0 16px 40px rgba(0,0,0,.45); }
+    .login-pill { display:inline-block; padding:4px 12px; border-radius:999px; background:rgba(16,185,129,.14); color:#34d399; font-size:.74rem; font-weight:700; margin-bottom:10px; }
+    .login-chips { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin:14px 0 20px; }
+    .login-chip { padding:5px 10px; border-radius:10px; background:var(--card-inner); border:1px solid var(--border); font-size:.74rem; color:#cbd5e1; }
+    .top-bar { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px; padding-bottom:10px; border-bottom:1px solid var(--border); flex-wrap:wrap; }
+    .brand-title { font-size:1.2rem; font-weight:800; letter-spacing:-.3px; }
+    .brand-sub { font-size:.75rem; color:var(--muted); }
+    .top-actions { display:flex; align-items:center; gap:8px; }
+    .btn-action { position:relative; display:inline-flex; align-items:center; justify-content:center; gap:6px; padding:8px 12px; border-radius:10px; border:1px solid var(--border); background:#141c2e; color:var(--text); font-size:.78rem; font-weight:700; cursor:pointer; text-decoration:none; }
+    .icon-btn { width:38px; height:38px; padding:0; border-radius:12px; }
+    .btn-ai { background:linear-gradient(135deg,#0369a1,#0284c7); border-color:#38bdf8; color:#fff; }
+    .btn-accent { background:linear-gradient(135deg,#047857,#10b981); border-color:#34d399; color:#fff; }
+    .btn-warn { background:var(--warn-bg); border-color:var(--warn); color:#fbbf24; }
+    .full-width { width:100%; padding:12px; font-size:.88rem; }
+    .local-spinner { display:inline-block; width:14px; height:14px; border:2px solid rgba(255,255,255,.3); border-top-color:#fff; border-radius:50%; animation:spin .6s linear infinite; }
+    @keyframes spin { to { transform:rotate(360deg); } }
+    .loading-overlay { position:absolute; inset:0; background:rgba(11,17,30,.85); border-radius:inherit; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; z-index:10; backdrop-filter:blur(2px); }
+    .spinner-lg { width:26px; height:26px; border:3px solid rgba(56,189,248,.2); border-top-color:var(--blue-light); border-radius:50%; animation:spin .7s linear infinite; }
+    .tabs { display:flex; gap:4px; background:#0f172a; padding:4px; border-radius:12px; margin-bottom:14px; border:1px solid var(--border); }
+    .tab { flex:1; padding:9px 4px; border-radius:9px; border:none; background:transparent; color:var(--muted); font-weight:700; font-size:.76rem; cursor:pointer; }
+    .tab.active { background:var(--card); color:var(--text); box-shadow:0 4px 12px rgba(0,0,0,.3); }
+    .card { position:relative; background:var(--card); border:1px solid var(--border); border-radius:16px; padding:16px; margin-bottom:14px; }
+    .card-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; gap:8px; }
+    .card-title { font-size:.95rem; font-weight:800; margin:0; }
+    .alert-card { background:var(--warn-bg); border:1px solid rgba(245,158,11,.3); border-radius:12px; padding:12px 14px; margin-bottom:14px; display:flex; gap:10px; }
+    .confirm-card { background:#0f172a; border:1px solid #38bdf8; border-radius:12px; padding:12px 14px; margin-bottom:14px; }
+    .confirm-card.rejected { border-color:var(--warn); background:rgba(245,158,11,.08); }
+    .nutrition-widget { display:flex; align-items:center; gap:18px; margin-bottom:14px; }
+    .ring-container { position:relative; width:104px; height:104px; flex-shrink:0; }
+    .ring-svg { transform:rotate(-90deg); width:100%; height:100%; }
+    .ring-bg { fill:none; stroke:#1e293b; stroke-width:9; }
+    .ring-progress { fill:none; stroke:var(--accent); stroke-width:9; stroke-linecap:round; stroke-dasharray:264; stroke-dashoffset:264; transition:stroke-dashoffset .5s ease; }
+    .ring-center { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+    .macros-container { flex:1; display:flex; flex-direction:column; gap:8px; }
+    .macro-info { display:flex; justify-content:space-between; font-size:.74rem; font-weight:600; }
+    .macro-bar-bg { height:6px; background:#1e293b; border-radius:4px; overflow:hidden; }
+    .macro-bar-fill { height:100%; border-radius:4px; width:0%; transition:width .5s ease; }
+    .slot-list { display:flex; flex-direction:column; gap:8px; }
+    .slot-card { background:var(--card-inner); border:1px solid var(--border); border-radius:12px; padding:10px 12px; display:flex; align-items:center; justify-content:space-between; gap:12px; cursor:pointer; }
+    .slot-card.done { border-color:rgba(16,185,129,.4); background:rgba(16,185,129,.04); }
+    .slot-title { font-size:.82rem; color:#e2e8f0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .slot-badge { padding:4px 8px; border-radius:8px; font-size:.7rem; font-weight:700; white-space:nowrap; }
+    .slot-badge.done { background:rgba(16,185,129,.15); color:#34d399; }
+    .slot-badge.pending { background:rgba(148,163,184,.1); color:var(--muted); }
+    .ex-card { background:var(--card-inner); border:1px solid var(--border); border-radius:12px; padding:12px; margin-bottom:10px; }
+    .ex-card.done { border-color:var(--accent); }
+    .ex-load-badge { display:inline-block; background:rgba(2,132,199,.15); border:1px solid rgba(56,189,248,.3); color:var(--blue-light); font-size:.72rem; font-weight:700; padding:2px 6px; border-radius:6px; margin-top:3px; }
+    .timer-bar { display:flex; align-items:center; justify-content:space-between; background:#0d1321; padding:6px 10px; border-radius:8px; margin-top:8px; border:1px solid var(--border); gap:8px; flex-wrap:wrap; }
+    .timer-clock { font-family:monospace; font-size:.95rem; font-weight:800; color:var(--blue-light); }
+    .btn-t { padding:4px 8px; font-size:.7rem; border-radius:6px; border:1px solid #334155; background:#1e293b; color:#fff; cursor:pointer; }
+    .btn-t.start { background:var(--accent); color:#052e16; border-color:var(--accent); font-weight:700; }
+    canvas { width:100%; height:190px; background:#0b1220; border-radius:10px; border:1px solid var(--border); }
+    .chat-feed { display:flex; flex-direction:column; gap:8px; max-height:52vh; overflow-y:auto; padding-right:4px; }
+    .chat-msg { padding:10px 12px; border-radius:12px; border:1px solid var(--border); background:var(--card-inner); font-size:.82rem; }
+    .chat-msg.user { border-color:#0284c7; background:rgba(2,132,199,.12); align-self:flex-end; max-width:90%; }
+    .chat-msg.board { border-left:3px solid #94a3b8; font-size:.76rem; color:#cbd5e1; }
+    .chat-msg.general { border-color:#10b981; background:rgba(16,185,129,.08); }
+    .chat-agent { font-size:.7rem; font-weight:800; text-transform:uppercase; color:var(--blue-light); margin-bottom:2px; }
+    .popup-backdrop { position:fixed; inset:0; background:rgba(2,6,23,.85); display:flex; align-items:center; justify-content:center; padding:16px; z-index:999; }
+    .popup-box { width:100%; max-width:640px; height:80vh; background:var(--card); border:1px solid var(--border); border-radius:16px; display:flex; flex-direction:column; overflow:hidden; }
+    .popup-head { display:flex; align-items:center; justify-content:space-between; padding:12px 16px; background:var(--card-inner); border-bottom:1px solid var(--border); }
+    .popup-frame { flex:1; width:100%; border:none; background:#000; }
+    .fab-bar { position:fixed; left:16px; right:16px; bottom:16px; display:flex; gap:10px; z-index:90; }
+    .fab { flex:1; padding:13px; border-radius:14px; border:none; font-weight:800; font-size:.88rem; cursor:pointer; }
+    .fab-meal { background:linear-gradient(135deg,#059669,#10b981); color:#fff; }
+    .fab-work { background:linear-gradient(135deg,#0284c7,#38bdf8); color:#fff; }
+    select, input, textarea { width:100%; background:var(--card-inner); border:1px solid var(--border); border-radius:10px; padding:10px 12px; color:var(--text); font-size:.86rem; }
+    label { font-size:.74rem; font-weight:700; color:var(--muted); text-transform:uppercase; display:block; margin:8px 0 4px; }
+    pre { white-space:pre-wrap; word-break:break-word; font-size:.74rem; color:#cbd5e1; background:#0b1220; padding:10px; border-radius:8px; border:1px solid var(--border); }
+    .hidden { display:none !important; }
   </style>
 </head>
 <body>
-  <div class="top-bar">
-    <div>
-      <div class="brand-title">Coach Andrés — FitForAll ⚡</div>
-      <div class="brand-sub" id="todayLabel">Hoy · FitForAll Cedritos</div>
-    </div>
-    <div class="top-actions">
-      <button class="btn-action" id="btn-refresh" onclick="refreshDashboardWithLoader(this)"><span>↻ Actualizar</span></button>
-      <button class="btn-action btn-ai" id="btn-recalc" onclick="recalculateCoachWithLoader(this)"><span>✦ Recalcular</span></button>
-      <div id="gsiBtn"></div>
-    </div>
-  </div>
-
-  <div class="alert-card">
-    <div class="alert-icon">⚠️</div>
-    <div>
-      <div class="alert-title">Alerta Rodilla: Bursitis leve</div>
-      <div class="alert-desc">Cargas adaptadas para hoy. Evitar impacto y flexiones profundas forzadas. Sobrecarga progresiva controlada (+2.5 lb / +1.25 kg máximo si dolor menor a 4/10).</div>
+  <!-- Pantalla de inicio (solo sin sesión) -->
+  <div id="loginScreen" class="login-screen">
+    <div class="login-card">
+      <div class="login-pill">Memorias &amp; Agentes</div>
+      <h1 style="margin:0;font-size:1.6rem;font-weight:900;">Coach Guti AI</h1>
+      <p style="color:var(--muted);font-size:.86rem;margin:8px 0 0;">Nutrición en gramos, cargas adaptativas y sala de juntas persistente.</p>
+      <div class="login-chips">
+        <span class="login-chip">Gramajes en casa</span>
+        <span class="login-chip">Bursitis controlada</span>
+        <span class="login-chip">Junta multi-agente</span>
+      </div>
+      <div id="gsiLoginBtn" style="display:flex;justify-content:center;"></div>
     </div>
   </div>
 
-  <div class="confirm-card hidden" id="agentConfirmCard">
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;">
-      <strong id="agentConfirmTitle" style="font-size:0.82rem;color:#38bdf8;">Postura del agente</strong>
-      <button type="button" class="btn-action" style="padding:3px 8px;font-size:0.7rem;" onclick="document.getElementById('agentConfirmCard').classList.add('hidden')">×</button>
+  <!-- App autenticado -->
+  <div id="appShell" class="hidden">
+    <div class="top-bar">
+      <div>
+        <div class="brand-title">Coach Guti AI</div>
+        <div class="brand-sub" id="todayLabel">Hoy</div>
+      </div>
+      <div class="top-actions">
+        <button class="btn-action icon-btn" title="Actualizar" aria-label="Actualizar" onclick="refreshDashboardWithLoader(this)">↻</button>
+        <button class="btn-action btn-ai icon-btn" title="Recalcular junta" aria-label="Recalcular" onclick="recalculateCoachWithLoader(this)">✦</button>
+        <button class="btn-action icon-btn" title="Cerrar sesión" aria-label="Cerrar sesión" onclick="signOutApp()">⎋</button>
+      </div>
     </div>
-    <div id="agentConfirmText" style="font-size:0.8rem;color:#e2e8f0;"></div>
-  </div>
 
-  <div class="tabs">
-    <button class="tab active" onclick="showTab('resumen', this)">🥗 Resumen del día</button>
-    <button class="tab" onclick="showTab('plan', this)">🏋️‍♂️ Plan ejercicios</button>
-    <button class="tab" onclick="showTab('memoria', this)">📊 Mi memoria</button>
-  </div>
-
-  <div id="modalForm" class="card hidden" style="border-color: var(--blue-light);">
-    <div class="card-header">
-      <h2 class="card-title" id="formTitle">Registrar</h2>
-      <button class="btn-action" onclick="document.getElementById('modalForm').classList.add('hidden')">×</button>
+    <div class="alert-card">
+      <div style="font-size:1.1rem;">⚠️</div>
+      <div>
+        <div style="font-weight:700;font-size:.82rem;color:#fbbf24;">Rodilla: bursitis leve</div>
+        <div style="font-size:.76rem;color:#fde68a;">Cargas adaptativas y postura no complaciente activa.</div>
+      </div>
     </div>
-    <div class="form-grid">
+
+    <div class="confirm-card hidden" id="agentConfirmCard">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+        <strong id="agentConfirmTitle" style="font-size:.82rem;color:#38bdf8;"></strong>
+        <button class="btn-action" style="padding:2px 7px;font-size:.7rem;" onclick="document.getElementById('agentConfirmCard').classList.add('hidden')">×</button>
+      </div>
+      <div id="agentConfirmText" style="font-size:.8rem;color:#e2e8f0;"></div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" onclick="showTab('resumen', this)">Resumen</button>
+      <button class="tab" onclick="showTab('plan', this)">Plan</button>
+      <button class="tab" onclick="showTab('memoria', this)">Memoria</button>
+      <button class="tab" onclick="showTab('chat', this)">Chat AI</button>
+    </div>
+
+    <div id="modalForm" class="card hidden" style="border-color:var(--blue-light);">
+      <div class="card-header">
+        <h2 class="card-title" id="formTitle">Registrar</h2>
+        <button class="btn-action" onclick="document.getElementById('modalForm').classList.add('hidden')">×</button>
+      </div>
       <div id="mealMomentWrap">
-        <label>Momento del día</label>
+        <label>Momento</label>
         <select id="momento">
           <option value="desayuno">Desayuno</option>
           <option value="pre_entreno">Pre-entreno</option>
@@ -162,381 +153,355 @@
           <option value="cena">Cena</option>
         </select>
       </div>
-      <div><label>Dolor rodilla (0 a 10)</label><input id="kneePain" type="number" min="0" max="10" value="0" /></div>
-      <div><label>Detalle (texto, peso usado o tiempo)</label><textarea id="note" placeholder="Ej: Pechuga 180g con arroz / Prensa 4x12 90 lb"></textarea></div>
-      <div>
-        <label>Fotos efímeras (opcional, no persistidas)</label>
-        <input id="photo" type="file" accept="image/*" multiple />
-        <div id="photoQueue" class="file-chips"></div>
+      <label>Dolor rodilla (0-10)</label><input id="kneePain" type="number" min="0" max="10" value="0" />
+      <label>Detalle</label><textarea id="note"></textarea>
+      <label>Fotos efímeras</label><input id="photo" type="file" accept="image/*" multiple />
+      <div id="photoQueue" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;"></div>
+      <button class="btn-action btn-accent full-width" style="margin-top:10px;" onclick="submitEventWithLoader(this)"><span>Analizar y guardar</span></button>
+    </div>
+
+    <div class="card hidden" id="outCard"><pre id="out"></pre></div>
+
+    <section id="tab-resumen">
+      <div class="card" id="card-nutrition">
+        <h2 class="card-title">Balance Nutricional</h2>
+        <div class="nutrition-widget">
+          <div class="ring-container">
+            <svg class="ring-svg"><circle class="ring-bg" cx="52" cy="52" r="42" /><circle class="ring-progress" id="kcal-ring" cx="52" cy="52" r="42" /></svg>
+            <div class="ring-center"><strong id="m-kcal-val" style="font-size:1.1rem;">--</strong><span style="font-size:.65rem;color:var(--muted);">kcal</span></div>
+          </div>
+          <div class="macros-container">
+            <div><div class="macro-info"><span>Proteína</span><span id="m-prot-text">--</span></div><div class="macro-bar-bg"><div class="macro-bar-fill" id="m-prot-bar" style="background:var(--accent);"></div></div></div>
+            <div><div class="macro-info"><span>Carbos</span><span id="m-carb-text">--</span></div><div class="macro-bar-bg"><div class="macro-bar-fill" id="m-carb-bar" style="background:var(--blue-light);"></div></div></div>
+            <div><div class="macro-info"><span>Grasa</span><span id="m-fat-text">--</span></div><div class="macro-bar-bg"><div class="macro-bar-fill" id="m-fat-bar" style="background:var(--warn);"></div></div></div>
+          </div>
+        </div>
+        <div id="saldoBox" style="font-size:.78rem;color:#34d399;margin-bottom:8px;">Saldo restante: --</div>
+        <p id="nutriSummary" style="font-size:.78rem;color:var(--muted);margin:0 0 10px;"></p>
+        <div class="slot-list" id="nutriCasaBox"></div>
+        <div class="ex-card" style="margin-top:12px;" id="card-adjust-home">
+          <label>Ajustar menú en casa (siempre en gramos)</label>
+          <textarea id="homeCriteria" rows="2" placeholder="Ej: Solo tengo atún, huevos y arroz"></textarea>
+          <button class="btn-action btn-accent full-width" style="margin-top:8px;" onclick="adjustMenuWithLoader('home', this)"><span>Actualizar menú en casa</span></button>
+        </div>
+        <div id="nutriFueraBox"></div>
+        <button class="btn-action btn-warn full-width" style="margin-top:8px;" onclick="adjustMenuWithLoader('outside', this)"><span>Domicilios cerca de mi ubicación</span></button>
       </div>
-      <button class="btn-action btn-accent full-width" id="btn-submit-form" onclick="submitEventWithLoader(this)"><span>Analizar y guardar</span></button>
+      <div class="card">
+        <div class="card-header"><h2 class="card-title">Actividad física</h2><span id="actBadge" class="slot-badge pending">--</span></div>
+        <p id="actResumen" style="margin:0 0 6px;">--</p>
+        <p id="actPlanHoy" style="margin:0;font-size:.76rem;color:var(--muted);">--</p>
+      </div>
+    </section>
+
+    <section id="tab-plan" class="hidden">
+      <div class="card">
+        <div class="card-header"><div><h2 class="card-title" id="planDayTitle">Plan de hoy</h2><div id="planDayMeta" style="font-size:.74rem;color:var(--muted);"></div></div><span id="planProgressBadge" class="slot-badge pending">0/0</span></div>
+        <div id="planTodayCards"></div>
+        <button class="btn-action btn-ai full-width" onclick="openModifyModal()">Modificar hoy y resto de semana</button>
+        <div id="modifyBox" class="ex-card hidden" style="margin-top:10px;">
+          <label>Ajuste</label><textarea id="modAdjustment"></textarea>
+          <label>Motivo</label><input id="modReason" type="text" />
+          <button class="btn-action btn-accent full-width" style="margin-top:8px;" onclick="submitModifyWeekPlanWithLoader(this)"><span>Guardar y actualizar semana</span></button>
+        </div>
+        <button class="btn-action full-width" id="toggleWeekBtn" onclick="toggleWeek()" style="margin-top:12px;">Ocultar resto de la semana</button>
+        <div id="planWeekCards" style="margin-top:8px;"></div>
+      </div>
+    </section>
+
+    <section id="tab-memoria" class="hidden">
+      <div class="card">
+        <div class="card-header"><h2 class="card-title">Seguimiento</h2>
+          <div style="display:flex;gap:4px;">
+            <button class="btn-action btn-ai" id="btnMetricAbs" onclick="setMetricMode('abs', this)">#</button>
+            <button class="btn-action" id="btnMetricPct" onclick="setMetricMode('pct', this)">% Obj</button>
+          </div>
+        </div>
+        <div style="display:flex;gap:4px;margin-bottom:8px;">
+          <button class="btn-action btn-ai" style="flex:1;" data-gran="diario" onclick="setGranularity('diario', this)">Diario</button>
+          <button class="btn-action" style="flex:1;" data-gran="semanal" onclick="setGranularity('semanal', this)">Semanal</button>
+        </div>
+        <div style="display:flex;gap:4px;margin-bottom:10px;overflow-x:auto;">
+          <button class="btn-action btn-ai" data-range="1W" onclick="setRange('1W', this)">1W</button>
+          <button class="btn-action" data-range="2W" onclick="setRange('2W', this)">2W</button>
+          <button class="btn-action" data-range="1M" onclick="setRange('1M', this)">1M</button>
+          <button class="btn-action" data-range="3M" onclick="setRange('3M', this)">3M</button>
+          <button class="btn-action" data-range="6M" onclick="setRange('6M', this)">6M</button>
+          <button class="btn-action" data-range="1Y" onclick="setRange('1Y', this)">1Y</button>
+        </div>
+        <canvas id="chartNutri" width="640" height="220"></canvas>
+        <canvas id="chartAct" width="640" height="220" style="margin-top:10px;"></canvas>
+      </div>
+
+      <div class="card" id="card-checkin">
+        <h2 class="card-title">Check-in</h2>
+        <div style="display:flex;gap:8px;">
+          <div style="flex:1;"><label>Peso</label><input id="ciWeight" type="number" step="0.1" /></div>
+          <div style="flex:1;"><label>Sueño</label><input id="ciSleep" type="number" step="0.5" /></div>
+          <div style="flex:1;"><label>Dolor</label><input id="ciKnee" type="number" min="0" max="10" value="0" /></div>
+        </div>
+        <label>Notas</label><textarea id="ciNote" rows="2"></textarea>
+        <button class="btn-action btn-accent full-width" style="margin-top:8px;" onclick="submitCheckinWithLoader(this)"><span>Guardar check-in</span></button>
+      </div>
+
+      <div class="card" id="card-exams">
+        <h2 class="card-title">Exámenes</h2>
+        <input id="examFile" type="file" accept="application/pdf,image/*" multiple />
+        <div id="examQueue" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;"></div>
+        <button class="btn-action btn-ai full-width" style="margin-top:8px;" onclick="submitExamWithLoader(this)"><span>Analizar y guardar</span></button>
+        <pre id="examList" style="margin-top:8px;"></pre>
+      </div>
+
+      <div class="card"><h2 class="card-title">Memoria de agentes</h2><pre id="convList"></pre></div>
+    </section>
+
+    <section id="tab-chat" class="hidden">
+      <div class="card" id="card-chat">
+        <div class="card-header">
+          <h2 class="card-title">Sala de juntas · General + Agentes</h2>
+          <button class="btn-action" onclick="loadChatHistory()">↻</button>
+        </div>
+        <div id="chatFeed" class="chat-feed"></div>
+        <label>Mensaje para la junta (pregunta o pide cambios)</label>
+        <textarea id="chatInput" rows="2" placeholder="Ej: ¿Tiene sentido bajar carbohidratos hoy y cambiar remo?"></textarea>
+        <button class="btn-action btn-accent full-width" style="margin-top:8px;" onclick="sendChatBoard(this)"><span>Debatir y decidir</span></button>
+      </div>
+    </section>
+
+    <div class="fab-bar">
+      <button class="fab fab-meal" onclick="openForm('meal')">+ Comida</button>
+      <button class="fab fab-work" onclick="openForm('workout')">+ Ejercicio</button>
     </div>
   </div>
 
-  <div class="card hidden" id="outCard"><pre id="out"></pre></div>
-
-  <section id="tab-resumen">
-    <div class="card" id="card-nutrition">
-      <h2 class="card-title">🥑 Balance Nutricional</h2>
-      <div class="nutrition-widget">
-        <div class="ring-container">
-          <svg class="ring-svg"><circle class="ring-bg" cx="52" cy="52" r="42" /><circle class="ring-progress" id="kcal-ring" cx="52" cy="52" r="42" /></svg>
-          <div class="ring-center"><span class="ring-val" id="m-kcal-val">--</span><span class="ring-lbl">kcal</span></div>
-        </div>
-        <div class="macros-container">
-          <div class="macro-row"><div class="macro-info"><span class="macro-lbl">Proteína</span><span class="macro-val" id="m-prot-text">--</span></div><div class="macro-bar-bg"><div class="macro-bar-fill" id="m-prot-bar" style="background: var(--accent);"></div></div></div>
-          <div class="macro-row"><div class="macro-info"><span class="macro-lbl">Carbohidratos</span><span class="macro-val" id="m-carb-text">--</span></div><div class="macro-bar-bg"><div class="macro-bar-fill" id="m-carb-bar" style="background: var(--blue-light);"></div></div></div>
-          <div class="macro-row"><div class="macro-info"><span class="macro-lbl">Grasa</span><span class="macro-val" id="m-fat-text">--</span></div><div class="macro-bar-bg"><div class="macro-bar-fill" id="m-fat-bar" style="background: var(--warn);"></div></div></div>
-        </div>
-      </div>
-      <div id="saldoBox" style="font-size: 0.78rem; background: var(--card-inner); padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); color: #34d399; font-weight: 600; margin-bottom: 10px;">Saldo restante: --</div>
-      <p id="nutriSummary" style="font-size: 0.78rem; color: var(--muted); margin: 4px 0 12px;"></p>
-
-      <div style="font-size: 0.8rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px;">Planeado vs. Hecho (Comidas · toca para leer completo)</div>
-      <div class="slot-list" id="nutriCasaBox"></div>
-
-      <div class="ex-card" style="margin-top: 12px; padding: 10px;" id="card-adjust-home">
-        <label>Ajustar menú en casa (Ej: Solo tengo huevos y arroz)</label>
-        <textarea id="homeCriteria" rows="2" placeholder="Ej: Solo tengo atún, huevos y arroz; cena ligera"></textarea>
-        <button class="btn-action btn-accent full-width" style="margin-top: 8px;" onclick="adjustMenuWithLoader('home', this)"><span>Actualizar menú en casa</span></button>
-      </div>
-
-      <div id="nutriFueraBox" style="margin-top: 12px;"></div>
-      <button class="btn-action btn-warn full-width" style="margin-top: 8px;" id="btn-adjust-outside" onclick="adjustMenuWithLoader('outside', this)"><span>📍 Buscar domicilios cerca de mi ubicación</span></button>
-    </div>
-
-    <div class="card">
-      <div class="card-header"><h2 class="card-title">🏃‍♂️ Actividad Física</h2><span id="actBadge" class="badge badge-warn">Sin registros</span></div>
-      <p id="actResumen" style="font-size: 0.8rem; color: var(--text); margin-bottom: 6px;">--</p>
-      <p id="actPlanHoy" style="font-size: 0.74rem; color: var(--muted); margin-bottom: 8px;"></p>
-      <div class="activity-stats">
-        <div class="act-stat-box"><div class="act-stat-lbl">Tiempo estimado</div><div class="act-stat-val" id="actTime">--</div></div>
-        <div class="act-stat-box"><div class="act-stat-lbl">Kcal estimadas</div><div class="act-stat-val" id="actKcal">--</div></div>
-      </div>
-    </div>
-  </section>
-
-  <section id="tab-plan" class="hidden">
-    <div class="card" id="card-training-plan">
-      <div class="card-header">
-        <div><h2 class="card-title" id="planDayTitle">Plan de hoy — FitForAll</h2><div id="planDayMeta" style="font-size: 0.74rem; color: var(--muted); margin-top: 2px;"></div></div>
-        <span id="planProgressBadge" class="badge badge-warn">0/0 cumplidos</span>
-      </div>
-      <div id="planTodayCards"></div>
-      <button class="btn-action btn-ai full-width" onclick="openModifyModal()" style="margin-top: 10px;">⚙️ Modificar hoy y resto de semana</button>
-      <div id="modifyBox" class="ex-card hidden" style="margin-top: 10px; border-color: var(--blue-light);">
-        <label>¿Qué quieres ajustar?</label><textarea id="modAdjustment" placeholder="Ej: Bajar carga de pierna y priorizar movilidad"></textarea>
-        <label style="margin-top: 6px;">¿Por qué?</label><input id="modReason" type="text" placeholder="Ej: Molestia leve tras natación" />
-        <button class="btn-action btn-accent full-width" style="margin-top: 8px;" id="btn-mod-week" onclick="submitModifyWeekPlanWithLoader(this)"><span>Guardar y actualizar semana</span></button>
-      </div>
-      <h2 style="margin-top: 16px; font-size: 0.85rem; font-weight: 800; color: var(--muted); text-transform: uppercase;">Días restantes de la semana</h2>
-      <button class="btn-action full-width" id="toggleWeekBtn" onclick="toggleWeek()" style="margin-bottom: 8px;">Ocultar resto de la semana ▴</button>
-      <div id="planWeekCards"></div>
-    </div>
-  </section>
-
-  <section id="tab-memoria" class="hidden">
-    <div class="card">
-      <h2 class="card-title">📈 Histórico & Avances</h2>
-      <div style="display: flex; gap: 4px; margin-bottom: 8px;">
-        <button class="btn-action active" style="flex:1;" data-gran="diario" onclick="setGranularity('diario', this)">Diario</button>
-        <button class="btn-action" style="flex:1;" data-gran="semanal" onclick="setGranularity('semanal', this)">Semanal</button>
-      </div>
-      <div style="display: flex; gap: 3px; margin-bottom: 12px; overflow-x: auto; padding-bottom: 4px;">
-        <button class="btn-action active" style="padding: 6px 10px;" data-range="1W" onclick="setRange('1W', this)">1W</button>
-        <button class="btn-action" style="padding: 6px 10px;" data-range="2W" onclick="setRange('2W', this)">2W</button>
-        <button class="btn-action" style="padding: 6px 10px;" data-range="1M" onclick="setRange('1M', this)">1M</button>
-        <button class="btn-action" style="padding: 6px 10px;" data-range="3M" onclick="setRange('3M', this)">3M</button>
-        <button class="btn-action" style="padding: 6px 10px;" data-range="6M" onclick="setRange('6M', this)">6M</button>
-        <button class="btn-action" style="padding: 6px 10px;" data-range="1Y" onclick="setRange('1Y', this)">1Y</button>
-      </div>
-      <div class="canvas-container"><div style="font-size: 0.72rem; font-weight: 700; color: var(--accent); margin-bottom: 4px;">Nutrición: Kcal consumidas vs. Meta</div><canvas id="chartNutri" width="600" height="160"></canvas></div>
-      <div class="canvas-container"><div style="font-size: 0.72rem; font-weight: 700; color: var(--blue-light); margin-bottom: 4px;">Actividad: Kcal quemadas estimadas</div><canvas id="chartAct" width="600" height="160"></canvas></div>
-    </div>
-
-    <div class="card" id="card-checkin">
-      <h2 class="card-title">📝 Check-in diario</h2>
-      <div class="form-grid">
-        <div style="display: flex; gap: 10px;">
-          <div style="flex: 1;"><label>Peso (kg)</label><input id="ciWeight" type="number" step="0.1" placeholder="83" /></div>
-          <div style="flex: 1;"><label>Sueño (h)</label><input id="ciSleep" type="number" step="0.5" placeholder="7" /></div>
-          <div style="flex: 1;"><label>Dolor rodilla (0-10)</label><input id="ciKnee" type="number" min="0" max="10" value="0" /></div>
-        </div>
-        <div><label>Notas del día</label><textarea id="ciNote" rows="2" placeholder="Energía, molestias, adherencia..."></textarea></div>
-        <button class="btn-action btn-accent full-width" onclick="submitCheckinWithLoader(this)"><span>Guardar check-in</span></button>
-      </div>
-    </div>
-
-    <div class="card" id="card-exams">
-      <h2 class="card-title">🔬 Exámenes Médicos</h2>
-      <input id="examFile" type="file" accept="application/pdf,image/*" multiple />
-      <div id="examQueue" class="file-chips"></div>
-      <button class="btn-action btn-ai full-width" style="margin-top: 8px;" onclick="submitExamWithLoader(this)"><span>Analizar con Gemini y guardar en Drive</span></button>
-      <div style="margin-top: 10px;"><pre id="examList">Sin exámenes registrados.</pre></div>
-    </div>
-
-    <div class="card"><h2 class="card-title">🤖 Memoria reciente de agentes</h2><pre id="convList">Sin interacciones registradas.</pre></div>
-  </section>
-
   <div id="searchPopup" class="popup-backdrop hidden" onclick="if (event.target === this) closeSearchPopup()">
     <div class="popup-box">
-      <div class="popup-head"><div id="popupTitle" class="popup-title">Google Imágenes</div><button type="button" class="btn-action" onclick="closeSearchPopup()">Cerrar ×</button></div>
-      <iframe id="popupFrame" class="popup-frame" referrerpolicy="no-referrer-when-downgrade" loading="lazy"></iframe>
-      <div style="padding: 10px; background: var(--card-inner); border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; gap: 8px;">
-        <span style="font-size: 0.72rem; color: var(--muted);">Si falla el marco, abre directo:</span>
-        <a id="popupFallbackLink" class="btn-action btn-ai" href="#" target="_blank" rel="noopener noreferrer">Abrir resultado ↗</a>
+      <div class="popup-head"><strong id="popupTitle">Google Imágenes</strong><button class="btn-action" onclick="closeSearchPopup()">×</button></div>
+      <iframe id="popupFrame" class="popup-frame" referrerpolicy="no-referrer-when-downgrade"></iframe>
+      <div style="padding:10px;background:var(--card-inner);display:flex;justify-content:space-between;align-items:center;">
+        <span style="font-size:.72rem;color:var(--muted);">Si falla el marco:</span>
+        <a id="popupFallbackLink" class="btn-action btn-ai" href="#" target="_blank" rel="noopener noreferrer">Abrir ↗</a>
       </div>
     </div>
   </div>
 
   <div id="mealPopup" class="popup-backdrop hidden" onclick="if (event.target === this) closeMealPopup()">
     <div class="popup-box" style="height:auto;max-height:75vh;">
-      <div class="popup-head"><div id="mealPopupTitle" class="popup-title">Detalle de comida</div><button type="button" class="btn-action" onclick="closeMealPopup()">Cerrar ×</button></div>
+      <div class="popup-head"><strong id="mealPopupTitle">Comida</strong><button class="btn-action" onclick="closeMealPopup()">×</button></div>
       <div style="padding:16px;display:flex;flex-direction:column;gap:12px;overflow:auto;">
         <div id="mealPopupStatus"></div>
-        <div id="mealPopupText" style="font-size:0.9rem;color:#f8fafc;line-height:1.5;white-space:pre-wrap;"></div>
-        <button type="button" class="btn-action btn-accent full-width" onclick="registerFromMealPopup()">+ Registrar esta comida</button>
+        <div id="mealPopupText" style="white-space:pre-wrap;"></div>
+        <button class="btn-action btn-accent full-width" onclick="registerFromMealPopup()">Registrar esta comida</button>
       </div>
     </div>
-  </div>
-
-  <div class="fab-bar">
-    <button class="fab fab-meal" onclick="openForm('meal')">🥗 + Registro Comida</button>
-    <button class="fab fab-work" onclick="openForm('workout')">🏋️‍♂️ + Registro Ejercicio</button>
   </div>
 
   <script>
     const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbzx8k-08F4Tx5R9iBBdcQn3j9nxTtd1X00_PJG1WgBuUKLLPHzy6KrJ7cKHoOZrjcfR/exec';
     const GOOGLE_CLIENT_ID = '25632641405-j85j7vp74sfoo8kf2d2u30s32m3g7ucs.apps.googleusercontent.com';
     let idToken = '', pendingAction = null, currentMode = 'meal', lastDashboard = null, currentMealSlot = null;
-    let planBlocksCache = [], photoFilesQueue = [], examFilesQueue = [], granularity = 'diario', rangeCode = '1W';
-    const timers = {};
-    const mealSlotsStore = {};
+    let planBlocksCache = [], photoFilesQueue = [], examFilesQueue = [], granularity = 'diario', rangeCode = '1W', metricMode = 'abs';
+    const timers = {}, mealSlotsStore = {};
 
-    if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
+    function setAuthenticatedUi(isAuth) {
+      document.getElementById('loginScreen').classList.toggle('hidden', isAuth);
+      document.getElementById('appShell').classList.toggle('hidden', !isAuth);
+    }
+
+    function signOutApp() {
+      idToken = '';
+      if (window.google?.accounts?.id) google.accounts.id.disableAutoSelect();
+      setAuthenticatedUi(false);
+      renderLoginButton();
+    }
+
+    function renderLoginButton() {
+      const el = document.getElementById('gsiLoginBtn');
+      if (!el || !window.google?.accounts?.id) return;
+      el.innerHTML = '';
+      google.accounts.id.renderButton(el, { theme: 'outline', size: 'large', text: 'signin_with' });
+    }
+
+    function handleCredentialResponse(resp) {
+      idToken = resp.credential || '';
+      if (!idToken) return;
+      setAuthenticatedUi(true);
+      showTab('resumen', document.querySelectorAll('.tab')[0]);
+      if (pendingAction) { const fn = pendingAction; pendingAction = null; fn(); }
+      else loadDashboardSilent();
+    }
+
+    window.onload = () => {
+      bindMultiInput('photo', 'photo', 'photoQueue');
+      bindMultiInput('examFile', 'exam', 'examQueue');
+      setAuthenticatedUi(false);
+      if (window.google?.accounts?.id) {
+        google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: handleCredentialResponse, auto_select: false });
+        renderLoginButton();
+      }
+    };
 
     function escapeHtml(s) { return String(s || '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
     function todayKey() { return lastDashboard?.fecha || new Date().toISOString().slice(0, 10); }
     function loadDoneSet() { try { return new Set(JSON.parse(localStorage.getItem('coach_done_' + todayKey()) || '[]')); } catch (_) { return new Set(); } }
     function saveDoneSet(set) { try { localStorage.setItem('coach_done_' + todayKey(), JSON.stringify([...set])); } catch (_) {} }
     function toggleExerciseDone(idx, checked) { const set = loadDoneSet(); if (checked) set.add(idx); else set.delete(idx); saveDoneSet(set); if (lastDashboard) renderPlan(lastDashboard.plan_activo); }
-    function cleanExerciseQuery(block) { return [block.ejercicio, block.maquina_o_equipo].filter(Boolean).join(' ').replace(/\([^)]*\)/g, ' ').trim() || 'ejercicio gimnasio'; }
-    function buildYoutubeUrl(block) { return `https://www.youtube.com/results?search_query=${encodeURIComponent(cleanExerciseQuery(block) + ' forma correcta')}`; }
+    function cleanExerciseQuery(b) { return [b.ejercicio, b.maquina_o_equipo].filter(Boolean).join(' ').replace(/\([^)]*\)/g, ' ').trim() || 'ejercicio gimnasio'; }
+    function buildYoutubeUrl(b) { return `https://www.youtube.com/results?search_query=${encodeURIComponent(cleanExerciseQuery(b) + ' forma correcta')}`; }
 
     function renderAgentConfirmation(data) {
-      const c = data && data.confirmacion_agente;
-      const card = document.getElementById('agentConfirmCard');
-      const title = document.getElementById('agentConfirmTitle');
-      const text = document.getElementById('agentConfirmText');
-      if (!c || !card || !title || !text) return;
+      const c = data && data.confirmacion_agente; if (!c) return;
+      const card = document.getElementById('agentConfirmCard'), title = document.getElementById('agentConfirmTitle'), text = document.getElementById('agentConfirmText');
       const rejected = c.aplicado !== 'si';
       card.classList.toggle('rejected', rejected);
       title.style.color = rejected ? '#fbbf24' : '#34d399';
-      title.textContent = `[${c.agente || 'agente'}] ${c.estado_texto || (rejected ? 'Modificación NO aplicada' : 'Modificación aplicada')}`;
+      title.textContent = `[${c.agente || 'general'}] ${c.estado_texto || ''}`;
       text.textContent = `${c.postura || ''}${c.motivo ? ' · ' + c.motivo : ''}`;
       card.classList.remove('hidden');
     }
 
-    function openSearchPopup(_type, idx) {
-      const b = planBlocksCache[idx]; if (!b) return;
-      const base = cleanExerciseQuery(b), url = `https://www.google.com/search?tbm=isch&igu=1&q=${encodeURIComponent(base + ' tecnica')}`;
-      document.getElementById('popupTitle').textContent = `Google Imágenes: ${b.ejercicio || base}`;
-      document.getElementById('popupFrame').src = url;
-      document.getElementById('popupFallbackLink').href = url;
-      document.getElementById('searchPopup').classList.remove('hidden');
-    }
-    function closeSearchPopup() { document.getElementById('searchPopup').classList.add('hidden'); document.getElementById('popupFrame').src = 'about:blank'; }
-
-    function openMealPopup(slotKey) {
-      const info = mealSlotsStore[slotKey]; if (!info) return;
-      currentMealSlot = slotKey;
-      document.getElementById('mealPopupTitle').textContent = info.label;
-      document.getElementById('mealPopupStatus').innerHTML = info.doneKcal > 0 ? `<span class="slot-badge done">✓ Registrado hoy: ${info.doneKcal} kcal</span>` : `<span class="slot-badge pending">Pendiente</span>`;
-      document.getElementById('mealPopupText').textContent = info.text || 'Sin planificar.';
-      document.getElementById('mealPopup').classList.remove('hidden');
-    }
-    function closeMealPopup() { document.getElementById('mealPopup').classList.add('hidden'); }
-    function registerFromMealPopup() { const slot = currentMealSlot; closeMealPopup(); openForm('meal'); if (slot) document.getElementById('momento').value = slot; }
-
     function playBeep(freq, duration, type = 'sine') {
       try {
-        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        const osc = audioCtx.createOscillator(), gainNode = audioCtx.createGain();
-        osc.type = type; osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-        gainNode.gain.setValueAtTime(0.01, audioCtx.currentTime);
-        gainNode.gain.exponentialRampToValueAtTime(0.3, audioCtx.currentTime + 0.02);
-        gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration - 0.02);
-        osc.connect(gainNode); gainNode.connect(audioCtx.destination);
-        osc.start(); osc.stop(audioCtx.currentTime + duration);
-      } catch (e) { console.warn('AudioContext no habilitado:', e); }
+        const ctx = new (window.AudioContext || window.webkitAudioContext)(), osc = ctx.createOscillator(), g = ctx.createGain();
+        osc.type = type; osc.frequency.setValueAtTime(freq, ctx.currentTime);
+        g.gain.setValueAtTime(0.01, ctx.currentTime); g.gain.exponentialRampToValueAtTime(0.3, ctx.currentTime + 0.02); g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration - 0.02);
+        osc.connect(g); g.connect(ctx.destination); osc.start(); osc.stop(ctx.currentTime + duration);
+      } catch (_) {}
     }
-    function parseDurationSec(block) {
-      const txt = `${block.series_reps || ''} ${block.ejercicio || ''}`.toLowerCase();
-      const rangeSec = txt.match(/(\d+)\s*[-–]\s*(\d+)\s*(seg|s|segundos)/);
-      if (rangeSec) return Number(rangeSec[2]);
-      const singleSec = txt.match(/(\d+)\s*(seg|s|segundos)/);
-      if (singleSec) return Number(singleSec[1]);
-      const rangeMin = txt.match(/(\d+)\s*[-–]\s*(\d+)\s*(min|minutos)/);
-      if (rangeMin) return Number(rangeMin[2]) * 60;
-      const singleMin = txt.match(/(\d+)\s*(min|minutos)/);
-      if (singleMin) return Number(singleMin[1]) * 60;
-      return 0;
-    }
-    function fmtSec(sec) { const s = Math.max(0, Math.round(sec)); return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; }
+    function parseDurationSec(b) { const txt = `${b.series_reps || ''} ${b.ejercicio || ''}`.toLowerCase(); const m = txt.match(/(\d+)\s*(seg|s|min)/); return m ? Number(m[1]) * (m[2].startsWith('min') ? 60 : 1) : 0; }
+    function fmtSec(s) { const n = Math.max(0, Math.round(s)); return `${String(Math.floor(n/60)).padStart(2,'0')}:${String(n%60).padStart(2,'0')}`; }
     function ensureTimer(idx, targetSec) { if (!timers[idx] || (timers[idx].targetSec !== targetSec && !timers[idx].running)) timers[idx] = { targetSec, remaining: targetSec, running: false, intervalId: null }; return timers[idx]; }
-    function updateTimerUi(idx) { const el = document.getElementById(`timer-val-${idx}`); if (el && timers[idx]) el.textContent = fmtSec(timers[idx].remaining); }
-    function startTimer(idx, targetSec) {
-      const t = ensureTimer(idx, targetSec); if (t.remaining <= 0) t.remaining = targetSec; if (t.running) return;
-      t.running = true;
-      t.intervalId = setInterval(() => {
-        t.remaining -= 1; updateTimerUi(idx);
-        if (t.remaining > 0 && t.remaining <= 5) playBeep(880, 0.15, 'sine');
-        if (t.remaining <= 0) { playBeep(1200, 0.4, 'sine'); setTimeout(() => playBeep(1200, 0.5, 'sine'), 450); finishTimer(idx, true); }
-      }, 1000);
+    function startTimer(idx, targetSec) { const t = ensureTimer(idx, targetSec); if (t.remaining <= 0) t.remaining = targetSec; if (t.running) return; t.running = true; t.intervalId = setInterval(() => { t.remaining -= 1; const el = document.getElementById(`timer-val-${idx}`); if (el) el.textContent = fmtSec(t.remaining); if (t.remaining > 0 && t.remaining <= 5) playBeep(880, 0.15, 'sine'); if (t.remaining <= 0) { playBeep(1200, 0.4, 'sine'); setTimeout(() => playBeep(1200, 0.5, 'sine'), 450); finishTimer(idx, true); } }, 1000); }
+    function pauseTimer(idx) { const t = timers[idx]; if (!t) return; t.running = false; clearInterval(t.intervalId); t.intervalId = null; }
+    function resetTimer(idx, targetSec) { pauseTimer(idx); timers[idx] = { targetSec, remaining: targetSec, running: false, intervalId: null }; const el = document.getElementById(`timer-val-${idx}`); if (el) el.textContent = fmtSec(targetSec); }
+    function finishTimer(idx, ok) { const t = timers[idx]; pauseTimer(idx); const block = planBlocksCache[idx]; if (block) { const s = loadDoneSet(); s.add(idx); saveDoneSet(s); openForm('workout', { ...block, carga_sugerida: `${block.carga_sugerida || ''} · ${ok ? 'completado' : 'parcial'}` }); if (lastDashboard) renderPlan(lastDashboard.plan_activo); } }
+
+    function createLocalOverlay(el, msg) { if (!el) return; removeLocalOverlay(el); el.style.position = 'relative'; const ov = document.createElement('div'); ov.className = 'loading-overlay'; ov.innerHTML = `<div class="spinner-lg"></div><span>${escapeHtml(msg)}</span>`; el.appendChild(ov); }
+    function removeLocalOverlay(el) { el?.querySelector('.loading-overlay')?.remove(); }
+    function setBtnLoading(btn, on, orig) { if (!btn) return; btn.disabled = on; btn.dataset.orig = btn.dataset.orig || orig || btn.innerHTML; btn.innerHTML = on ? '<span class="local-spinner"></span>' : btn.dataset.orig; }
+
+    function showTab(name, btn) {
+      ['resumen','plan','memoria','chat'].forEach(t => document.getElementById('tab-' + t).classList.toggle('hidden', t !== name));
+      document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      if (name === 'memoria' && lastDashboard) renderCharts();
+      if (name === 'chat' && idToken) loadChatHistory();
     }
-    function pauseTimer(idx) { const t = timers[idx]; if (!t) return; t.running = false; if (t.intervalId) { clearInterval(t.intervalId); t.intervalId = null; } }
-    function resetTimer(idx, targetSec) { pauseTimer(idx); timers[idx] = { targetSec, remaining: targetSec, running: false, intervalId: null }; updateTimerUi(idx); }
-    function finishTimer(idx, completedToZero = false) {
-      const t = timers[idx]; pauseTimer(idx);
-      const target = t ? t.targetSec : 0, elapsed = t ? Math.max(0, target - Math.max(0, t.remaining)) : 0;
-      if (t) t.remaining = 0; updateTimerUi(idx);
-      const block = planBlocksCache[idx];
-      if (block) {
-        const set = loadDoneSet(); set.add(idx); saveDoneSet(set);
-        openForm('workout', { ...block, carga_sugerida: `${block.carga_sugerida || ''} · Tiempo ${completedToZero ? 'completado' : 'parcial'}: ${fmtSec(elapsed)} / ${fmtSec(target)}`.trim() });
-        if (lastDashboard) renderPlan(lastDashboard.plan_activo);
-      }
-    }
-    function createLocalOverlay(containerEl, message) { if (!containerEl) return; removeLocalOverlay(containerEl); containerEl.style.position = 'relative'; const ov = document.createElement('div'); ov.className = 'loading-overlay'; ov.innerHTML = `<div class="spinner-lg"></div><span>${escapeHtml(message)}</span>`; containerEl.appendChild(ov); }
-    function removeLocalOverlay(containerEl) { containerEl?.querySelector('.loading-overlay')?.remove(); }
-    function setBtnLoading(btn, isLoading, originalText = 'Guardar') { if (!btn) return; btn.disabled = isLoading; btn.innerHTML = isLoading ? `<span class="local-spinner"></span> <span>Cargando...</span>` : `<span>${originalText}</span>`; }
-    function fileKey(f) { return `${f.name}__${f.size}__${f.lastModified}`; }
-    function renderFileQueue(queue, containerId, queueName) { const el = document.getElementById(containerId); if (!el) return; el.innerHTML = queue.length ? queue.map((f, i) => `<span class="file-chip"><span>${escapeHtml(f.name)}</span><button type="button" onclick="removeQueuedFile('${queueName}', ${i})" aria-label="Quitar">×</button></span>`).join('') : ''; }
-    function removeQueuedFile(queueName, idx) { if (queueName === 'photo') { photoFilesQueue.splice(idx, 1); renderFileQueue(photoFilesQueue, 'photoQueue', 'photo'); } else { examFilesQueue.splice(idx, 1); renderFileQueue(examFilesQueue, 'examQueue', 'exam'); } }
-    function bindMultiInput(inputId, queueName, containerId) {
-      const input = document.getElementById(inputId); if (!input) return;
-      input.addEventListener('change', () => {
-        const target = queueName === 'photo' ? photoFilesQueue : examFilesQueue, seen = new Set(target.map(fileKey));
-        Array.from(input.files || []).forEach(f => { const k = fileKey(f); if (!seen.has(k)) { target.push(f); seen.add(k); } });
-        input.value = ''; renderFileQueue(target, containerId, queueName);
-      });
-    }
-    function handleCredentialResponse(resp) { idToken = resp.credential || ''; if (pendingAction) { const fn = pendingAction; pendingAction = null; fn(); } else loadDashboardSilent(); }
-    window.onload = () => {
-      bindMultiInput('photo', 'photo', 'photoQueue'); bindMultiInput('examFile', 'exam', 'examQueue');
-      if (window.google?.accounts?.id) {
-        google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: handleCredentialResponse, auto_select: true, cancel_on_tap_outside: false });
-        google.accounts.id.renderButton(document.getElementById('gsiBtn'), { theme: 'outline', size: 'medium', text: 'signin' });
-        google.accounts.id.prompt();
-      }
-    };
-    function showTab(name, btn) { ['resumen','plan','memoria'].forEach(t => document.getElementById('tab-' + t).classList.toggle('hidden', t !== name)); document.querySelectorAll('.tab').forEach(b => b.classList.remove('active')); if (btn) btn.classList.add('active'); if (name === 'memoria' && lastDashboard) renderCharts(); }
-    function openForm(mode, prefill = null) {
-      currentMode = mode; showTab(mode === 'workout' ? 'plan' : 'resumen', document.querySelectorAll('.tab')[mode === 'workout' ? 1 : 0]);
-      document.getElementById('formTitle').textContent = prefill?.ejercicio ? `Registrar: ${prefill.ejercicio}` : (mode === 'meal' ? 'Registrar comida' : 'Registrar ejercicio (FitForAll)');
-      document.getElementById('mealMomentWrap').classList.toggle('hidden', mode !== 'meal');
-      if (prefill) { document.getElementById('note').value = `${prefill.ejercicio}${prefill.series_reps ? ' ' + prefill.series_reps : ''}${prefill.carga_sugerida ? ' · ' + prefill.carga_sugerida : ''}`; document.getElementById('kneePain').value = document.getElementById('ciKnee').value || '0'; }
-      const modal = document.getElementById('modalForm'); modal.classList.remove('hidden'); modal.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
+
+    function openSearchPopup(_t, idx) { const b = planBlocksCache[idx]; if (!b) return; const url = `https://www.google.com/search?tbm=isch&igu=1&q=${encodeURIComponent(cleanExerciseQuery(b) + ' tecnica')}`; document.getElementById('popupTitle').textContent = b.ejercicio; document.getElementById('popupFrame').src = url; document.getElementById('popupFallbackLink').href = url; document.getElementById('searchPopup').classList.remove('hidden'); }
+    function closeSearchPopup() { document.getElementById('searchPopup').classList.add('hidden'); document.getElementById('popupFrame').src = 'about:blank'; }
+    function openMealPopup(key) { const info = mealSlotsStore[key]; if (!info) return; currentMealSlot = key; document.getElementById('mealPopupTitle').textContent = info.label; document.getElementById('mealPopupStatus').innerHTML = info.doneKcal > 0 ? `<span class="slot-badge done">✓ ${info.doneKcal} kcal</span>` : '<span class="slot-badge pending">Pendiente</span>'; document.getElementById('mealPopupText').textContent = info.text; document.getElementById('mealPopup').classList.remove('hidden'); }
+    function closeMealPopup() { document.getElementById('mealPopup').classList.add('hidden'); }
+    function registerFromMealPopup() { const s = currentMealSlot; closeMealPopup(); openForm('meal'); if (s) document.getElementById('momento').value = s; }
+
+    function openForm(mode, prefill = null) { currentMode = mode; showTab(mode === 'workout' ? 'plan' : 'resumen', document.querySelectorAll('.tab')[mode === 'workout' ? 1 : 0]); document.getElementById('formTitle').textContent = prefill?.ejercicio ? `Registrar: ${prefill.ejercicio}` : (mode === 'meal' ? 'Registrar comida' : 'Registrar ejercicio'); document.getElementById('mealMomentWrap').classList.toggle('hidden', mode !== 'meal'); if (prefill) document.getElementById('note').value = `${prefill.ejercicio} ${prefill.series_reps || ''} · ${prefill.carga_sugerida || ''}`; const m = document.getElementById('modalForm'); m.classList.remove('hidden'); m.scrollIntoView({ behavior: 'smooth' }); }
     function openExerciseLog(idx) { const b = planBlocksCache[idx]; if (b) openForm('workout', b); }
     function openModifyModal() { document.getElementById('modifyBox').classList.toggle('hidden'); }
-    function getDeviceCoords() { return new Promise(resolve => { if (!navigator.geolocation) return resolve(null); navigator.geolocation.getCurrentPosition(p => resolve({ lat: p.coords.latitude, lon: p.coords.longitude, accuracy: Math.round(p.coords.accuracy || 0) }), () => resolve(null), { enableHighAccuracy: true, timeout: 7000 }); }); }
+    function toggleWeek() { const el = document.getElementById('planWeekCards'), h = el.classList.toggle('hidden'); document.getElementById('toggleWeekBtn').textContent = h ? 'Ver resto de la semana' : 'Ocultar resto de la semana'; }
+
+    function bindMultiInput(id, name, outId) { const inp = document.getElementById(id); inp.addEventListener('change', () => { const q = name === 'photo' ? photoFilesQueue : examFilesQueue; Array.from(inp.files || []).forEach(f => q.push(f)); inp.value = ''; document.getElementById(outId).innerHTML = q.map((f, i) => `<span style="background:#0f172a;border:1px solid var(--border);border-radius:8px;padding:3px 8px;font-size:.72rem;">${escapeHtml(f.name)} <button onclick="removeFile('${name}',${i})" style="background:none;border:none;color:#f87171;">×</button></span>`).join(''); }); }
+    function removeFile(name, i) { const q = name === 'photo' ? photoFilesQueue : examFilesQueue; q.splice(i, 1); }
+    function readFileB64(f) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result || '').split(',')[1] || ''); r.onerror = rej; r.readAsDataURL(f); }); }
+    async function compressImage(f) { if (!f) return null; const bm = await createImageBitmap(f), sc = Math.min(1, 1024/Math.max(bm.width, bm.height)), c = Object.assign(document.createElement('canvas'), { width: Math.round(bm.width*sc), height: Math.round(bm.height*sc) }); c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height); return { mimeType: 'image/jpeg', imageBase64: c.toDataURL('image/jpeg', .72).split(',')[1] }; }
+
     async function postApi(payload) {
-      if (!idToken) { pendingAction = () => postApi(payload); google.accounts.id.prompt(); throw new Error('Renovando sesión...'); }
+      if (!idToken) { pendingAction = () => postApi(payload); setAuthenticatedUi(false); return { ok: false }; }
       const res = await fetch(WEB_APP_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ ...payload, idToken }) });
       const data = await res.json();
-      if (data.code === 'UNAUTHORIZED') { idToken = ''; google.accounts.id.prompt(); }
-      else if (!data.ok) { renderAgentConfirmation(data); alert(data.error || 'No se pudo completar la acción.'); }
-      else { renderAgentConfirmation(data); }
+      if (data.code === 'UNAUTHORIZED') { signOutApp(); return data; }
+      renderAgentConfirmation(data);
+      if (!data.ok) alert(data.error || 'Error en backend.');
       return data;
     }
-    async function loadDashboardSilent() { const data = await postApi({ action: 'dashboard' }); if (data.ok) renderDashboard(data.dashboard); }
-    async function refreshDashboardWithLoader(btn) { setBtnLoading(btn, true); try { await loadDashboardSilent(); } finally { setBtnLoading(btn, false, '↻ Actualizar'); } }
-    async function recalculateCoachWithLoader(btn) { setBtnLoading(btn, true); try { const data = await postApi({ action: 'recalculate_coach' }); if (data.ok && data.dashboard) renderDashboard(data.dashboard); } finally { setBtnLoading(btn, false, '✦ Recalcular'); } }
-    async function adjustMenuWithLoader(scope, btnOrElement) {
-      const container = scope === 'home' ? document.getElementById('card-adjust-home') : null;
-      if (container) createLocalOverlay(container, 'Actualizando menú en casa...'); else setBtnLoading(btnOrElement, true);
-      try { const coords = scope === 'outside' ? await getDeviceCoords() : null; const data = await postApi({ action: 'adjust_menu', scope, criteria: document.getElementById('homeCriteria').value.trim(), coords, currentNutri: lastDashboard?.nutricion || {} }); if (data.ok && data.dashboard) renderDashboard(data.dashboard); }
-      finally { if (container) removeLocalOverlay(container); else setBtnLoading(btnOrElement, false, '📍 Buscar domicilios cerca de mi ubicación'); }
+
+    async function loadDashboardSilent() { const d = await postApi({ action: 'dashboard' }); if (d.ok) renderDashboard(d.dashboard); }
+    async function refreshDashboardWithLoader(btn) { setBtnLoading(btn, true, '↻'); try { await loadDashboardSilent(); } finally { setBtnLoading(btn, false); } }
+    async function recalculateCoachWithLoader(btn) { setBtnLoading(btn, true, '✦'); try { const d = await postApi({ action: 'recalculate_coach' }); if (d.ok && d.dashboard) renderDashboard(d.dashboard); } finally { setBtnLoading(btn, false); } }
+    async function adjustMenuWithLoader(scope, btn) { const c = scope === 'home' ? document.getElementById('card-adjust-home') : null; if (c) createLocalOverlay(c, 'Consultando nutriólogo...'); else setBtnLoading(btn, true); try { const d = await postApi({ action: 'adjust_menu', scope, criteria: document.getElementById('homeCriteria').value.trim(), currentNutri: lastDashboard?.nutricion || {} }); if (d.ok && d.dashboard) renderDashboard(d.dashboard); } finally { if (c) removeLocalOverlay(c); else setBtnLoading(btn, false); } }
+    async function submitEventWithLoader(btn) { setBtnLoading(btn, true); try { const files = photoFilesQueue.length ? [...photoFilesQueue] : [null]; let latest = null, out = []; for (const f of files) { const img = f ? await compressImage(f) : null; const d = await postApi({ mode: currentMode, momento: document.getElementById('momento').value, kneePain: Number(document.getElementById('kneePain').value || 0), note: document.getElementById('note').value.trim(), ...(img || {}) }); out.push(d.coach || d); if (d.dashboard) latest = d.dashboard; } document.getElementById('outCard').classList.remove('hidden'); document.getElementById('out').textContent = JSON.stringify(out, null, 2); photoFilesQueue = []; document.getElementById('modalForm').classList.add('hidden'); if (latest) renderDashboard(latest); } finally { setBtnLoading(btn, false); } }
+    async function submitCheckinWithLoader() { const c = document.getElementById('card-checkin'); createLocalOverlay(c, 'Guardando...'); try { const d = await postApi({ action: 'checkin', weightKg: Number(document.getElementById('ciWeight').value || 0), sleepHours: Number(document.getElementById('ciSleep').value || 0), kneePain: Number(document.getElementById('ciKnee').value || 0), note: document.getElementById('ciNote').value.trim() }); if (d.dashboard) renderDashboard(d.dashboard); } finally { removeLocalOverlay(c); } }
+    async function submitExamWithLoader() { if (!examFilesQueue.length) return; const c = document.getElementById('card-exams'); createLocalOverlay(c, 'Analizando...'); try { let latest = null; for (const f of examFilesQueue) { const d = await postApi({ action: 'exam', fileName: f.name, mimeType: f.type || 'application/pdf', fileBase64: await readFileB64(f) }); if (d.dashboard) latest = d.dashboard; } examFilesQueue = []; if (latest) renderDashboard(latest); } finally { removeLocalOverlay(c); } }
+    async function submitModifyWeekPlanWithLoader(btn) { setBtnLoading(btn, true); try { const d = await postApi({ action: 'modify_week_plan', adjustment: document.getElementById('modAdjustment').value.trim(), reason: document.getElementById('modReason').value.trim() }); if (d.ok && d.dashboard) { document.getElementById('modifyBox').classList.add('hidden'); renderDashboard(d.dashboard); } } finally { setBtnLoading(btn, false); } }
+
+    async function loadChatHistory() { const d = await postApi({ action: 'chat_history' }); if (d.ok) renderChatFeed(d.messages || []); }
+    async function sendChatBoard(btn) {
+      const inp = document.getElementById('chatInput'), msg = inp.value.trim(); if (!msg) return;
+      const c = document.getElementById('card-chat'); createLocalOverlay(c, 'Debatiendo en sala de juntas...'); setBtnLoading(btn, true);
+      try { const d = await postApi({ action: 'chat_board', message: msg }); if (d.ok) { inp.value = ''; renderChatFeed(d.messages || []); if (d.dashboard) renderDashboard(d.dashboard); } }
+      finally { removeLocalOverlay(c); setBtnLoading(btn, false); }
     }
-    async function compressImage(file) {
-      if (!file) return null;
-      try { const bitmap = await createImageBitmap(file), scale = Math.min(1, 1024 / Math.max(bitmap.width, bitmap.height)), c = Object.assign(document.createElement('canvas'), { width: Math.round(bitmap.width * scale), height: Math.round(bitmap.height * scale) }); c.getContext('2d').drawImage(bitmap, 0, 0, c.width, c.height); return { mimeType: 'image/jpeg', imageBase64: c.toDataURL('image/jpeg', 0.72).split(',')[1] }; }
-      catch (_) { return new Promise((resolve, reject) => { const url = URL.createObjectURL(file), img = new Image(); img.onload = () => { const scale = Math.min(1, 1024 / Math.max(img.width, img.height)), c = Object.assign(document.createElement('canvas'), { width: Math.round(img.width * scale), height: Math.round(img.height * scale) }); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); resolve({ mimeType: 'image/jpeg', imageBase64: c.toDataURL('image/jpeg', 0.72).split(',')[1] }); }; img.onerror = reject; img.src = url; }); }
-    }
-    function readFileBase64(file) { return new Promise((resolve, reject) => { const r = new FileReader(); r.onload = () => resolve(String(r.result || '').split(',')[1] || ''); r.onerror = reject; r.readAsDataURL(file); }); }
-    function sleepMs(ms) { return new Promise(r => setTimeout(r, ms)); }
-    async function submitEventWithLoader(btn) {
-      setBtnLoading(btn, true);
-      try {
-        const files = photoFilesQueue.length ? [...photoFilesQueue] : [null], baseNote = document.getElementById('note').value.trim(), momento = document.getElementById('momento').value, kneePain = Number(document.getElementById('kneePain').value || 0), results = [];
-        let latestDash = null;
-        for (let i = 0; i < files.length; i++) {
-          const f = files[i], img = f ? await compressImage(f) : null, note = files.length > 1 && f ? `${baseNote ? baseNote + ' · ' : ''}Archivo ${i + 1}/${files.length} (${f.name})` : baseNote;
-          const data = await postApi({ mode: currentMode, momento, kneePain, note, ...(img || {}) });
-          results.push(data.coach || data); if (data.dashboard) latestDash = data.dashboard; if (i < files.length - 1) await sleepMs(350);
-        }
-        document.getElementById('outCard').classList.remove('hidden'); document.getElementById('out').textContent = JSON.stringify(results.length === 1 ? results[0] : results, null, 2);
-        photoFilesQueue = []; renderFileQueue(photoFilesQueue, 'photoQueue', 'photo'); document.getElementById('note').value = ''; document.getElementById('modalForm').classList.add('hidden');
-        if (latestDash) renderDashboard(latestDash);
-      } finally { setBtnLoading(btn, false, 'Analizar y guardar'); }
-    }
-    async function submitCheckinWithLoader() { const c = document.getElementById('card-checkin'); createLocalOverlay(c, 'Guardando check-in...'); try { const data = await postApi({ action: 'checkin', weightKg: Number(document.getElementById('ciWeight').value || 0), sleepHours: Number(document.getElementById('ciSleep').value || 0), kneePain: Number(document.getElementById('ciKnee').value || 0), note: document.getElementById('ciNote').value.trim() }); if (data.dashboard) renderDashboard(data.dashboard); } finally { removeLocalOverlay(c); } }
-    async function submitExamWithLoader() {
-      if (!examFilesQueue.length) return; const c = document.getElementById('card-exams'); createLocalOverlay(c, 'Analizando exámenes médicos...');
-      try { const files = [...examFilesQueue]; let latestDash = null; for (let i = 0; i < files.length; i++) { const f = files[i], b64 = await readFileBase64(f), data = await postApi({ action: 'exam', fileName: f.name, mimeType: f.type || 'application/pdf', fileBase64: b64 }); if (data.dashboard) latestDash = data.dashboard; if (i < files.length - 1) await sleepMs(350); } examFilesQueue = []; renderFileQueue(examFilesQueue, 'examQueue', 'exam'); if (latestDash) renderDashboard(latestDash); }
-      finally { removeLocalOverlay(c); }
-    }
-    async function submitModifyWeekPlanWithLoader(btn) { setBtnLoading(btn, true); try { const data = await postApi({ action: 'modify_week_plan', adjustment: document.getElementById('modAdjustment').value.trim(), reason: document.getElementById('modReason').value.trim() }); if (data.ok) { document.getElementById('modifyBox').classList.add('hidden'); document.getElementById('modAdjustment').value = ''; document.getElementById('modReason').value = ''; if (data.dashboard) renderDashboard(data.dashboard); } } finally { setBtnLoading(btn, false, 'Guardar y actualizar semana'); } }
-    function rangeDays(code) { return { '1W': 7, '2W': 14, '1M': 30, '3M': 90, '6M': 180, '1Y': 365 }[code] || 7; }
-    function setGranularity(g, btn) { granularity = g; document.querySelectorAll('[data-gran]').forEach(b => b.classList.remove('active')); btn.classList.add('active'); renderCharts(); }
-    function setRange(r, btn) { rangeCode = r; document.querySelectorAll('[data-range]').forEach(b => b.classList.remove('active')); btn.classList.add('active'); renderCharts(); }
-    function drawBarChart(canvasId, items, valueKey, color, suffix = '') {
-      const cv = document.getElementById(canvasId), ctx = cv.getContext('2d'); ctx.clearRect(0, 0, cv.width, cv.height);
-      if (!items.length) { ctx.fillStyle = '#94a3b8'; ctx.font = '13px sans-serif'; ctx.fillText('Sin registros en este rango.', 20, 80); return; }
-      const maxVal = Math.max(1, ...items.map(x => Number(x[valueKey] || 0))), pad = 24, w = cv.width - pad * 2, h = cv.height - pad * 2, bw = Math.max(8, (w / items.length) - 6);
-      items.forEach((item, i) => { const val = Number(item[valueKey] || 0), bh = (val / maxVal) * (h - 20), x = pad + i * (w / items.length) + 3, y = pad + h - bh; ctx.fillStyle = color; ctx.fillRect(x, y, bw, bh); ctx.fillStyle = '#cbd5e1'; ctx.font = '10px sans-serif'; ctx.fillText(`${Math.round(val)}${suffix}`, x, Math.max(12, y - 4)); ctx.fillStyle = '#94a3b8'; ctx.fillText((item.fecha || item.semana_inicio || '').slice(5), x, cv.height - 6); });
-    }
-    function renderCharts() { if (!lastDashboard) return; const cut = new Date(Date.now() - rangeDays(rangeCode) * 86400000).toISOString().slice(0, 10); const src = granularity === 'diario' ? (lastDashboard.series_diarias || []).filter(r => r.fecha >= cut) : (lastDashboard.series_semanales || []).filter(r => r.semana_inicio >= cut); drawBarChart('chartNutri', src, 'kcal', '#10b981', 'k'); drawBarChart('chartAct', src, 'kcal_quemadas', '#38bdf8', 'q'); }
-    function renderPlan(plan) {
-      const todayEl = document.getElementById('planTodayCards'), weekEl = document.getElementById('planWeekCards'), badge = document.getElementById('planProgressBadge'), order = ['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'], todayName = lastDashboard?.dia_hoy || order[(new Date().getDay() + 6) % 7], source = (plan && plan.hoy) ? plan : null;
-      if (!source || !source.hoy) { planBlocksCache = []; badge.textContent = '0/0 cumplidos'; todayEl.innerHTML = '<div class="ex-meta">Usa "Modificar hoy y resto de semana" para generar tu plan.</div>'; weekEl.innerHTML = ''; document.getElementById('actPlanHoy').textContent = 'Plan asignado hoy: --'; return; }
-      const h = source.hoy; document.getElementById('planDayTitle').textContent = `Hoy (${todayName}) — ${h.enfoque || 'FitForAll Cedritos'}`; document.getElementById('planDayMeta').textContent = `Duración est.: ${h.duracion_min || 60} min · ${h.alerta_rodilla || 'Bajo impacto'}`;
-      const bloques = Array.isArray(h.bloques) ? h.bloques : []; planBlocksCache = bloques; const doneSet = loadDoneSet(), doneCount = bloques.filter((_, i) => doneSet.has(i)).length;
-      badge.className = bloques.length && doneCount === bloques.length ? 'badge badge-ok' : 'badge badge-warn'; badge.textContent = `${doneCount}/${bloques.length} cumplidos`;
-      todayEl.innerHTML = bloques.length ? bloques.map((b, idx) => {
-        const isDone = doneSet.has(idx), targetSec = parseDurationSec(b), t = targetSec > 0 ? ensureTimer(idx, targetSec) : null;
-        const timerHtml = targetSec > 0 ? `<div class="timer-bar"><span class="timer-clock" id="timer-val-${idx}">${fmtSec(t.remaining)}</span><div class="timer-btns"><button class="btn-t start" type="button" onclick="startTimer(${idx}, ${targetSec})">Iniciar</button><button class="btn-t" type="button" onclick="pauseTimer(${idx})">Pausar</button><button class="btn-t" type="button" onclick="resetTimer(${idx}, ${targetSec})">Reset</button><button class="btn-t" type="button" onclick="finishTimer(${idx}, false)">Listo</button></div></div>` : '';
-        return `<div class="ex-card ${isDone ? 'done' : ''}"><div class="ex-header"><div><div class="ex-title">${escapeHtml(b.ejercicio || 'Ejercicio')}</div><div class="ex-subtitle">${escapeHtml(b.maquina_o_equipo || 'FitForAll')} · <strong>${escapeHtml(b.series_reps || '')}</strong></div><span class="ex-load-badge">${escapeHtml(b.carga_sugerida || 'Carga sugerida')}</span></div><label class="check-pill"><input type="checkbox" ${isDone ? 'checked' : ''} onchange="toggleExerciseDone(${idx}, this.checked)" /><span style="font-size:0.75rem;font-weight:700;">Cumplido</span></label></div>${timerHtml}<div class="ex-actions"><button class="btn-action" type="button" onclick="openSearchPopup('google', ${idx})">🔍 Técnica (Imágenes)</button><a class="btn-action" href="${buildYoutubeUrl(b)}" target="_blank" rel="noopener noreferrer">📺 YouTube</a><button class="btn-action btn-ai" type="button" onclick="openExerciseLog(${idx})">📸 + Registrar serie</button></div></div>`;
-      }).join('') : '<div class="ex-meta">Sin bloques detallados aún.</div>';
-      const semana = Array.isArray(source.semana) ? source.semana : [], todayIdx = order.indexOf(todayName);
-      const restantes = [...semana].filter(s => !String(s.dia || '').toLowerCase().startsWith(todayName.slice(0, 3).toLowerCase())).sort((a, b) => (((order.findIndex(d => String(a.dia || '').toLowerCase().startsWith(d.slice(0,3).toLowerCase())) + 7 - todayIdx) % 7) - ((order.findIndex(d => String(b.dia || '').toLowerCase().startsWith(d.slice(0,3).toLowerCase())) + 7 - todayIdx) % 7)));
-      weekEl.innerHTML = restantes.length ? restantes.map(s => `<div class="ex-card"><div class="ex-title">${escapeHtml(s.dia)}: ${escapeHtml(s.enfoque || '')}${s.estado === 'no_cumplido' ? '<span style="color:#f59e0b;font-weight:700;"> · NO CUMPLIDO</span>' : (s.estado === 'completado' ? '<span style="color:#10b981;font-weight:700;"> · COMPLETADO</span>' : '')}</div><div class="ex-subtitle">${escapeHtml(s.resumen || '')}</div></div>`).join('') : '<div class="ex-meta">No hay días restantes en el plan guardado.</div>';
-      document.getElementById('actPlanHoy').textContent = `Plan asignado hoy: ${h.enfoque || 'Entreno'} (${bloques.length} bloques · ~${h.duracion_min || 60} min)`;
-    }
-    function toggleWeek() { const el = document.getElementById('planWeekCards'), btn = document.getElementById('toggleWeekBtn'), hidden = el.classList.toggle('hidden'); btn.textContent = hidden ? 'Ver resto de la semana (Lun–Dom) ▾' : 'Ocultar resto de la semana ▴'; }
-    function renderDashboard(d) {
-      if (!d) return; lastDashboard = d; document.getElementById('todayLabel').textContent = `${d.dia_hoy || 'Hoy'} · FitForAll Cedritos`;
-      const t = d.totales_hoy || { kcal:0, proteina_g:0, carbs_g:0, grasa_g:0 }, n = d.nutricion || { meta_kcal:1800, meta_proteina_g:150, meta_carbs_g:165, meta_grasa_g:55 }, s = d.saldo_restante || { kcal: Math.max(0, Math.round(n.meta_kcal - t.kcal)), proteina_g: Math.max(0, Math.round(n.meta_proteina_g - t.proteina_g)) };
-      document.getElementById('m-kcal-val').textContent = Math.round(t.kcal);
-      const ring = document.getElementById('kcal-ring'); if (ring) ring.style.strokeDashoffset = 264 * (1 - Math.min(1, t.kcal / (n.meta_kcal || 1800)));
-      const updateMacro = (lblId, barId, cur, target) => { const pct = Math.min(100, Math.round((cur / (target || 1)) * 100)); document.getElementById(lblId).textContent = `${Math.round(cur)} / ${target}g (${pct}%)`; document.getElementById(barId).style.width = `${pct}%`; };
-      updateMacro('m-prot-text', 'm-prot-bar', t.proteina_g, n.meta_proteina_g); updateMacro('m-carb-text', 'm-carb-bar', t.carbs_g, n.meta_carbs_g); updateMacro('m-fat-text', 'm-fat-bar', t.grasa_g, n.meta_grasa_g);
-      document.getElementById('saldoBox').innerHTML = `Saldo restante hoy: <strong>${s.kcal} kcal</strong> · <strong>${s.proteina_g}g prot</strong> · ${s.carbs_g || 0}g carbs · ${s.grasa_g || 0}g grasa`;
-      document.getElementById('nutriSummary').textContent = n.estado_resumen || '';
-      const pc = n.plan_casa || {}, mh = d.momentos_hechos || {}, slotLabels = { desayuno: 'Desayuno', pre_entreno: 'Pre-entreno', almuerzo: 'Almuerzo', snack: 'Snack', cena: 'Cena' }, icons = { desayuno: '🍳', pre_entreno: '🍌', almuerzo: '🍗', snack: '🥛', cena: '🐟' };
-      document.getElementById('nutriCasaBox').innerHTML = Object.keys(slotLabels).map(key => {
-        const doneKcal = mh[key] ? Math.round(mh[key]) : 0, text = String(pc[key] || 'Sin planificar'), label = `${icons[key]} ${slotLabels[key]}`;
-        mealSlotsStore[key] = { label, text, doneKcal };
-        return `<div class="slot-card ${doneKcal > 0 ? 'done' : ''}" style="cursor:pointer;" onclick="openMealPopup('${key}')"><div class="slot-main"><div class="slot-meta"><span>${label}</span></div><div class="slot-title">${escapeHtml(text)}</div></div><div>${doneKcal > 0 ? `<span class="slot-badge done">✓ ${doneKcal} kcal</span>` : `<span class="slot-badge pending">Pendiente</span>`}</div></div>`;
+    function renderChatFeed(msgs) {
+      const el = document.getElementById('chatFeed');
+      el.innerHTML = msgs.map(m => {
+        const isUser = m.agente === 'usuario', isGen = m.agente === 'general';
+        return `<div class="chat-msg ${isUser ? 'user' : (isGen ? 'general' : 'board')}"><div class="chat-agent">${escapeHtml(m.agente)} · ${escapeHtml(m.fecha_hora || '')}</div><div>${escapeHtml(m.respuesta || m.entrada || '')}</div></div>`;
       }).join('');
-      const fuera = Array.isArray(n.opciones_fuera_bogota) ? n.opciones_fuera_bogota : [];
-      document.getElementById('nutriFueraBox').innerHTML = fuera.map(r => `<div style="background: var(--card-inner); border: 1px solid var(--border); border-radius: 12px; padding: 10px; margin-top: 6px;"><div style="color:#f8fafc; font-weight:700; font-size: 0.82rem;">📍 ${escapeHtml(r.restaurante || 'Restaurante')} · ${escapeHtml(r.zona_cercania || '')}</div><div style="font-size: 0.74rem; color: var(--muted); margin-top: 3px;"><strong>Almuerzo sugerido:</strong> ${escapeHtml(r.almuerzo || '--')}<br><strong>Cena sugerida:</strong> ${escapeHtml(r.cena || '--')}</div></div>`).join('');
-      const act = d.actividad_hoy || {}, badge = document.getElementById('actBadge'); badge.className = act.hizo_ejercicio ? 'badge badge-ok' : 'badge badge-warn'; badge.textContent = act.hizo_ejercicio ? 'Entreno completado' : 'Pendiente / Descanso';
-      document.getElementById('actResumen').textContent = act.resumen || '--'; document.getElementById('actTime').textContent = `${act.tiempo_estimado_min || 0} min`; document.getElementById('actKcal').textContent = `${act.kcal_estimadas_quemadas || 0} kcal`;
+      el.scrollTop = el.scrollHeight;
+    }
+
+    function setMetricMode(m, btn) { metricMode = m; document.getElementById('btnMetricAbs').classList.toggle('btn-ai', m === 'abs'); document.getElementById('btnMetricPct').classList.toggle('btn-ai', m === 'pct'); renderCharts(); }
+    function setGranularity(g, btn) { granularity = g; document.querySelectorAll('[data-gran]').forEach(b => b.classList.toggle('btn-ai', b === btn)); renderCharts(); }
+    function setRange(r, btn) { rangeCode = r; document.querySelectorAll('[data-range]').forEach(b => b.classList.toggle('btn-ai', b === btn)); renderCharts(); }
+    function rangeDays(r) { return { '1W':7,'2W':14,'1M':30,'3M':90,'6M':180,'1Y':365 }[r] || 7; }
+
+    function drawChart(canvasId, items, valKey, pctKey, goalKey, color) {
+      const cv = document.getElementById(canvasId), ctx = cv.getContext('2d'); ctx.clearRect(0, 0, cv.width, cv.height);
+      if (!items.length) { ctx.fillStyle = '#94a3b8'; ctx.fillText('Sin datos en el rango.', 20, 100); return; }
+      const vals = items.map(x => metricMode === 'pct' ? Number(x[pctKey] || 0) : Number(x[valKey] || 0));
+      const goals = items.map(x => metricMode === 'pct' ? 100 : Number(x[goalKey] || 0));
+      const maxV = Math.max(1, ...vals, ...goals), pad = 28, w = cv.width - pad*2, h = cv.height - pad*2, bw = Math.max(8, w/items.length - 6);
+      // Línea objetivo
+      const gy = pad + h - (goals[0]/maxV)*(h - 24);
+      ctx.strokeStyle = 'rgba(245,158,11,.6)'; ctx.setLineDash([5,5]); ctx.beginPath(); ctx.moveTo(pad, gy); ctx.lineTo(cv.width - pad, gy); ctx.stroke(); ctx.setLineDash([]);
+      items.forEach((it, i) => {
+        const v = vals[i], bh = (v/maxV)*(h - 24), x = pad + i*(w/items.length) + 3, y = pad + h - bh;
+        ctx.fillStyle = color; ctx.fillRect(x, y, bw, bh);
+        ctx.fillStyle = '#e2e8f0'; ctx.font = '11px sans-serif'; ctx.fillText(metricMode === 'pct' ? `${Math.round(v)}%` : `${Math.round(v)}`, x, Math.max(14, y-4));
+        ctx.fillStyle = '#94a3b8'; ctx.fillText((it.fecha || it.semana_inicio || '').slice(5), x, cv.height - 6);
+      });
+    }
+    function renderCharts() {
+      if (!lastDashboard) return;
+      const cut = new Date(Date.now() - rangeDays(rangeCode)*86400000).toISOString().slice(0, 10);
+      const src = granularity === 'diario' ? (lastDashboard.series_diarias || []).filter(r => r.fecha >= cut) : (lastDashboard.series_semanales || []).filter(r => r.semana_inicio >= cut);
+      drawChart('chartNutri', src, 'kcal', 'cumplimiento_pct', 'meta_kcal', '#10b981');
+      drawChart('chartAct', src, 'kcal_quemadas', 'cumplimiento_burn_pct', 'meta_quemadas', '#38bdf8');
+    }
+
+    function renderPlan(plan) {
+      const todayEl = document.getElementById('planTodayCards'), weekEl = document.getElementById('planWeekCards'), badge = document.getElementById('planProgressBadge');
+      const order = ['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'], todayName = lastDashboard?.dia_hoy || order[(new Date().getDay()+6)%7];
+      if (!plan?.hoy) { todayEl.innerHTML = 'Sin plan activo.'; return; }
+      const h = plan.hoy, bloques = h.bloques || []; planBlocksCache = bloques; const doneSet = loadDoneSet();
+      badge.textContent = `${bloques.filter((_,i)=>doneSet.has(i)).length}/${bloques.length}`;
+      document.getElementById('planDayTitle').textContent = `${todayName} · ${h.enfoque || ''}`;
+      document.getElementById('planDayMeta').textContent = `${h.duracion_min || 60} min · ${h.alerta_rodilla || ''}`;
+      todayEl.innerHTML = bloques.map((b, idx) => {
+        const sec = parseDurationSec(b), t = sec > 0 ? ensureTimer(idx, sec) : null;
+        return `<div class="ex-card ${doneSet.has(idx)?'done':''}"><div style="display:flex;justify-content:space-between;gap:8px;"><div><strong>${escapeHtml(b.ejercicio)}</strong><div style="font-size:.76rem;color:var(--muted);">${escapeHtml(b.series_reps || '')}</div><span class="ex-load-badge">${escapeHtml(b.carga_sugerida || '')}</span></div><label><input type="checkbox" ${doneSet.has(idx)?'checked':''} onchange="toggleExerciseDone(${idx},this.checked)" /></label></div>${sec>0?`<div class="timer-bar"><span class="timer-clock" id="timer-val-${idx}">${fmtSec(t.remaining)}</span><div style="display:flex;gap:4px;"><button class="btn-t start" onclick="startTimer(${idx},${sec})">▶</button><button class="btn-t" onclick="pauseTimer(${idx})">❚❚</button><button class="btn-t" onclick="resetTimer(${idx},${sec})">↺</button><button class="btn-t" onclick="finishTimer(${idx},false)">✓</button></div></div>`:''}<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;"><button class="btn-action" onclick="openSearchPopup('google',${idx})">Imágenes</button><a class="btn-action" href="${buildYoutubeUrl(b)}" target="_blank" rel="noopener noreferrer">YouTube</a><button class="btn-action btn-ai" onclick="openExerciseLog(${idx})">+ Serie</button></div></div>`;
+      }).join('');
+      weekEl.innerHTML = (plan.semana || []).map(s => `<div class="ex-card"><strong>${escapeHtml(s.dia)}</strong>: ${escapeHtml(s.enfoque || '')} <span style="color:var(--muted);font-size:.78rem;">${escapeHtml(s.resumen || '')}</span></div>`).join('');
+    }
+
+    function renderDashboard(d) {
+      if (!d) return; lastDashboard = d;
+      document.getElementById('todayLabel').textContent = `${d.dia_hoy || 'Hoy'} · Coach Guti AI`;
+      const t = d.totales_hoy || {}, n = d.nutricion || {}, s = d.saldo_restante || {};
+      document.getElementById('m-kcal-val').textContent = Math.round(t.kcal || 0);
+      const ring = document.getElementById('kcal-ring'); if (ring) ring.style.strokeDashoffset = 264 * (1 - Math.min(1, (t.kcal || 0)/(n.meta_kcal || 1800)));
+      const bar = (idT, idB, v, g) => { const p = Math.min(100, Math.round(((v||0)/(g||1))*100)); document.getElementById(idT).textContent = `${Math.round(v||0)}/${g||0}g (${p}%)`; document.getElementById(idB).style.width = `${p}%`; };
+      bar('m-prot-text','m-prot-bar',t.proteina_g,n.meta_proteina_g); bar('m-carb-text','m-carb-bar',t.carbs_g,n.meta_carbs_g); bar('m-fat-text','m-fat-bar',t.grasa_g,n.meta_grasa_g);
+      document.getElementById('saldoBox').textContent = `Saldo: ${s.kcal || 0} kcal · ${s.proteina_g || 0}g prot`;
+      document.getElementById('nutriSummary').textContent = n.estado_resumen || '';
+      const pc = n.plan_casa || {}, mh = d.momentos_hechos || {}, labels = { desayuno:'Desayuno', pre_entreno:'Pre-entreno', almuerzo:'Almuerzo', snack:'Snack', cena:'Cena' };
+      document.getElementById('nutriCasaBox').innerHTML = Object.keys(labels).map(k => { const dk = mh[k] ? Math.round(mh[k]) : 0, tx = String(pc[k] || 'Sin planificar'); mealSlotsStore[k] = { label: labels[k], text: tx, doneKcal: dk }; return `<div class="slot-card ${dk>0?'done':''}" onclick="openMealPopup('${k}')"><div style="min-width:0;flex:1;"><div style="font-size:.72rem;font-weight:700;color:var(--muted);">${labels[k]}</div><div class="slot-title">${escapeHtml(tx)}</div></div><span class="slot-badge ${dk>0?'done':'pending'}">${dk>0?`✓ ${dk} kcal`:'Pendiente'}</span></div>`; }).join('');
+      const act = d.actividad_hoy || {};
+      document.getElementById('actBadge').textContent = act.hizo_ejercicio ? 'Completado' : 'Pendiente';
+      document.getElementById('actResumen').textContent = act.resumen || '--';
+      document.getElementById('actPlanHoy').textContent = `${act.tiempo_estimado_min || 0} min · ${act.kcal_estimadas_quemadas || 0} kcal`;
       renderPlan(d.plan_activo); renderCharts();
       document.getElementById('examList').textContent = (d.examenes || []).map(x => `${x.fecha} — ${x.nombre_archivo}\n${x.hallazgos_clave}`).join('\n\n') || 'Sin exámenes.';
-      document.getElementById('convList').textContent = (d.conversaciones_recientes || []).map(c => `${c.fecha_hora} [${c.agente}/${c.accion}] ${c.resumen_respuesta}`).join('\n') || 'Sin interacciones registradas.';
+      document.getElementById('convList').textContent = (d.conversaciones_recientes || []).map(c => `${c.fecha_hora} [${c.agente}/${c.accion}] ${c.resumen_respuesta}`).join('\n') || 'Sin registros.';
     }
   </script>
 </body>
