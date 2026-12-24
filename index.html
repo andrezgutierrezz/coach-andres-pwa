@@ -32,6 +32,8 @@
     .loading-overlay .spinner-lg { width: 26px; height: 26px; border: 3px solid rgba(56, 189, 248, 0.2); border-top-color: var(--blue-light); border-radius: 50%; animation: spin 0.7s linear infinite; }
     .loading-overlay span { font-size: 0.8rem; font-weight: 600; color: var(--blue-light); }
     .alert-card { background: var(--warn-bg); border: 1px solid rgba(245, 158, 11, 0.3); border-radius: 12px; padding: 12px 14px; margin-bottom: 14px; display: flex; gap: 10px; align-items: flex-start; }
+    .confirm-card { background: #0f172a; border: 1px solid #38bdf8; border-radius: 12px; padding: 12px 14px; margin-bottom: 14px; }
+    .confirm-card.rejected { border-color: var(--warn); background: rgba(245, 158, 11, 0.08); }
     .alert-icon { font-size: 1.2rem; margin-top: -1px; }
     .alert-title { font-weight: 700; font-size: 0.82rem; color: var(--warn-text); margin-bottom: 2px; }
     .alert-desc { font-size: 0.76rem; color: #fde68a; line-height: 1.4; }
@@ -128,6 +130,14 @@
       <div class="alert-title">Alerta Rodilla: Bursitis leve</div>
       <div class="alert-desc">Cargas adaptadas para hoy. Evitar impacto y flexiones profundas forzadas. Sobrecarga progresiva controlada (+2.5 lb / +1.25 kg máximo si dolor menor a 4/10).</div>
     </div>
+  </div>
+
+  <div class="confirm-card hidden" id="agentConfirmCard">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;">
+      <strong id="agentConfirmTitle" style="font-size:0.82rem;color:#38bdf8;">Postura del agente</strong>
+      <button type="button" class="btn-action" style="padding:3px 8px;font-size:0.7rem;" onclick="document.getElementById('agentConfirmCard').classList.add('hidden')">×</button>
+    </div>
+    <div id="agentConfirmText" style="font-size:0.8rem;color:#e2e8f0;"></div>
   </div>
 
   <div class="tabs">
@@ -312,6 +322,21 @@
     function toggleExerciseDone(idx, checked) { const set = loadDoneSet(); if (checked) set.add(idx); else set.delete(idx); saveDoneSet(set); if (lastDashboard) renderPlan(lastDashboard.plan_activo); }
     function cleanExerciseQuery(block) { return [block.ejercicio, block.maquina_o_equipo].filter(Boolean).join(' ').replace(/\([^)]*\)/g, ' ').trim() || 'ejercicio gimnasio'; }
     function buildYoutubeUrl(block) { return `https://www.youtube.com/results?search_query=${encodeURIComponent(cleanExerciseQuery(block) + ' forma correcta')}`; }
+
+    function renderAgentConfirmation(data) {
+      const c = data && data.confirmacion_agente;
+      const card = document.getElementById('agentConfirmCard');
+      const title = document.getElementById('agentConfirmTitle');
+      const text = document.getElementById('agentConfirmText');
+      if (!c || !card || !title || !text) return;
+      const rejected = c.aplicado !== 'si';
+      card.classList.toggle('rejected', rejected);
+      title.style.color = rejected ? '#fbbf24' : '#34d399';
+      title.textContent = `[${c.agente || 'agente'}] ${c.estado_texto || (rejected ? 'Modificación NO aplicada' : 'Modificación aplicada')}`;
+      text.textContent = `${c.postura || ''}${c.motivo ? ' · ' + c.motivo : ''}`;
+      card.classList.remove('hidden');
+    }
+
     function openSearchPopup(_type, idx) {
       const b = planBlocksCache[idx]; if (!b) return;
       const base = cleanExerciseQuery(b), url = `https://www.google.com/search?tbm=isch&igu=1&q=${encodeURIComponent(base + ' tecnica')}`;
@@ -420,7 +445,9 @@
       if (!idToken) { pendingAction = () => postApi(payload); google.accounts.id.prompt(); throw new Error('Renovando sesión...'); }
       const res = await fetch(WEB_APP_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ ...payload, idToken }) });
       const data = await res.json();
-      if (data.code === 'UNAUTHORIZED') { idToken = ''; google.accounts.id.prompt(); } else if (!data.ok) alert(data.error || 'No se pudo completar la acción.');
+      if (data.code === 'UNAUTHORIZED') { idToken = ''; google.accounts.id.prompt(); }
+      else if (!data.ok) { renderAgentConfirmation(data); alert(data.error || 'No se pudo completar la acción.'); }
+      else { renderAgentConfirmation(data); }
       return data;
     }
     async function loadDashboardSilent() { const data = await postApi({ action: 'dashboard' }); if (data.ok) renderDashboard(data.dashboard); }
