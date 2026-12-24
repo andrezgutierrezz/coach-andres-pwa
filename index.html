@@ -71,6 +71,9 @@
     .chat-msg.board { border-left:3px solid #94a3b8; font-size:.76rem; color:#cbd5e1; }
     .chat-msg.general { border-color:#10b981; background:rgba(16,185,129,.08); }
     .chat-agent { font-size:.7rem; font-weight:800; text-transform:uppercase; color:var(--blue-light); margin-bottom:2px; }
+    .file-chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
+    .file-chip { display:inline-flex; align-items:center; gap:6px; background:#0f172a; border:1px solid var(--border); border-radius:8px; padding:3px 8px; font-size:.72rem; }
+    .file-chip button { background:none; border:none; color:#f87171; font-weight:700; cursor:pointer; }
     .popup-backdrop { position:fixed; inset:0; background:rgba(2,6,23,.85); display:flex; align-items:center; justify-content:center; padding:16px; z-index:999; }
     .popup-box { width:100%; max-width:640px; height:80vh; background:var(--card); border:1px solid var(--border); border-radius:16px; display:flex; flex-direction:column; overflow:hidden; }
     .popup-head { display:flex; align-items:center; justify-content:space-between; padding:12px 16px; background:var(--card-inner); border-bottom:1px solid var(--border); }
@@ -86,7 +89,6 @@
   </style>
 </head>
 <body>
-  <!-- Pantalla de inicio (solo sin sesión) -->
   <div id="loginScreen" class="login-screen">
     <div class="login-card">
       <div class="login-pill">Memorias &amp; Agentes</div>
@@ -101,7 +103,6 @@
     </div>
   </div>
 
-  <!-- App autenticado -->
   <div id="appShell" class="hidden">
     <div class="top-bar">
       <div>
@@ -154,10 +155,10 @@
         </select>
       </div>
       <label>Dolor rodilla (0-10)</label><input id="kneePain" type="number" min="0" max="10" value="0" />
-      <label>Detalle</label><textarea id="note"></textarea>
-      <label>Fotos efímeras</label><input id="photo" type="file" accept="image/*" multiple />
-      <div id="photoQueue" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;"></div>
-      <button class="btn-action btn-accent full-width" style="margin-top:10px;" onclick="submitEventWithLoader(this)"><span>Analizar y guardar</span></button>
+      <label>Detalle</label><textarea id="note" placeholder="Ej: Preparación con varias tablas nutricionales o serie"></textarea>
+      <label>Fotos efímeras (se evalúan juntas, no se guardan)</label><input id="photo" type="file" accept="image/*" multiple />
+      <div id="photoQueue" class="file-chips"></div>
+      <button class="btn-action btn-accent full-width" style="margin-top:10px;" onclick="submitEventWithLoader(this)"><span>Analizar juntas y guardar</span></button>
     </div>
 
     <div class="card hidden" id="outCard"><pre id="out"></pre></div>
@@ -247,7 +248,7 @@
       <div class="card" id="card-exams">
         <h2 class="card-title">Exámenes</h2>
         <input id="examFile" type="file" accept="application/pdf,image/*" multiple />
-        <div id="examQueue" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;"></div>
+        <div id="examQueue" class="file-chips"></div>
         <button class="btn-action btn-ai full-width" style="margin-top:8px;" onclick="submitExamWithLoader(this)"><span>Analizar y guardar</span></button>
         <pre id="examList" style="margin-top:8px;"></pre>
       </div>
@@ -262,9 +263,12 @@
           <button class="btn-action" onclick="loadChatHistory()">↻</button>
         </div>
         <div id="chatFeed" class="chat-feed"></div>
-        <label>Mensaje para la junta (pregunta o pide cambios)</label>
-        <textarea id="chatInput" rows="2" placeholder="Ej: ¿Tiene sentido bajar carbohidratos hoy y cambiar remo?"></textarea>
-        <button class="btn-action btn-accent full-width" style="margin-top:8px;" onclick="sendChatBoard(this)"><span>Debatir y decidir</span></button>
+        <label>Mensaje para la junta</label>
+        <textarea id="chatInput" rows="2" placeholder="Pregunta o pide cambios; puedes adjuntar varios archivos transitorios."></textarea>
+        <label>Archivos transitorios (imágenes o PDF, no se guardan)</label>
+        <input id="chatFile" type="file" accept="image/*,application/pdf" multiple />
+        <div id="chatQueue" class="file-chips"></div>
+        <button class="btn-action btn-accent full-width" style="margin-top:8px;" onclick="sendChatBoard(this)"><span>Evaluar todo y decidir</span></button>
       </div>
     </section>
 
@@ -299,8 +303,9 @@
   <script>
     const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbzx8k-08F4Tx5R9iBBdcQn3j9nxTtd1X00_PJG1WgBuUKLLPHzy6KrJ7cKHoOZrjcfR/exec';
     const GOOGLE_CLIENT_ID = '25632641405-j85j7vp74sfoo8kf2d2u30s32m3g7ucs.apps.googleusercontent.com';
+    const SESSION_STORAGE_KEY = 'coach_guti_session_v1';
     let idToken = '', pendingAction = null, currentMode = 'meal', lastDashboard = null, currentMealSlot = null;
-    let planBlocksCache = [], photoFilesQueue = [], examFilesQueue = [], granularity = 'diario', rangeCode = '1W', metricMode = 'abs';
+    let planBlocksCache = [], photoFilesQueue = [], examFilesQueue = [], chatFilesQueue = [], granularity = 'diario', rangeCode = '1W', metricMode = 'abs';
     const timers = {}, mealSlotsStore = {};
 
     function setAuthenticatedUi(isAuth) {
@@ -308,9 +313,33 @@
       document.getElementById('appShell').classList.toggle('hidden', !isAuth);
     }
 
+    function readStoredSession() {
+      try {
+        const s = JSON.parse(localStorage.getItem(SESSION_STORAGE_KEY) || 'null');
+        if (!s || !s.idToken) return null;
+        if (s.exp && Date.now() >= Number(s.exp) * 1000) return null;
+        return s;
+      } catch (_) { return null; }
+    }
+
+    function writeStoredSession(credential) {
+      try {
+        const parts = String(credential || '').split('.');
+        const payload = parts.length === 3 ? JSON.parse(atob(parts[1].replace(/-/g, '+').replace(/_/g, '/'))) : {};
+        const s = { idToken: credential, exp: payload.exp || 0, email: payload.email || '' };
+        localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(s));
+        return s;
+      } catch (_) { return null; }
+    }
+
     function signOutApp() {
+      const prevEmail = (() => { try { return JSON.parse(localStorage.getItem(SESSION_STORAGE_KEY) || '{}').email || ''; } catch (_) { return ''; } })();
       idToken = '';
-      if (window.google?.accounts?.id) google.accounts.id.disableAutoSelect();
+      try { localStorage.removeItem(SESSION_STORAGE_KEY); } catch (_) {}
+      if (window.google?.accounts?.id) {
+        google.accounts.id.disableAutoSelect();
+        if (prevEmail) google.accounts.id.revoke(prevEmail, () => {});
+      }
       setAuthenticatedUi(false);
       renderLoginButton();
     }
@@ -323,8 +352,10 @@
     }
 
     function handleCredentialResponse(resp) {
-      idToken = resp.credential || '';
-      if (!idToken) return;
+      const credential = resp.credential || '';
+      if (!credential) return;
+      const s = writeStoredSession(credential);
+      idToken = s?.idToken || credential;
       setAuthenticatedUi(true);
       showTab('resumen', document.querySelectorAll('.tab')[0]);
       if (pendingAction) { const fn = pendingAction; pendingAction = null; fn(); }
@@ -334,10 +365,19 @@
     window.onload = () => {
       bindMultiInput('photo', 'photo', 'photoQueue');
       bindMultiInput('examFile', 'exam', 'examQueue');
-      setAuthenticatedUi(false);
+      bindMultiInput('chatFile', 'chat', 'chatQueue');
+      const stored = readStoredSession();
       if (window.google?.accounts?.id) {
-        google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: handleCredentialResponse, auto_select: false });
+        google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: handleCredentialResponse, auto_select: Boolean(stored), cancel_on_tap_outside: false });
         renderLoginButton();
+      }
+      if (stored?.idToken) {
+        idToken = stored.idToken;
+        setAuthenticatedUi(true);
+        showTab('resumen', document.querySelectorAll('.tab')[0]);
+        loadDashboardSilent();
+      } else {
+        setAuthenticatedUi(false);
       }
     };
 
@@ -399,10 +439,44 @@
     function openModifyModal() { document.getElementById('modifyBox').classList.toggle('hidden'); }
     function toggleWeek() { const el = document.getElementById('planWeekCards'), h = el.classList.toggle('hidden'); document.getElementById('toggleWeekBtn').textContent = h ? 'Ver resto de la semana' : 'Ocultar resto de la semana'; }
 
-    function bindMultiInput(id, name, outId) { const inp = document.getElementById(id); inp.addEventListener('change', () => { const q = name === 'photo' ? photoFilesQueue : examFilesQueue; Array.from(inp.files || []).forEach(f => q.push(f)); inp.value = ''; document.getElementById(outId).innerHTML = q.map((f, i) => `<span style="background:#0f172a;border:1px solid var(--border);border-radius:8px;padding:3px 8px;font-size:.72rem;">${escapeHtml(f.name)} <button onclick="removeFile('${name}',${i})" style="background:none;border:none;color:#f87171;">×</button></span>`).join(''); }); }
-    function removeFile(name, i) { const q = name === 'photo' ? photoFilesQueue : examFilesQueue; q.splice(i, 1); }
+    function getQueueByName(name) {
+      if (name === 'photo') return { q: photoFilesQueue, outId: 'photoQueue' };
+      if (name === 'exam') return { q: examFilesQueue, outId: 'examQueue' };
+      return { q: chatFilesQueue, outId: 'chatQueue' };
+    }
+    function renderQueue(name) {
+      const { q, outId } = getQueueByName(name);
+      document.getElementById(outId).innerHTML = q.map((f, i) => `<span class="file-chip">${escapeHtml(f.name)} <button type="button" onclick="removeFile('${name}',${i})">×</button></span>`).join('');
+    }
+    function bindMultiInput(id, name) {
+      const inp = document.getElementById(id);
+      inp.addEventListener('change', () => {
+        const { q } = getQueueByName(name);
+        Array.from(inp.files || []).forEach(f => q.push(f));
+        inp.value = '';
+        renderQueue(name);
+      });
+    }
+    function removeFile(name, i) { const { q } = getQueueByName(name); q.splice(i, 1); renderQueue(name); }
     function readFileB64(f) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result || '').split(',')[1] || ''); r.onerror = rej; r.readAsDataURL(f); }); }
-    async function compressImage(f) { if (!f) return null; const bm = await createImageBitmap(f), sc = Math.min(1, 1024/Math.max(bm.width, bm.height)), c = Object.assign(document.createElement('canvas'), { width: Math.round(bm.width*sc), height: Math.round(bm.height*sc) }); c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height); return { mimeType: 'image/jpeg', imageBase64: c.toDataURL('image/jpeg', .72).split(',')[1] }; }
+    async function compressImage(f) {
+      if (!f || !String(f.type || '').startsWith('image/')) return null;
+      const bm = await createImageBitmap(f), sc = Math.min(1, 1024/Math.max(bm.width, bm.height)), c = Object.assign(document.createElement('canvas'), { width: Math.round(bm.width*sc), height: Math.round(bm.height*sc) });
+      c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height);
+      return { name: f.name, mimeType: 'image/jpeg', data: c.toDataURL('image/jpeg', .72).split(',')[1] };
+    }
+    async function filesToTransientAttachments(files) {
+      const out = [];
+      for (const f of (files || [])) {
+        if (String(f.type || '').startsWith('image/')) {
+          const comp = await compressImage(f);
+          if (comp) out.push(comp);
+        } else {
+          out.push({ name: f.name, mimeType: f.type || 'application/pdf', data: await readFileB64(f) });
+        }
+      }
+      return out;
+    }
 
     async function postApi(payload) {
       if (!idToken) { pendingAction = () => postApi(payload); setAuthenticatedUi(false); return { ok: false }; }
@@ -418,17 +492,56 @@
     async function refreshDashboardWithLoader(btn) { setBtnLoading(btn, true, '↻'); try { await loadDashboardSilent(); } finally { setBtnLoading(btn, false); } }
     async function recalculateCoachWithLoader(btn) { setBtnLoading(btn, true, '✦'); try { const d = await postApi({ action: 'recalculate_coach' }); if (d.ok && d.dashboard) renderDashboard(d.dashboard); } finally { setBtnLoading(btn, false); } }
     async function adjustMenuWithLoader(scope, btn) { const c = scope === 'home' ? document.getElementById('card-adjust-home') : null; if (c) createLocalOverlay(c, 'Consultando nutriólogo...'); else setBtnLoading(btn, true); try { const d = await postApi({ action: 'adjust_menu', scope, criteria: document.getElementById('homeCriteria').value.trim(), currentNutri: lastDashboard?.nutricion || {} }); if (d.ok && d.dashboard) renderDashboard(d.dashboard); } finally { if (c) removeLocalOverlay(c); else setBtnLoading(btn, false); } }
-    async function submitEventWithLoader(btn) { setBtnLoading(btn, true); try { const files = photoFilesQueue.length ? [...photoFilesQueue] : [null]; let latest = null, out = []; for (const f of files) { const img = f ? await compressImage(f) : null; const d = await postApi({ mode: currentMode, momento: document.getElementById('momento').value, kneePain: Number(document.getElementById('kneePain').value || 0), note: document.getElementById('note').value.trim(), ...(img || {}) }); out.push(d.coach || d); if (d.dashboard) latest = d.dashboard; } document.getElementById('outCard').classList.remove('hidden'); document.getElementById('out').textContent = JSON.stringify(out, null, 2); photoFilesQueue = []; document.getElementById('modalForm').classList.add('hidden'); if (latest) renderDashboard(latest); } finally { setBtnLoading(btn, false); } }
+
+    async function submitEventWithLoader(btn) {
+      setBtnLoading(btn, true);
+      try {
+        const note = document.getElementById('note').value.trim();
+        const kneePain = Number(document.getElementById('kneePain').value || 0);
+        if (currentMode === 'meal') {
+          const attachments = await filesToTransientAttachments(photoFilesQueue);
+          const d = await postApi({ action: 'meal_batch', momento: document.getElementById('momento').value, note, attachments });
+          document.getElementById('outCard').classList.remove('hidden');
+          document.getElementById('out').textContent = JSON.stringify(d.coach || d, null, 2);
+          photoFilesQueue = []; renderQueue('photo');
+          document.getElementById('modalForm').classList.add('hidden');
+          if (d.dashboard) renderDashboard(d.dashboard);
+        } else {
+          const files = photoFilesQueue.length ? [...photoFilesQueue] : [null];
+          let latest = null, out = [];
+          for (const f of files) {
+            const img = f ? await compressImage(f) : null;
+            const d = await postApi({ mode: 'workout', kneePain, note, ...(img ? { mimeType: img.mimeType, imageBase64: img.data } : {}) });
+            out.push(d.coach || d);
+            if (d.dashboard) latest = d.dashboard;
+          }
+          document.getElementById('outCard').classList.remove('hidden');
+          document.getElementById('out').textContent = JSON.stringify(out, null, 2);
+          photoFilesQueue = []; renderQueue('photo');
+          document.getElementById('modalForm').classList.add('hidden');
+          if (latest) renderDashboard(latest);
+        }
+      } finally { setBtnLoading(btn, false); }
+    }
+
     async function submitCheckinWithLoader() { const c = document.getElementById('card-checkin'); createLocalOverlay(c, 'Guardando...'); try { const d = await postApi({ action: 'checkin', weightKg: Number(document.getElementById('ciWeight').value || 0), sleepHours: Number(document.getElementById('ciSleep').value || 0), kneePain: Number(document.getElementById('ciKnee').value || 0), note: document.getElementById('ciNote').value.trim() }); if (d.dashboard) renderDashboard(d.dashboard); } finally { removeLocalOverlay(c); } }
-    async function submitExamWithLoader() { if (!examFilesQueue.length) return; const c = document.getElementById('card-exams'); createLocalOverlay(c, 'Analizando...'); try { let latest = null; for (const f of examFilesQueue) { const d = await postApi({ action: 'exam', fileName: f.name, mimeType: f.type || 'application/pdf', fileBase64: await readFileB64(f) }); if (d.dashboard) latest = d.dashboard; } examFilesQueue = []; if (latest) renderDashboard(latest); } finally { removeLocalOverlay(c); } }
+    async function submitExamWithLoader() { if (!examFilesQueue.length) return; const c = document.getElementById('card-exams'); createLocalOverlay(c, 'Analizando...'); try { let latest = null; for (const f of examFilesQueue) { const d = await postApi({ action: 'exam', fileName: f.name, mimeType: f.type || 'application/pdf', fileBase64: await readFileB64(f) }); if (d.dashboard) latest = d.dashboard; } examFilesQueue = []; renderQueue('exam'); if (latest) renderDashboard(latest); } finally { removeLocalOverlay(c); } }
     async function submitModifyWeekPlanWithLoader(btn) { setBtnLoading(btn, true); try { const d = await postApi({ action: 'modify_week_plan', adjustment: document.getElementById('modAdjustment').value.trim(), reason: document.getElementById('modReason').value.trim() }); if (d.ok && d.dashboard) { document.getElementById('modifyBox').classList.add('hidden'); renderDashboard(d.dashboard); } } finally { setBtnLoading(btn, false); } }
 
     async function loadChatHistory() { const d = await postApi({ action: 'chat_history' }); if (d.ok) renderChatFeed(d.messages || []); }
     async function sendChatBoard(btn) {
-      const inp = document.getElementById('chatInput'), msg = inp.value.trim(); if (!msg) return;
-      const c = document.getElementById('card-chat'); createLocalOverlay(c, 'Debatiendo en sala de juntas...'); setBtnLoading(btn, true);
-      try { const d = await postApi({ action: 'chat_board', message: msg }); if (d.ok) { inp.value = ''; renderChatFeed(d.messages || []); if (d.dashboard) renderDashboard(d.dashboard); } }
-      finally { removeLocalOverlay(c); setBtnLoading(btn, false); }
+      const inp = document.getElementById('chatInput'), msg = inp.value.trim();
+      if (!msg && !chatFilesQueue.length) return;
+      const c = document.getElementById('card-chat'); createLocalOverlay(c, 'Leyendo archivos y debatiendo...'); setBtnLoading(btn, true);
+      try {
+        const attachments = await filesToTransientAttachments(chatFilesQueue);
+        const d = await postApi({ action: 'chat_board', message: msg, attachments });
+        if (d.ok) {
+          inp.value = ''; chatFilesQueue = []; renderQueue('chat');
+          renderChatFeed(d.messages || []);
+          if (d.dashboard) renderDashboard(d.dashboard);
+        }
+      } finally { removeLocalOverlay(c); setBtnLoading(btn, false); }
     }
     function renderChatFeed(msgs) {
       const el = document.getElementById('chatFeed');
@@ -450,7 +563,6 @@
       const vals = items.map(x => metricMode === 'pct' ? Number(x[pctKey] || 0) : Number(x[valKey] || 0));
       const goals = items.map(x => metricMode === 'pct' ? 100 : Number(x[goalKey] || 0));
       const maxV = Math.max(1, ...vals, ...goals), pad = 28, w = cv.width - pad*2, h = cv.height - pad*2, bw = Math.max(8, w/items.length - 6);
-      // Línea objetivo
       const gy = pad + h - (goals[0]/maxV)*(h - 24);
       ctx.strokeStyle = 'rgba(245,158,11,.6)'; ctx.setLineDash([5,5]); ctx.beginPath(); ctx.moveTo(pad, gy); ctx.lineTo(cv.width - pad, gy); ctx.stroke(); ctx.setLineDash([]);
       items.forEach((it, i) => {
