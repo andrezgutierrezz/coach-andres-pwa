@@ -592,7 +592,16 @@
         const sec = parseDurationSec(b), t = sec > 0 ? ensureTimer(idx, sec) : null;
         return `<div class="ex-card ${doneSet.has(idx)?'done':''}"><div style="display:flex;justify-content:space-between;gap:8px;"><div><strong>${escapeHtml(b.ejercicio)}</strong><div style="font-size:.76rem;color:var(--muted);">${escapeHtml(b.series_reps || '')}</div><span class="ex-load-badge">${escapeHtml(b.carga_sugerida || '')}</span></div><label><input type="checkbox" ${doneSet.has(idx)?'checked':''} onchange="toggleExerciseDone(${idx},this.checked)" /></label></div>${sec>0?`<div class="timer-bar"><span class="timer-clock" id="timer-val-${idx}">${fmtSec(t.remaining)}</span><div style="display:flex;gap:4px;"><button class="btn-t start" onclick="startTimer(${idx},${sec})">▶</button><button class="btn-t" onclick="pauseTimer(${idx})">❚❚</button><button class="btn-t" onclick="resetTimer(${idx},${sec})">↺</button><button class="btn-t" onclick="finishTimer(${idx},false)">✓</button></div></div>`:''}<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;"><button class="btn-action" onclick="openSearchPopup('google',${idx})">Imágenes</button><a class="btn-action" href="${buildYoutubeUrl(b)}" target="_blank" rel="noopener noreferrer">YouTube</a><button class="btn-action btn-ai" onclick="openExerciseLog(${idx})">+ Serie</button></div></div>`;
       }).join('');
-      weekEl.innerHTML = (plan.semana || []).map(s => `<div class="ex-card"><strong>${escapeHtml(s.dia)}</strong>: ${escapeHtml(s.enfoque || '')} <span style="color:var(--muted);font-size:.78rem;">${escapeHtml(s.resumen || '')}</span></div>`).join('');
+      weekEl.innerHTML = (plan.semana || []).map(s => {
+        const sum = String(s.resumen || '');
+        const st = String(s.estado || '').toLowerCase();
+        const isDone = st === 'completado' || /^completad[oa]/i.test(sum.trim());
+        const isMissed = st === 'no_cumplido' || /^no\s+cumplid[oa]/i.test(sum.trim());
+        const tag = isDone
+          ? '<span class="slot-badge done" style="margin-left:6px;">✓ Cumplido</span>'
+          : (isMissed ? '<span class="slot-badge pending" style="margin-left:6px;color:#fbbf24;">No cumplido</span>' : '');
+        return `<div class="ex-card ${isDone ? 'done' : ''}"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;"><div><strong>${escapeHtml(s.dia)}</strong>: ${escapeHtml(s.enfoque || '')}</div>${tag}</div><div style="color:var(--muted);font-size:.78rem;margin-top:4px;">${escapeHtml(sum)}</div></div>`;
+      }).join('');
     }
 
     function renderDashboard(d) {
