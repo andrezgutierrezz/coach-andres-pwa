@@ -103,6 +103,44 @@
     .upload-trigger svg { width:18px; height:18px; flex-shrink:0; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
     .chat-msg.chef { border-color:rgba(245,158,11,.45); background:rgba(245,158,11,.08); }
     .hidden { display:none !important; }
+  
+    .coach-brief-card { background: linear-gradient(135deg, rgba(16,185,129,.12), rgba(56,189,248,.10)); border: 1px solid rgba(56,189,248,.35); border-radius: var(--radius); padding: 14px; margin-bottom: 14px; }
+    .coach-brief-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px; }
+    .coach-brief-title { font-weight:800; font-size:.88rem; color:#f8fafc; display:flex; align-items:center; gap:6px; }
+    .coach-brief-msg { font-size:.82rem; color:#e2e8f0; line-height:1.42; margin:0 0 8px; }
+    .coach-brief-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    @media (max-width:520px) { .coach-brief-grid { grid-template-columns:1fr; } }
+    .coach-pill { background:rgba(15,23,42,.55); border:1px solid var(--border); border-radius:8px; padding:7px 9px; font-size:.74rem; color:#cbd5e1; line-height:1.35; }
+    .coach-pill strong { display:block; font-size:.7rem; text-transform:uppercase; letter-spacing:.03em; margin-bottom:2px; }
+    .meal-time-pill { display:inline-flex; align-items:center; gap:4px; font-size:.66rem; font-weight:700; color:#38bdf8; background:rgba(56,189,248,.12); border:1px solid rgba(56,189,248,.25); padding:1px 7px; border-radius:999px; margin-left:6px; }
+    .meal-swap-btn { display:inline-flex; align-items:center; justify-content:center; width:30px; height:30px; border-radius:8px; border:1px solid rgba(167,139,250,.4); background:rgba(167,139,250,.12); color:#c4b5fd; cursor:pointer; transition:all .15s ease; flex-shrink:0; }
+    .meal-swap-btn:hover { background:rgba(167,139,250,.24); border-color:#a78bfa; color:#f5f3ff; transform:scale(1.04); }
+    .meal-swap-btn svg { width:15px; height:15px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+    .fuera-actions { display:flex; gap:8px; margin-top:8px; flex-wrap:wrap; }
+    .btn-rappi { display:inline-flex; align-items:center; gap:5px; padding:6px 11px; border-radius:8px; font-size:.74rem; font-weight:700; text-decoration:none; background:rgba(255,68,31,.16); color:#ff7b5c; border:1px solid rgba(255,68,31,.45); }
+    .btn-rappi:hover { background:rgba(255,68,31,.28); }
+    .btn-maps { display:inline-flex; align-items:center; gap:5px; padding:6px 11px; border-radius:8px; font-size:.74rem; font-weight:700; text-decoration:none; background:rgba(56,189,248,.14); color:#38bdf8; border:1px solid rgba(56,189,248,.4); }
+    .btn-maps:hover { background:rgba(56,189,248,.26); }
+    .equip-chip { flex:1; min-width:110px; padding:9px 10px; border-radius:10px; border:1px solid var(--border); background:var(--card-inner); color:#cbd5e1; font-size:.76rem; font-weight:700; cursor:pointer; text-align:center; transition:all .15s; }
+    .equip-chip.active { background:rgba(16,185,129,.18); border-color:#10b981; color:#34d399; }
+    /* Mesa de Juntas Interactiva */
+    .boardroom-stage { position:relative; width:100%; max-width:440px; height:320px; margin:8px auto 12px; }
+    .boardroom-table { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:56%; height:48%; border-radius:999px; background:radial-gradient(ellipse at center, rgba(30,41,59,.95) 0%, rgba(15,23,42,.98) 100%); border:2px solid rgba(56,189,248,.35); box-shadow:0 0 28px rgba(56,189,248,.16), inset 0 0 18px rgba(16,185,129,.12); display:flex; flex-direction:column; align-items:center; justify-content:center; cursor:pointer; text-align:center; padding:8px; transition:all .2s; }
+    .boardroom-table:hover, .boardroom-table.selected { border-color:#34d399; box-shadow:0 0 32px rgba(16,185,129,.3); }
+    .boardroom-table-title { font-size:.78rem; font-weight:800; color:#f8fafc; }
+    .boardroom-table-sub { font-size:.66rem; color:#94a3b8; margin-top:2px; }
+    .agent-seat { position:absolute; width:82px; transform:translate(-50%,-50%); display:flex; flex-direction:column; align-items:center; cursor:pointer; user-select:none; transition:transform .2s; }
+    .agent-seat:hover { transform:translate(-50%,-54%) scale(1.06); }
+    .agent-avatar { position:relative; width:54px; height:54px; border-radius:50%; background:var(--card-inner); border:2px solid var(--seat-color, #38bdf8); display:flex; align-items:center; justify-content:center; box-shadow:0 4px 14px rgba(0,0,0,.45); animation:agentFloat 3.4s ease-in-out infinite; animation-delay:var(--seat-delay, 0s); }
+    .agent-seat.selected .agent-avatar { box-shadow:0 0 0 3px rgba(248,250,252,.25), 0 0 20px var(--seat-color, #38bdf8); transform:scale(1.08); }
+    .agent-seat.thinking .agent-avatar { animation:agentThink .85s ease-in-out infinite; }
+    .agent-dot { position:absolute; top:-2px; right:-2px; width:12px; height:12px; border-radius:50%; background:#10b981; border:2px solid #0f172a; display:none; }
+    .agent-seat.has-msg .agent-dot { display:block; }
+    .agent-name { margin-top:4px; font-size:.68rem; font-weight:800; color:#e2e8f0; background:rgba(15,23,42,.85); padding:1px 6px; border-radius:6px; border:1px solid rgba(148,163,184,.25); white-space:nowrap; }
+    .agent-seat.selected .agent-name { border-color:var(--seat-color, #38bdf8); color:#fff; }
+    @keyframes agentFloat { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-4px); } }
+    @keyframes agentThink { 0%,100% { transform:scale(1); box-shadow:0 0 8px var(--seat-color,#38bdf8); } 50% { transform:scale(1.1); box-shadow:0 0 22px var(--seat-color,#38bdf8); } }
+    .br-speech { background:var(--card-inner); border:1px solid var(--border); border-radius:12px; padding:12px; min-height:92px; max-height:210px; overflow:auto; font-size:.8rem; color:#e2e8f0; line-height:1.45; }
   </style>
 </head>
 <body>
@@ -135,13 +173,7 @@
       </div>
     </div>
 
-    <div class="alert-card">
-      <div style="font-size:1.1rem;">⚠️</div>
-      <div>
-        <div style="font-weight:700;font-size:.82rem;color:#fbbf24;">Rodilla: bursitis leve</div>
-        <div style="font-size:.76rem;color:#fde68a;">Cargas adaptativas diarias y postura no complaciente activa.</div>
-      </div>
-    </div>
+
 
     <div class="confirm-card hidden" id="agentConfirmCard">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
@@ -166,11 +198,11 @@
       </div>
       <label>Momento</label>
       <select id="momento">
-        <option value="desayuno">Desayuno</option>
-        <option value="pre_entreno">Pre-entreno</option>
-        <option value="almuerzo">Almuerzo</option>
-        <option value="snack">Snack</option>
-        <option value="cena">Cena</option>
+        <option value="pre_entreno">Pre-entreno (5:20–5:30 a. m.)</option>
+        <option value="desayuno">Desayuno (7:30–8:00 a. m.)</option>
+        <option value="almuerzo">Almuerzo (12:30–1:30 p. m.)</option>
+        <option value="snack">Snack (4:00–4:30 p. m.)</option>
+        <option value="cena">Cena (7:00–7:45 p. m.)</option>
       </select>
       <label>Fecha/hora (opcional, retroactivo)</label>
       <input id="mealDateOpt" type="datetime-local" />
@@ -183,6 +215,18 @@
     <div class="card hidden" id="outCard"><pre id="out"></pre></div>
 
     <section id="tab-resumen">
+      <div class="coach-brief-card" id="coachDailyBriefCard">
+        <div class="coach-brief-head">
+          <div class="coach-brief-title">🎯 <span id="coachBriefTitle">Enfoque del día</span></div>
+          <span id="coachBriefBadge" class="slot-badge done">Coach diario</span>
+        </div>
+        <p class="coach-brief-msg" id="coachBriefMsg">Cargando análisis del coach...</p>
+        <div class="coach-brief-grid">
+          <div class="coach-pill"><strong style="color:#34d399;">✅ Hacer hoy</strong><span id="coachBriefDo">--</span></div>
+          <div class="coach-pill"><strong style="color:#fbbf24;">⛔ Evitar hoy</strong><span id="coachBriefAvoid">--</span></div>
+        </div>
+        <div id="coachBriefMed" class="hidden" style="margin-top:8px;font-size:.74rem;color:#93c5fd;border-top:1px solid rgba(148,163,184,.2);padding-top:6px;"></div>
+      </div>
       <div class="card" id="card-nutrition">
         <h2 class="card-title">Balance Nutricional</h2>
         <div class="nutrition-widget">
@@ -219,7 +263,10 @@
         <div class="card-header"><div><h2 class="card-title" id="planDayTitle">Plan de hoy</h2><div id="planDayMeta" style="font-size:.74rem;color:var(--muted);"></div></div><span id="planProgressBadge" class="slot-badge pending">0/0</span></div>
         <div style="font-size:.72rem;color:var(--muted);margin-bottom:8px;">El contador usa reloj real (continúa al bloquear o cambiar de pestaña). En iPhone, las alarmas de audio solo suenan con la app en pantalla.</div>
         <div id="planTodayCards"></div>
-        <button class="btn-action btn-ai full-width" onclick="openModifyModal()">Rediseñar hoy y resto de semana</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">
+          <button class="btn-action btn-accent" style="flex:1;min-width:150px;" onclick="openHomeWorkoutModal()">🏠 Entrenar en casa</button>
+          <button class="btn-action btn-ai" style="flex:1;min-width:150px;" onclick="openModifyModal()">Rediseñar hoy / semana</button>
+        </div>
         <div id="modifyBox" class="ex-card hidden" style="margin-top:10px;">
           <label>Ajuste</label><textarea id="modAdjustment"></textarea>
           <label>Motivo</label><input id="modReason" type="text" />
@@ -375,8 +422,11 @@
     <section id="tab-chat" class="hidden">
       <div class="card" id="card-chat">
         <div class="card-header">
-          <h2 class="card-title">Sala de juntas · General + Nutriólogo + Chef + Entrenador + Deportólogo + Coach</h2>
-          <button class="btn-action" onclick="loadChatHistory()">↻</button>
+          <h2 class="card-title">Sala de juntas · 6 Agentes</h2>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <button class="btn-action btn-ai" onclick="openBoardRoom()" title="Abrir mesa de juntas interactiva">🏛️ Mesa de Juntas</button>
+            <button class="btn-action" onclick="loadChatHistory()" title="Actualizar historial">↻</button>
+          </div>
         </div>
         <div id="chatFeed" class="chat-feed"></div>
         <label>Mensaje para la junta</label>
@@ -475,6 +525,93 @@
         <div id="mealPopupText" style="white-space:pre-wrap;"></div>
         <div id="mealPopupEntries" style="display:flex;flex-direction:column;gap:8px;"></div>
         <button class="btn-action btn-accent full-width" onclick="registerFromMealPopup()">+ Registrar otra comida en este momento</button>
+      </div>
+    </div>
+  </div>
+
+
+  <div id="suggestMealPopup" class="popup-backdrop hidden" onclick="if (event.target === this) closeSuggestMealModal()">
+    <div class="popup-box" style="height:auto;max-height:90vh;">
+      <div class="popup-head">
+        <div>
+          <strong id="smTitle">Sugerir nueva opción</strong>
+          <div id="smSubtitle" style="font-size:.72rem;color:#38bdf8;"></div>
+        </div>
+        <button class="btn-action" onclick="closeSuggestMealModal()">×</button>
+      </div>
+      <div class="popup-body" style="overflow:auto;">
+        <div id="smSaldoBadge" style="font-size:.74rem;color:#34d399;margin-bottom:8px;"></div>
+        <label style="margin-top:0;">¿Alguna instrucción o antojo? (opcional)</label>
+        <input id="smInstruction" type="text" placeholder="Ej: algo con atún, rápido en airfryer, sabor picante, sin arepa..." />
+        <button type="button" class="btn-action btn-ai full-width" style="margin-top:8px;" onclick="fetchMealSuggestion(this, false)"><span>✨ Generar nueva idea con la junta</span></button>
+        <div id="smResultCard" class="hidden" style="margin-top:12px;padding:12px;border-radius:10px;background:rgba(56,189,248,.07);border:1px solid rgba(56,189,248,.32);">
+          <div id="smResultBody" style="font-size:.8rem;line-height:1.45;"></div>
+          <div style="display:flex;gap:6px;margin-top:12px;flex-wrap:wrap;">
+            <button type="button" class="btn-action btn-accent" style="flex:1;" onclick="acceptMealSuggestion(this)"><span>✓ Aceptar en el plan de hoy</span></button>
+            <button type="button" class="btn-action btn-ai" onclick="fetchMealSuggestion(this, true)"><span>↻ Nueva sugerencia</span></button>
+            <button type="button" class="btn-action" onclick="closeSuggestMealModal()">Cancelar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="homeWorkoutPopup" class="popup-backdrop hidden" onclick="if (event.target === this) closeHomeWorkoutModal()">
+    <div class="popup-box" style="height:auto;max-height:88vh;">
+      <div class="popup-head">
+        <div>
+          <strong>🏠 Entrenar en casa</strong>
+          <div style="font-size:.72rem;color:var(--muted);">Mantiene el mismo enfoque y estímulo de hoy</div>
+        </div>
+        <button class="btn-action" onclick="closeHomeWorkoutModal()">×</button>
+      </div>
+      <div class="popup-body" style="overflow:auto;">
+        <label style="margin-top:0;">¿Qué equipo tienes disponible hoy?</label>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">
+          <button type="button" class="equip-chip active" data-equip="peso_corporal" onclick="selectHomeEquip('peso_corporal', this)">🤸 Solo peso corporal</button>
+          <button type="button" class="equip-chip" data-equip="mancuernas" onclick="selectHomeEquip('mancuernas', this)">🏋️ Mancuernas / pesas</button>
+          <button type="button" class="equip-chip" data-equip="bandas" onclick="selectHomeEquip('bandas', this)">🪢 Bandas elásticas</button>
+        </div>
+        <label style="margin-top:12px;">¿Tienes algo más a la mano o alguna aclaración? (opcional)</label>
+        <textarea id="hwNotes" rows="2" placeholder="Ej: tengo una silla firme y un morral con peso, poco espacio en hotel, máximo 40 min..."></textarea>
+        <div style="display:flex;gap:8px;margin-top:12px;">
+          <button type="button" class="btn-action btn-accent" style="flex:1;" onclick="submitHomeWorkoutRedesign(this)"><span>🏠 Rediseñar plan de hoy para casa</span></button>
+          <button type="button" class="btn-action" onclick="closeHomeWorkoutModal()">Cancelar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="boardRoomPopup" class="popup-backdrop hidden" onclick="if (event.target === this) closeBoardRoom()">
+    <div class="popup-box" style="height:auto;max-height:94vh;max-width:540px;">
+      <div class="popup-head">
+        <div>
+          <strong>🏛️ Mesa de Juntas Interactiva</strong>
+          <div style="font-size:.71rem;color:var(--muted);">Toca un agente para ver su postura o pregúntale directo</div>
+        </div>
+        <button class="btn-action" onclick="closeBoardRoom()">×</button>
+      </div>
+      <div class="popup-body" style="overflow:auto;padding-top:8px;">
+        <div style="display:flex;gap:6px;margin-bottom:6px;flex-wrap:wrap;">
+          <button type="button" class="btn-action btn-ai" id="brModeAll" style="flex:1;" onclick="setBoardRoomAskMode('all')">🤝 Toda la junta (debate y consenso)</button>
+          <button type="button" class="btn-action" id="brModeSingle" style="flex:1;" onclick="setBoardRoomAskMode('single')">💬 Solo al agente seleccionado</button>
+        </div>
+        <div class="boardroom-stage" id="boardroomStage">
+          <div class="boardroom-table selected" id="brTableCenter" onclick="selectBoardAgent('consenso')">
+            <div style="font-size:1.25rem;">🤝</div>
+            <div class="boardroom-table-title">Consenso Final</div>
+            <div class="boardroom-table-sub" id="brTableSub">Toca para ver resumen</div>
+          </div>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <strong id="brSpeakerLabel" style="font-size:.82rem;color:#34d399;">🤝 Consenso Final de la Junta</strong>
+          <span id="brSpeakerMeta" style="font-size:.7rem;color:var(--muted);"></span>
+        </div>
+        <div id="brSpeechPanel" class="br-speech">Toca cualquier agente alrededor de la mesa para leer su postura o envía una pregunta abajo para iniciar el debate.</div>
+        <div style="display:flex;gap:6px;margin-top:10px;align-items:flex-end;">
+          <textarea id="brPromptInput" rows="2" style="flex:1;margin:0;" placeholder="Escribe tu pregunta para toda la junta o para el agente seleccionado..."></textarea>
+          <button type="button" class="btn-action btn-accent" style="height:44px;padding:0 14px;" onclick="sendBoardRoomQuestion(this)"><span>Enviar</span></button>
+        </div>
       </div>
     </div>
   </div>
@@ -1169,7 +1306,7 @@
           const off = dayNameToOffset(d.dia);
           const dayIso = activeStart ? addDaysIsoClient(activeStart, off >= 0 ? off : idx) : '';
           const dTag = dayIso ? ` ${formatDateEs(dayIso, false)}` : '';
-          return `<div class="ex-card"><strong>${escapeHtml(d.dia || '')}${escapeHtml(dTag)}</strong><div style="font-size:.76rem;color:#cbd5e1;margin-top:4px;"><div><b>Desayuno:</b> ${escapeHtml(d.desayuno || '')}</div><div><b>Pre-entreno:</b> ${escapeHtml(d.pre_entreno || '')}</div><div><b>Almuerzo:</b> ${escapeHtml(d.almuerzo || '')}</div><div><b>Snack:</b> ${escapeHtml(d.snack || '')}</div><div><b>Cena:</b> ${escapeHtml(d.cena || '')}</div></div></div>`;
+          return `<div class="ex-card"><strong>${escapeHtml(d.dia || '')}${escapeHtml(dTag)}</strong><div style="font-size:.76rem;color:#cbd5e1;margin-top:4px;"><div><b>Pre-entreno (5:20–5:30 a. m.):</b> ${escapeHtml(d.pre_entreno || '')}</div><div><b>Desayuno (7:30–8:00 a. m.):</b> ${escapeHtml(d.desayuno || '')}</div><div><b>Almuerzo (12:30–1:30 p. m.):</b> ${escapeHtml(d.almuerzo || '')}</div><div><b>Snack (4:00–4:30 p. m.):</b> ${escapeHtml(d.snack || '')}</div><div><b>Cena (7:00–7:45 p. m.):</b> ${escapeHtml(d.cena || '')}</div></div></div>`;
         }).join('');
       }
 
@@ -1195,17 +1332,42 @@
       bar('m-prot-text','m-prot-bar',t.proteina_g,metaProt); bar('m-carb-text','m-carb-bar',t.carbs_g,metaCarb); bar('m-fat-text','m-fat-bar',t.grasa_g,metaFat);
       document.getElementById('saldoBox').textContent = `Saldo: ${s.kcal || 0} kcal · ${s.proteina_g || 0}g prot`;
       document.getElementById('nutriSummary').textContent = n.estado_resumen || '';
-      const pc = n.plan_casa || {}, mh = d.momentos_hechos || {}, mtd = d.momentos_texto_hechos || {}, labels = { desayuno:'Desayuno', pre_entreno:'Pre-entreno', almuerzo:'Almuerzo', snack:'Snack', cena:'Cena' };
-      document.getElementById('nutriCasaBox').innerHTML = Object.keys(labels).map(k => {
+      renderCoachDailyBrief(d.mensaje_diario_coach, d.dia_hoy);
+      const pc = n.plan_casa || {}, mh = d.momentos_hechos || {}, mtd = d.momentos_texto_hechos || {};
+      const mealOrder = ['pre_entreno', 'desayuno', 'almuerzo', 'snack', 'cena'];
+      const defaultTimes = {
+        pre_entreno: { label: 'Pre-entreno', hora: '5:20–5:30 a. m.', nota: '30–40 min antes de entrenar' },
+        desayuno: { label: 'Desayuno', hora: '7:30–8:00 a. m.', nota: 'Post-entreno' },
+        almuerzo: { label: 'Almuerzo', hora: '12:30–1:30 p. m.', nota: '' },
+        snack: { label: 'Snack', hora: '4:00–4:30 p. m.', nota: '' },
+        cena: { label: 'Cena', hora: '7:00–7:45 p. m.', nota: '' }
+      };
+      const timesMap = d.horarios_comidas || defaultTimes;
+      const swapSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.6 3.9L17.5 8.5l-3.9 1.6L12 14l-1.6-3.9L6.5 8.5l3.9-1.6L12 3z"/><path d="M5 17l.9 2.1L8 20l-2.1.9L5 23l-.9-2.1L2 20l2.1-.9L5 17z"/><path d="M19 14l.8 1.8L21.5 16.5l-1.7.7L19 19l-.8-1.8-1.7-.7 1.7-.7L19 14z"/></svg>';
+      document.getElementById('nutriCasaBox').innerHTML = mealOrder.map(k => {
+        const tm = timesMap[k] || defaultTimes[k];
         const dk = mh[k] ? Math.round(mh[k]) : 0;
         const tx = dk > 0 ? String(mtd[k] || pc[k] || 'Registrado') : String(pc[k] || 'Pendiente de ajuste en gramos.');
-        mealSlotsStore[k] = { label: labels[k], text: tx, doneKcal: dk };
+        mealSlotsStore[k] = { label: tm.label, hora: tm.hora, nota: tm.nota || '', text: tx, doneKcal: dk };
         const hasMealRow = dk > 0 && getTodayMealMatches(k).length > 0;
-        return `<div class="slot-card ${dk>0?'done':''}" onclick="openMealPopup('${k}')"><div style="min-width:0;flex:1;"><div style="font-size:.72rem;font-weight:700;color:var(--muted);">${labels[k]}</div><div class="slot-title">${escapeHtml(tx)}</div></div><div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">${hasMealRow ? `<button class="btn-t" title="Editar registro" onclick="event.stopPropagation();editTodayMeal('${k}')">✎</button>` : ''}<span class="slot-badge ${dk>0?'done':'pending'}">${dk>0?`✓ ${dk} kcal`:'Pendiente'}</span></div></div>`;
+        const timeSub = k === 'pre_entreno' ? `⏰ ${tm.hora} · 30–40 min antes de entrenar` : `⏰ ${tm.hora}`;
+        return `<div class="slot-card ${dk>0?'done':''}" onclick="openMealPopup('${k}')"><div style="min-width:0;flex:1;"><div style="font-size:.72rem;font-weight:700;color:var(--muted);display:flex;align-items:center;flex-wrap:wrap;gap:4px;"><span>${escapeHtml(tm.label)}</span><span class="meal-time-pill">${escapeHtml(timeSub)}</span></div><div class="slot-title">${escapeHtml(tx)}</div></div><div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">${dk === 0 ? `<button type="button" class="meal-swap-btn" title="Sugerir nueva opción" aria-label="Sugerir nueva opción" onclick="event.stopPropagation();openSuggestMealModal('${k}')">${swapSvg}</button>` : ''}${hasMealRow ? `<button class="btn-t" title="Editar registro" onclick="event.stopPropagation();editTodayMeal('${k}')">✎</button>` : ''}<span class="slot-badge ${dk>0?'done':'pending'}">${dk>0?`✓ ${dk} kcal`:'Pendiente'}</span></div></div>`;
       }).join('');
       const fuera = Array.isArray(n.opciones_fuera_bogota) ? n.opciones_fuera_bogota : [];
+      const uCoords = n.coords_ajuste || null;
       document.getElementById('nutriFueraBox').innerHTML = fuera.length
-        ? `<div style="margin-top:12px;"><div style="font-size:.74rem;font-weight:800;color:#fbbf24;text-transform:uppercase;margin-bottom:6px;">Opciones recomendadas a domicilio</div>${fuera.map(o => `<div class="ex-card" style="padding:10px;margin-bottom:8px;"><strong>${escapeHtml(o.restaurante || 'Opción')}</strong>${o.zona_cercania ? ` <span style="font-size:.72rem;color:var(--muted);">· ${escapeHtml(o.zona_cercania)}</span>` : ''}<div style="font-size:.76rem;color:#cbd5e1;margin-top:4px;">${['desayuno','almuerzo','snack','cena'].filter(k => o[k]).map(k => `<div><b>${k}:</b> ${escapeHtml(o[k])}</div>`).join('')}</div></div>`).join('')}</div>`
+        ? `<div style="margin-top:12px;"><div style="font-size:.74rem;font-weight:800;color:#fbbf24;text-transform:uppercase;margin-bottom:6px;">Opciones recomendadas (Domicilio / Caminando)</div>${fuera.map(o => {
+            const restName = o.restaurante || 'Opción';
+            const rappiQ = o.query_rappi || restName;
+            const rappiUrl = `https://www.rappi.com.co/search?query=${encodeURIComponent(rappiQ)}`;
+            const destQuery = [restName, o.zona_cercania || '', 'Bogotá'].filter(Boolean).join(', ');
+            const mapsUrl = (uCoords && uCoords.lat && uCoords.lon)
+              ? `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(uCoords.lat + ',' + uCoords.lon)}&destination=${encodeURIComponent(destQuery)}&travelmode=walking`
+              : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(destQuery)}`;
+            const walkMin = o.tiempo_caminando_min ? `🚶 ~${escapeHtml(String(o.tiempo_caminando_min))} min caminando${o.distancia_aprox ? ' (' + escapeHtml(o.distancia_aprox) + ')' : ''}` : '';
+            const macroBadge = (o.kcal_est || o.proteina_g) ? `<span class="slot-badge done" style="font-size:.66rem;">${o.kcal_est ? '~' + o.kcal_est + ' kcal' : ''}${o.proteina_g ? ' · P ' + o.proteina_g + 'g' : ''}</span>` : '';
+            return `<div class="ex-card" style="padding:10px;margin-bottom:8px;"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;flex-wrap:wrap;"><div><strong>${escapeHtml(restName)}</strong>${o.zona_cercania ? ` <span style="font-size:.72rem;color:var(--muted);">· ${escapeHtml(o.zona_cercania)}</span>` : ''}</div>${macroBadge}</div>${walkMin ? `<div style="font-size:.72rem;color:#38bdf8;margin-top:4px;font-weight:700;">${walkMin}</div>` : ''}<div style="font-size:.76rem;color:#cbd5e1;margin-top:4px;">${['pre_entreno','desayuno','almuerzo','snack','cena'].filter(k => o[k]).map(k => `<div><b>${k}:</b> ${escapeHtml(o[k])}</div>`).join('')}</div><div class="fuera-actions"><a class="btn-rappi" href="${rappiUrl}" target="_blank" rel="noopener noreferrer">🛵 Buscar en Rappi</a><a class="btn-maps" href="${mapsUrl}" target="_blank" rel="noopener noreferrer">🗺️ Ir caminando (Maps)</a></div></div>`;
+          }).join('')}</div>`
         : '';
       const act = d.actividad_hoy || {};
       document.getElementById('actBadge').textContent = act.hizo_ejercicio ? 'Completado' : 'Pendiente';
@@ -1217,6 +1379,240 @@
       document.getElementById('examList').textContent = (d.examenes || []).map(x => `${x.fecha} — ${x.nombre_archivo}\n${x.hallazgos_clave}`).join('\n\n') || 'Sin exámenes.';
       document.getElementById('convList').textContent = (d.conversaciones_recientes || []).map(c => `${c.fecha_hora} [${c.agente}/${c.accion}] ${c.resumen_respuesta}`).join('\n') || 'Sin registros.';
     }
+
+    // === V7: Coach Daily Brief, Meal Swap, Home Workout & Interactive Boardroom ===
+    let smCurrentSlot = '', smCurrentSuggestion = null, smExcluded = [];
+    let hwSelectedEquip = 'peso_corporal';
+    let brAskMode = 'all', brSelectedAgent = 'consenso';
+    let brLatestByAgent = { consenso: '', nutriologo: '', chef: '', entrenador: '', deportologo: '', coach: '', general: '' };
+
+    function renderCoachDailyBrief(brief, diaHoy) {
+      const card = document.getElementById('coachDailyBriefCard');
+      if (!card) return;
+      const b = brief || {};
+      const titleEl = document.getElementById('coachBriefTitle');
+      const msgEl = document.getElementById('coachBriefMsg');
+      const doEl = document.getElementById('coachBriefDo');
+      const avEl = document.getElementById('coachBriefAvoid');
+      const medEl = document.getElementById('coachBriefMed');
+      const badgeEl = document.getElementById('coachBriefBadge');
+      if (titleEl) titleEl.textContent = b.titulo || `Enfoque de ${diaHoy || 'hoy'}`;
+      if (msgEl) msgEl.textContent = b.mensaje_coach || 'Mantén el foco en proteína, técnica limpia y cumplimiento paso a paso hoy.';
+      if (doEl) doEl.textContent = b.hacer_hoy || 'Cumplir tu plan de comidas y entrenamiento de hoy.';
+      if (avEl) avEl.textContent = b.evitar_hoy || 'Saltarte registros o improvisar porciones.';
+      if (medEl) {
+        const parts = [];
+        if (b.nota_deportologo) parts.push(`🩺 Deportólogo: ${b.nota_deportologo}`);
+        if (Number(b.dolor_activo || 0) >= 4) parts.push(`⚠️ Dolor de rodilla reportado hoy (${b.dolor_activo}/10): aplica descarga y bajo impacto.`);
+        medEl.textContent = parts.join(' · ');
+        medEl.classList.toggle('hidden', !parts.length);
+      }
+      if (badgeEl) {
+        badgeEl.textContent = Number(b.dolor_activo || 0) >= 4 ? `⚠️ Rodilla ${b.dolor_activo}/10` : 'Coach diario';
+        badgeEl.className = Number(b.dolor_activo || 0) >= 4 ? 'slot-badge pending' : 'slot-badge done';
+      }
+    }
+
+    function openSuggestMealModal(slotKey) {
+      const info = mealSlotsStore[slotKey] || { label: slotKey, hora: '' };
+      smCurrentSlot = slotKey;
+      smCurrentSuggestion = null;
+      smExcluded = [];
+      document.getElementById('smTitle').textContent = `Sugerir nuevo · ${info.label}`;
+      document.getElementById('smSubtitle').textContent = info.hora ? `⏰ Hora ideal: ${info.hora}${info.nota ? ' (' + info.nota + ')' : ''}` : '';
+      const s = lastDashboard?.saldo_restante || {};
+      document.getElementById('smSaldoBadge').textContent = `Saldo disponible hoy: ${s.kcal || 0} kcal · P ${s.proteina_g || 0}g · C ${s.carbs_g || 0}g · G ${s.grasa_g || 0}g`;
+      document.getElementById('smInstruction').value = '';
+      document.getElementById('smResultCard').classList.add('hidden');
+      document.getElementById('suggestMealPopup').classList.remove('hidden');
+    }
+    function closeSuggestMealModal() { document.getElementById('suggestMealPopup').classList.add('hidden'); }
+    async function fetchMealSuggestion(btn, isAnother) {
+      if (isAnother && smCurrentSuggestion?.nombre) smExcluded.push(smCurrentSuggestion.nombre);
+      setBtnLoading(btn, true);
+      try {
+        const instrucciones = (document.getElementById('smInstruction')?.value || '').trim();
+        const d = await postApi({ action: 'suggest_meal_swap', momento: smCurrentSlot, instrucciones, exclude: smExcluded });
+        if (d.ok && d.sugerencia) {
+          const sg = d.sugerencia;
+          smCurrentSuggestion = sg;
+          const p = sg.posturas || {};
+          const body = document.getElementById('smResultBody');
+          body.innerHTML = `<div style="font-weight:800;font-size:.9rem;color:#f8fafc;">🍽️ ${escapeHtml(sg.nombre)}</div>`
+            + `<div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0;"><span class="slot-badge done">${sg.kcal_est} kcal</span><span class="slot-badge done">P ${sg.proteina_g}g · C ${sg.carbs_g}g · G ${sg.grasa_g}g</span><span class="slot-badge pending">⏱ ${sg.tiempo_min} min</span></div>`
+            + `<div style="color:#e2e8f0;margin-bottom:8px;">${escapeHtml(sg.texto_plan)}</div>`
+            + `<div style="font-size:.74rem;color:#cbd5e1;border-top:1px solid rgba(148,163,184,.2);padding-top:6px;display:flex;flex-direction:column;gap:4px;">`
+            + (p.chef ? `<div><strong style="color:#fb923c;">👨‍🍳 Chef:</strong> ${escapeHtml(p.chef)}</div>` : '')
+            + (p.nutriologo ? `<div><strong style="color:#34d399;">🥗 Nutriólogo:</strong> ${escapeHtml(p.nutriologo)}</div>` : '')
+            + (p.deportologo ? `<div><strong style="color:#f472b6;">🩺 Deportólogo:</strong> ${escapeHtml(p.deportologo)}</div>` : '')
+            + (p.coach ? `<div><strong style="color:#a78bfa;">🎯 Coach:</strong> ${escapeHtml(p.coach)}</div>` : '')
+            + `</div>`;
+          document.getElementById('smResultCard').classList.remove('hidden');
+        }
+      } finally { setBtnLoading(btn, false); }
+    }
+    async function acceptMealSuggestion(btn) {
+      if (!smCurrentSuggestion || !smCurrentSlot) return;
+      setBtnLoading(btn, true);
+      try {
+        const d = await postApi({ action: 'apply_meal_swap', momento: smCurrentSlot, nombre: smCurrentSuggestion.nombre, texto_plan: smCurrentSuggestion.texto_plan });
+        if (d.ok && d.dashboard) {
+          closeSuggestMealModal();
+          renderDashboard(d.dashboard);
+          showToast('Opción actualizada en tu plan de hoy');
+        }
+      } finally { setBtnLoading(btn, false); }
+    }
+
+    function openHomeWorkoutModal() {
+      hwSelectedEquip = 'peso_corporal';
+      document.querySelectorAll('.equip-chip').forEach(b => b.classList.toggle('active', b.getAttribute('data-equip') === 'peso_corporal'));
+      const hwN = document.getElementById('hwNotes'); if (hwN) hwN.value = '';
+      document.getElementById('homeWorkoutPopup').classList.remove('hidden');
+    }
+    function closeHomeWorkoutModal() { document.getElementById('homeWorkoutPopup').classList.add('hidden'); }
+    function selectHomeEquip(eq, btn) {
+      hwSelectedEquip = eq;
+      document.querySelectorAll('.equip-chip').forEach(b => b.classList.toggle('active', b === btn));
+    }
+    async function submitHomeWorkoutRedesign(btn) {
+      setBtnLoading(btn, true);
+      try {
+        const notas = (document.getElementById('hwNotes')?.value || '').trim();
+        const d = await postApi({ action: 'redesign_home_workout', equipo: hwSelectedEquip, notas });
+        if (d.ok && d.dashboard) {
+          closeHomeWorkoutModal();
+          renderDashboard(d.dashboard);
+          showToast('Plan de hoy adaptado para entrenar en casa');
+        }
+      } finally { setBtnLoading(btn, false); }
+    }
+
+    const BOARD_AGENTS = [
+      { id: 'general', name: 'Director', role: 'Director General', color: '#fbbf24', x: 50, y: 12, delay: '0s',
+        svg: '<svg viewBox="0 0 48 48" width="40" height="40"><circle cx="24" cy="17" r="8" fill="#fde68a"/><path d="M12 40c0-7 5-11 12-11s12 4 12 11" fill="#1e293b"/><path d="M24 29l-3 9 3 3 3-3-3-9z" fill="#fbbf24"/><rect x="19" y="15" width="4" height="2.5" rx="1" fill="#0f172a"/><rect x="25" y="15" width="4" height="2.5" rx="1" fill="#0f172a"/></svg>' },
+      { id: 'nutriologo', name: 'Nutriólogo', role: 'Nutriólogo', color: '#34d399', x: 86, y: 31, delay: '0.4s',
+        svg: '<svg viewBox="0 0 48 48" width="40" height="40"><circle cx="24" cy="17" r="8" fill="#fed7aa"/><path d="M12 40c0-7 5-11 12-11s12 4 12 11" fill="#ecfdf5"/><path d="M24 29v11" stroke="#10b981" stroke-width="2"/><circle cx="34" cy="33" r="4.5" fill="#10b981"/><path d="M34 28c1-2 3-2 3-2" stroke="#34d399" stroke-width="2" fill="none"/></svg>' },
+      { id: 'chef', name: 'Chef', role: 'Chef Gastronómico', color: '#fb923c', x: 86, y: 71, delay: '0.8s',
+        svg: '<svg viewBox="0 0 48 48" width="40" height="40"><path d="M16 14c-2-5 3-8 8-7 5-1 10 2 8 7z" fill="#f8fafc"/><rect x="17" y="13" width="14" height="3" fill="#e2e8f0"/><circle cx="24" cy="21" r="6.5" fill="#fed7aa"/><path d="M13 40c0-6 5-10 11-10s11 4 11 10" fill="#fff7ed"/><path d="M20 31l4 4 4-4" fill="#fb923c"/></svg>' },
+      { id: 'coach', name: 'Coach', role: 'Coach de Hábitos', color: '#a78bfa', x: 50, y: 89, delay: '1.2s',
+        svg: '<svg viewBox="0 0 48 48" width="40" height="40"><circle cx="24" cy="18" r="7.5" fill="#fde68a"/><path d="M16 17a8 8 0 0 1 16 0" stroke="#a78bfa" stroke-width="2.5" fill="none"/><rect x="14" y="16" width="3" height="5" rx="1.5" fill="#a78bfa"/><rect x="31" y="16" width="3" height="5" rx="1.5" fill="#a78bfa"/><path d="M12 40c0-7 5-11 12-11s12 4 12 11" fill="#4c1d95"/></svg>' },
+      { id: 'deportologo', name: 'Deportólogo', role: 'Médico Deportólogo', color: '#f472b6', x: 14, y: 71, delay: '1.6s',
+        svg: '<svg viewBox="0 0 48 48" width="40" height="40"><circle cx="24" cy="17" r="7.5" fill="#fed7aa"/><path d="M12 40c0-7 5-11 12-11s12 4 12 11" fill="#f8fafc"/><path d="M19 29c0 5 10 5 10 0" stroke="#f472b6" stroke-width="2.2" fill="none"/><circle cx="24" cy="36" r="2.2" fill="#f472b6"/></svg>' },
+      { id: 'entrenador', name: 'Entrenador', role: 'Entrenador Personal', color: '#38bdf8', x: 14, y: 31, delay: '2.0s',
+        svg: '<svg viewBox="0 0 48 48" width="40" height="40"><circle cx="24" cy="17" r="7.5" fill="#fed7aa"/><rect x="16.5" y="12" width="15" height="2.6" rx="1.3" fill="#38bdf8"/><path d="M12 40c0-7 5-11 12-11s12 4 12 11" fill="#0369a1"/><path d="M31 33h8M32 30v6M38 30v6" stroke="#e0f2fe" stroke-width="2" stroke-linecap="round"/></svg>' }
+    ];
+
+    function buildBoardRoomStage() {
+      const stage = document.getElementById('boardroomStage');
+      if (!stage) return;
+      stage.querySelectorAll('.agent-seat').forEach(el => el.remove());
+      BOARD_AGENTS.forEach(ag => {
+        const seat = document.createElement('div');
+        seat.className = 'agent-seat';
+        seat.id = `brSeat_${ag.id}`;
+        seat.style.left = `${ag.x}%`;
+        seat.style.top = `${ag.y}%`;
+        seat.style.setProperty('--seat-color', ag.color);
+        seat.style.setProperty('--seat-delay', ag.delay);
+        seat.onclick = () => selectBoardAgent(ag.id);
+        seat.innerHTML = `<div class="agent-avatar">${ag.svg}<span class="agent-dot"></span></div><div class="agent-name">${ag.name}</div>`;
+        stage.appendChild(seat);
+      });
+    }
+
+    function hydrateBoardFromHistory(msgs) {
+      (msgs || []).forEach(m => {
+        const ag = String(m.agente || '').toLowerCase();
+        const txt = String(m.respuesta || '').trim();
+        if (!txt) return;
+        if (ag === 'general') { brLatestByAgent.general = txt; brLatestByAgent.consenso = txt; }
+        else if (brLatestByAgent[ag] !== undefined) brLatestByAgent[ag] = txt;
+      });
+      BOARD_AGENTS.forEach(ag => {
+        document.getElementById(`brSeat_${ag.id}`)?.classList.toggle('has-msg', Boolean(brLatestByAgent[ag.id]));
+      });
+    }
+
+    function openBoardRoom() {
+      buildBoardRoomStage();
+      if (lastDashboard?.conversaciones_recientes) hydrateBoardFromHistory(lastDashboard.conversaciones_recientes);
+      document.getElementById('boardRoomPopup').classList.remove('hidden');
+      selectBoardAgent(brSelectedAgent || 'consenso');
+    }
+    function closeBoardRoom() { document.getElementById('boardRoomPopup').classList.add('hidden'); }
+    function setBoardRoomAskMode(mode) {
+      brAskMode = mode;
+      document.getElementById('brModeAll')?.classList.toggle('btn-ai', mode === 'all');
+      document.getElementById('brModeSingle')?.classList.toggle('btn-ai', mode === 'single');
+      const inp = document.getElementById('brPromptInput');
+      if (inp) {
+        const ag = BOARD_AGENTS.find(a => a.id === brSelectedAgent);
+        inp.placeholder = (mode === 'single' && ag)
+          ? `Pregunta directa solo para ${ag.role}...`
+          : 'Escribe tu pregunta para que toda la junta debata y llegue a consenso...';
+      }
+    }
+    function selectBoardAgent(id) {
+      brSelectedAgent = id;
+      document.getElementById('brTableCenter')?.classList.toggle('selected', id === 'consenso');
+      BOARD_AGENTS.forEach(ag => document.getElementById(`brSeat_${ag.id}`)?.classList.toggle('selected', ag.id === id));
+      const lbl = document.getElementById('brSpeakerLabel');
+      const meta = document.getElementById('brSpeakerMeta');
+      const panel = document.getElementById('brSpeechPanel');
+      if (id === 'consenso') {
+        if (lbl) { lbl.textContent = '🤝 Consenso Final de la Junta'; lbl.style.color = '#34d399'; }
+        if (meta) meta.textContent = 'Resumen acumulado';
+        const parts = [];
+        if (brLatestByAgent.consenso) parts.push(`<div style="margin-bottom:8px;"><strong>Decisión / Consenso:</strong><br/>${escapeHtml(brLatestByAgent.consenso)}</div>`);
+        const stances = BOARD_AGENTS.filter(a => a.id !== 'general' && brLatestByAgent[a.id]).map(a => `<div style="font-size:.74rem;margin-top:4px;"><strong style="color:${a.color};">${a.name}:</strong> ${escapeHtml(brLatestByAgent[a.id])}</div>`);
+        if (stances.length) parts.push(`<div style="border-top:1px solid rgba(148,163,184,.2);padding-top:6px;">${stances.join('')}</div>`);
+        panel.innerHTML = parts.length ? parts.join('') : 'Envía una pregunta abajo para que los 6 agentes debatan y generen su consenso.';
+      } else {
+        const ag = BOARD_AGENTS.find(a => a.id === id);
+        if (lbl && ag) { lbl.textContent = `${ag.role}`; lbl.style.color = ag.color; }
+        if (meta) meta.textContent = brAskMode === 'single' ? 'Modo: Pregunta directa' : 'Toca "Solo al agente" para preguntarle directo';
+        panel.innerHTML = brLatestByAgent[id] ? escapeHtml(brLatestByAgent[id]) : `Aún no hay una postura reciente de <b>${escapeHtml(ag?.role || id)}</b>. Pregúntale abajo para consultarle.`;
+      }
+      setBoardRoomAskMode(brAskMode);
+    }
+    async function sendBoardRoomQuestion(btn) {
+      const inp = document.getElementById('brPromptInput');
+      const msg = (inp?.value || '').trim();
+      if (!msg) return;
+      const target = (brAskMode === 'single' && brSelectedAgent && brSelectedAgent !== 'consenso') ? brSelectedAgent : 'all';
+      setBtnLoading(btn, true);
+      const seatsToPulse = target === 'all' ? BOARD_AGENTS.map(a => a.id) : [target];
+      seatsToPulse.forEach(id => document.getElementById(`brSeat_${id}`)?.classList.add('thinking'));
+      const sub = document.getElementById('brTableSub');
+      if (sub) sub.textContent = target === 'all' ? 'Debatiendo...' : `Consultando a ${target}...`;
+      try {
+        const d = await postApi({ action: 'chat_board', message: msg, target_agent: target });
+        if (d.ok) {
+          inp.value = '';
+          if (Array.isArray(d.ronda_junta)) {
+            d.ronda_junta.forEach(t => {
+              const k = String(t.agente || '').toLowerCase();
+              if (k && t.postura) brLatestByAgent[k] = t.postura;
+            });
+          }
+          if (d.respuesta_general) {
+            if (target === 'all') { brLatestByAgent.consenso = d.respuesta_general; brLatestByAgent.general = d.respuesta_general; }
+            else brLatestByAgent[target] = d.respuesta_general;
+          }
+          BOARD_AGENTS.forEach(ag => document.getElementById(`brSeat_${ag.id}`)?.classList.toggle('has-msg', Boolean(brLatestByAgent[ag.id])));
+          if (d.messages) renderChatFeed(d.messages);
+          if (d.dashboard) renderDashboard(d.dashboard);
+          selectBoardAgent(target === 'all' ? 'consenso' : target);
+          showToast(target === 'all' ? 'Consenso de la junta listo' : `Respuesta de ${target} lista`);
+        }
+      } finally {
+        seatsToPulse.forEach(id => document.getElementById(`brSeat_${id}`)?.classList.remove('thinking'));
+        if (sub) sub.textContent = 'Toca para ver resumen';
+        setBtnLoading(btn, false);
+      }
+    }
+
   </script>
 </body>
 </html>
