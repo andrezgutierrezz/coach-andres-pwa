@@ -141,6 +141,33 @@
     @keyframes agentFloat { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-4px); } }
     @keyframes agentThink { 0%,100% { transform:scale(1); box-shadow:0 0 8px var(--seat-color,#38bdf8); } 50% { transform:scale(1.1); box-shadow:0 0 22px var(--seat-color,#38bdf8); } }
     .br-speech { background:var(--card-inner); border:1px solid var(--border); border-radius:12px; padding:12px; min-height:92px; max-height:210px; overflow:auto; font-size:.8rem; color:#e2e8f0; line-height:1.45; }
+
+    .ex-cue-box { margin-top:8px; background:rgba(56,189,248,.07); border:1px solid rgba(56,189,248,.24); border-radius:9px; padding:7px 10px; }
+    .ex-cue-summary { display:flex; align-items:flex-start; justify-content:space-between; gap:8px; cursor:pointer; list-style:none; font-size:.75rem; color:#e2e8f0; line-height:1.35; }
+    .ex-cue-summary::-webkit-details-marker { display:none; }
+    .ex-cue-toggle { font-size:.68rem; font-weight:700; color:#38bdf8; white-space:nowrap; padding:2px 7px; border-radius:999px; background:rgba(56,189,248,.14); border:1px solid rgba(56,189,248,.3); flex-shrink:0; }
+    .ex-cue-body { margin-top:7px; padding-top:7px; border-top:1px solid rgba(148,163,184,.2); font-size:.74rem; color:#cbd5e1; line-height:1.42; display:flex; flex-direction:column; gap:5px; }
+    .grocery-meta { font-size:.71rem; color:#94a3b8; margin-top:2px; }
+    .grocery-brands { font-size:.71rem; color:#38bdf8; margin-top:3px; line-height:1.3; }
+    .grocery-nutri { font-size:.69rem; color:#34d399; margin-top:1px; }
+    .tanda-pill { display:inline-block; font-size:.63rem; font-weight:800; padding:1px 6px; border-radius:999px; margin-left:5px; vertical-align:middle; }
+    .tanda-1 { background:rgba(56,189,248,.16); color:#38bdf8; border:1px solid rgba(56,189,248,.32); }
+    .tanda-2 { background:rgba(167,139,250,.16); color:#c4b5fd; border:1px solid rgba(167,139,250,.32); }
+    .tanda-ambas { background:rgba(16,185,129,.15); color:#34d399; border:1px solid rgba(16,185,129,.3); }
+    .session-expired-banner { background:rgba(245,158,11,.14); border:1px solid rgba(245,158,11,.45); color:#fde68a; border-radius:12px; padding:10px 12px; font-size:.82rem; line-height:1.4; margin:14px 0 12px; text-align:left; }
+    .session-expired-banner strong { color:#fbbf24; display:block; margin-bottom:2px; }
+    .btn-ex-chat { display:inline-flex; align-items:center; gap:4px; background:rgba(56,189,248,.12); border-color:rgba(56,189,248,.35); color:#7dd3fc; }
+    .btn-ex-chat:hover { background:rgba(56,189,248,.22); }
+    .ex-chat-hist-pill { font-size:.74rem; color:#cbd5e1; background:rgba(148,163,184,.1); border:1px solid rgba(148,163,184,.22); border-radius:10px; padding:7px 10px; margin-bottom:8px; line-height:1.35; }
+    .ex-chat-chips { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px; }
+    .ex-chat-chip { font-size:.72rem; padding:5px 9px; border-radius:999px; background:rgba(30,41,59,.9); border:1px solid rgba(148,163,184,.25); color:#cbd5e1; cursor:pointer; }
+    .ex-chat-chip:hover { border-color:#38bdf8; color:#e0f2fe; }
+    .ex-chat-feed { max-height:42vh; min-height:140px; overflow-y:auto; display:flex; flex-direction:column; gap:10px; padding:6px 2px; margin-bottom:10px; }
+    .ex-chat-msg-user { align-self:flex-end; max-width:86%; background:linear-gradient(135deg,#0284c7,#0369a1); color:#f8fafc; padding:8px 12px; border-radius:14px 14px 4px 14px; font-size:.82rem; line-height:1.4; }
+    .ex-chat-msg-ai { align-self:flex-start; width:100%; background:rgba(15,23,42,.85); border:1px solid rgba(148,163,184,.22); border-radius:14px 14px 14px 4px; padding:10px 12px; font-size:.81rem; line-height:1.45; display:flex; flex-direction:column; gap:8px; }
+    .ex-chat-role-ent { border-left:3px solid #38bdf8; padding-left:8px; }
+    .ex-chat-role-dep { border-left:3px solid #fbbf24; padding-left:8px; }
+    .ex-chat-role-hist { font-size:.73rem; color:#94a3b8; background:rgba(148,163,184,.08); border-radius:8px; padding:5px 8px; }
   </style>
 </head>
 <body>
@@ -155,6 +182,7 @@
         <span class="login-chip">Bursitis controlada</span>
         <span class="login-chip">Junta multi-agente</span>
       </div>
+      <div id="sessionExpiredBanner" class="session-expired-banner hidden"></div>
       <div id="gsiLoginBtn" style="display:flex;justify-content:center;"></div>
     </div>
   </div>
@@ -312,6 +340,11 @@
         <div class="card-header">
           <h2 class="card-title" id="groceryTitle">Lista del Mercado (Semanal)</h2>
           <div style="display:flex;align-items:center;gap:6px;"><span id="groceryCountBadge" class="slot-badge pending">0 items</span><button class="btn-t" onclick="clearGroceryChecks()">Limpiar ✓</button></div>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+          <button class="btn-action btn-ai" id="btnGrocAll" onclick="setGroceryTandaFilter('all')">Toda la semana</button>
+          <button class="btn-action" id="btnGrocT1" onclick="setGroceryTandaFilter('tanda1')">🛒 Tanda 1 (Lun–Mié)</button>
+          <button class="btn-action" id="btnGrocT2" onclick="setGroceryTandaFilter('tanda2')">🛒 Tanda 2 (Jue–Dom)</button>
         </div>
         <div id="groceryListBox"><div style="color:var(--muted);font-size:.8rem;">Sin lista generada todavía.</div></div>
       </div>
@@ -616,6 +649,32 @@
     </div>
   </div>
 
+  <div id="exerciseChatPopup" class="popup-backdrop hidden" onclick="if (event.target === this) closeExerciseChatModal()">
+    <div class="popup-box" style="height:auto;max-height:92vh;max-width:520px;">
+      <div class="popup-head">
+        <div style="min-width:0;">
+          <strong id="exChatTitle" style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Consulta de ejercicio</strong>
+          <div id="exChatSub" style="font-size:.72rem;color:var(--muted);">🏋️ Entrenador + 🩺 Deportólogo</div>
+        </div>
+        <button class="btn-action" onclick="closeExerciseChatModal()">×</button>
+      </div>
+      <div class="popup-body" style="overflow:auto;padding-top:8px;">
+        <div id="exChatHistPill" class="ex-chat-hist-pill"></div>
+        <div class="ex-chat-chips">
+          <button type="button" class="ex-chat-chip" onclick="askQuickExerciseQuestion('¿Debería subir peso hoy o mantener carga según mi histórico?')">¿Subo peso hoy?</button>
+          <button type="button" class="ex-chat-chip" onclick="askQuickExerciseQuestion('¿Qué debo cuidar para evitar molestia en rodilla o articulaciones en este ejercicio?')">¿Cómo evitar molestia?</button>
+          <button type="button" class="ex-chat-chip" onclick="askQuickExerciseQuestion('Si la máquina o equipo está ocupado, ¿qué alternativa encaja mejor con el plan de hoy?')">Alternativa hoy</button>
+          <button type="button" class="ex-chat-chip" onclick="askQuickExerciseQuestion('¿Cómo se conecta este ejercicio con el resto del plan de hoy?')">Rol en el plan</button>
+        </div>
+        <div id="exChatFeed" class="ex-chat-feed"></div>
+        <div style="display:flex;gap:6px;align-items:flex-end;">
+          <textarea id="exChatInput" rows="2" style="flex:1;margin:0;" placeholder="Pregúntale al Entrenador y Deportólogo sobre este ejercicio..." onkeydown="if(event.key==='Enter' && !event.shiftKey){ event.preventDefault(); sendExerciseChat(document.getElementById('btnSendExChat')); }"></textarea>
+          <button type="button" id="btnSendExChat" class="btn-action btn-accent" style="height:44px;padding:0 14px;" onclick="sendExerciseChat(this)"><span>Enviar</span></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script>
     const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbzx8k-08F4Tx5R9iBBdcQn3j9nxTtd1X00_PJG1WgBuUKLLPHzy6KrJ7cKHoOZrjcfR/exec';
     const GOOGLE_CLIENT_ID = '25632641405-j85j7vp74sfoo8kf2d2u30s32m3g7ucs.apps.googleusercontent.com';
@@ -627,20 +686,130 @@
     const timers = loadTimersState(), mealSlotsStore = {};
 
     function setAuthenticatedUi(isAuth) { document.getElementById('loginScreen').classList.toggle('hidden', isAuth); document.getElementById('appShell').classList.toggle('hidden', !isAuth); }
-    function readStoredSession() { try { const s = JSON.parse(localStorage.getItem(SESSION_STORAGE_KEY) || 'null'); if (!s || !s.idToken) return null; if (s.exp && Date.now() >= Number(s.exp) * 1000) return null; return s; } catch (_) { return null; } }
-    function writeStoredSession(credential) { try { const parts = String(credential || '').split('.'); const payload = parts.length === 3 ? JSON.parse(atob(parts[1].replace(/-/g, '+').replace(/_/g, '/'))) : {}; const s = { idToken: credential, exp: payload.exp || 0, email: payload.email || '' }; localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(s)); return s; } catch (_) { return null; } }
-    function signOutApp() { const prevEmail = (() => { try { return JSON.parse(localStorage.getItem(SESSION_STORAGE_KEY) || '{}').email || ''; } catch (_) { return ''; } })(); idToken = ''; try { localStorage.removeItem(SESSION_STORAGE_KEY); } catch (_) {} if (window.google?.accounts?.id) { google.accounts.id.disableAutoSelect(); if (prevEmail) google.accounts.id.revoke(prevEmail, () => {}); } setAuthenticatedUi(false); renderLoginButton(); }
+    function parseJwtExp(tokenStr) {
+      try {
+        const parts = String(tokenStr || '').split('.');
+        if (parts.length !== 3) return 0;
+        const b64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+        const pad = b64.length % 4 === 0 ? '' : '='.repeat(4 - (b64.length % 4));
+        const payload = JSON.parse(atob(b64 + pad));
+        return Number(payload.exp || 0);
+      } catch (_) { return 0; }
+    }
+    function isTokenExpired(tokenStr, bufferSec = 45) {
+      if (!tokenStr) return true;
+      const exp = parseJwtExp(tokenStr);
+      if (!exp) return false;
+      return Date.now() >= (exp - bufferSec) * 1000;
+    }
+    function closeAllOpenModals() {
+      document.querySelectorAll('.popup-backdrop').forEach(el => el.classList.add('hidden'));
+      const mf = document.getElementById('modalForm');
+      if (mf) mf.classList.add('hidden');
+    }
+    function showSessionExpiredBanner(msg) {
+      const el = document.getElementById('sessionExpiredBanner');
+      if (!el) return;
+      if (!msg) { el.classList.add('hidden'); el.innerHTML = ''; return; }
+      el.innerHTML = `<strong>⚠️ Sesión expirada</strong>${escapeHtml(msg)}`;
+      el.classList.remove('hidden');
+    }
+    function readStoredSession() {
+      try {
+        const s = JSON.parse(localStorage.getItem(SESSION_STORAGE_KEY) || 'null');
+        if (!s || !s.idToken) return null;
+        if (isTokenExpired(s.idToken, 45)) return null;
+        return s;
+      } catch (_) { return null; }
+    }
+    function writeStoredSession(credential) {
+      try {
+        const parts = String(credential || '').split('.');
+        const b64 = parts.length === 3 ? parts[1].replace(/-/g, '+').replace(/_/g, '/') : '';
+        const pad = b64.length % 4 === 0 ? '' : '='.repeat(4 - (b64.length % 4));
+        const payload = parts.length === 3 ? JSON.parse(atob(b64 + pad)) : {};
+        const s = { idToken: credential, exp: payload.exp || 0, email: payload.email || '' };
+        localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(s));
+        return s;
+      } catch (_) { return null; }
+    }
+    function handleSessionExpired(reasonMsg) {
+      idToken = '';
+      pendingAction = null;
+      try { localStorage.removeItem(SESSION_STORAGE_KEY); } catch (_) {}
+      closeAllOpenModals();
+      setAuthenticatedUi(false);
+      showSessionExpiredBanner(reasonMsg || 'Tu sesión expiró automáticamente. Inicia sesión de nuevo para continuar.');
+      renderLoginButton();
+      showToast('Sesión expirada. Inicia sesión de nuevo.');
+    }
+    function checkSessionHealth() {
+      const shell = document.getElementById('appShell');
+      const isAppVisible = shell && !shell.classList.contains('hidden');
+      if (!isAppVisible) return true;
+      if (!idToken || isTokenExpired(idToken, 45)) {
+        handleSessionExpired('Tu sesión expiró automáticamente por seguridad. Inicia sesión de nuevo para continuar.');
+        return false;
+      }
+      return true;
+    }
+    function signOutApp() {
+      const prevEmail = (() => { try { return JSON.parse(localStorage.getItem(SESSION_STORAGE_KEY) || '{}').email || ''; } catch (_) { return ''; } })();
+      idToken = '';
+      pendingAction = null;
+      try { localStorage.removeItem(SESSION_STORAGE_KEY); } catch (_) {}
+      if (window.google?.accounts?.id) {
+        google.accounts.id.disableAutoSelect();
+        if (prevEmail) google.accounts.id.revoke(prevEmail, () => {});
+      }
+      closeAllOpenModals();
+      showSessionExpiredBanner('');
+      setAuthenticatedUi(false);
+      renderLoginButton();
+    }
     function renderLoginButton() { const el = document.getElementById('gsiLoginBtn'); if (!el || !window.google?.accounts?.id) return; el.innerHTML = ''; google.accounts.id.renderButton(el, { theme: 'outline', size: 'large', text: 'signin_with' }); }
-    function handleCredentialResponse(resp) { const credential = resp.credential || ''; if (!credential) return; const s = writeStoredSession(credential); idToken = s?.idToken || credential; setAuthenticatedUi(true); showTab('resumen', document.querySelectorAll('.tab')[0]); if (pendingAction) { const fn = pendingAction; pendingAction = null; fn(); } else loadDashboardSilent(); }
+    function handleCredentialResponse(resp) {
+      const credential = resp.credential || '';
+      if (!credential) return;
+      const s = writeStoredSession(credential);
+      idToken = s?.idToken || credential;
+      pendingAction = null;
+      showSessionExpiredBanner('');
+      setAuthenticatedUi(true);
+      showTab('resumen', document.querySelectorAll('.tab')[0]);
+      loadDashboardSilent();
+    }
 
     window.onload = () => {
       bindMultiInput('photo', 'photo'); bindMultiInput('examFile', 'exam'); bindMultiInput('chatFile', 'chat'); bindMultiInput('progFile', 'prog'); bindMultiInput('woPhoto', 'wo');
-      document.addEventListener('visibilitychange', () => { if (!document.hidden) syncAllTimersUi(); });
-      window.addEventListener('pageshow', syncAllTimersUi);
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) {
+          if (checkSessionHealth()) syncAllTimersUi();
+        }
+      });
+      window.addEventListener('focus', () => { checkSessionHealth(); });
+      window.addEventListener('pageshow', () => {
+        if (checkSessionHealth()) syncAllTimersUi();
+      });
       setInterval(syncAllTimersUi, 1000);
+      setInterval(() => { checkSessionHealth(); }, 15000);
+      let hadRawSession = false;
+      try { hadRawSession = Boolean(localStorage.getItem(SESSION_STORAGE_KEY)); } catch (_) {}
       const stored = readStoredSession();
       if (window.google?.accounts?.id) { google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: handleCredentialResponse, auto_select: Boolean(stored), cancel_on_tap_outside: false }); renderLoginButton(); }
-      if (stored?.idToken) { idToken = stored.idToken; setAuthenticatedUi(true); showTab('resumen', document.querySelectorAll('.tab')[0]); loadDashboardSilent(); } else setAuthenticatedUi(false);
+      if (stored?.idToken) {
+        idToken = stored.idToken;
+        showSessionExpiredBanner('');
+        setAuthenticatedUi(true);
+        showTab('resumen', document.querySelectorAll('.tab')[0]);
+        loadDashboardSilent();
+      } else {
+        if (hadRawSession) {
+          try { localStorage.removeItem(SESSION_STORAGE_KEY); } catch (_) {}
+          showSessionExpiredBanner('Tu sesión anterior expiró. Inicia sesión de nuevo para continuar.');
+        }
+        setAuthenticatedUi(false);
+      }
     };
 
     function escapeHtml(s) { return String(s || '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
@@ -886,7 +1055,27 @@
     async function compressImage(f) { if (!f || !String(f.type || '').startsWith('image/')) return null; const bm = await createImageBitmap(f), sc = Math.min(1, 1024/Math.max(bm.width, bm.height)), c = Object.assign(document.createElement('canvas'), { width: Math.round(bm.width*sc), height: Math.round(bm.height*sc) }); c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height); return { name: f.name, mimeType: 'image/jpeg', data: c.toDataURL('image/jpeg', .72).split(',')[1] }; }
     async function filesToTransientAttachments(files) { const out = []; for (const f of (files || [])) { if (String(f.type || '').startsWith('image/')) { const comp = await compressImage(f); if (comp) out.push(comp); } else out.push({ name: f.name, mimeType: f.type || 'application/pdf', data: await readFileB64(f) }); } return out; }
 
-    async function postApi(payload) { if (!idToken) { pendingAction = () => postApi(payload); setAuthenticatedUi(false); return { ok: false }; } const res = await fetch(WEB_APP_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ ...payload, idToken }) }); const data = await res.json(); if (data.code === 'UNAUTHORIZED') { signOutApp(); return data; } renderAgentConfirmation(data); if (!data.ok) alert(data.error || 'Error en backend.'); return data; }
+    async function postApi(payload) {
+      if (!idToken || isTokenExpired(idToken, 45)) {
+        const isSilentRead = payload && payload.action === 'dashboard';
+        handleSessionExpired(isSilentRead
+          ? 'Tu sesión expiró automáticamente. Inicia sesión de nuevo para actualizar tus datos.'
+          : 'Tu sesión expiró antes de completar esta acción. Inicia sesión de nuevo; tu registro o cambio NO se guardó.');
+        return { ok: false, code: 'UNAUTHORIZED', expired: true };
+      }
+      const res = await fetch(WEB_APP_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ ...payload, idToken }) });
+      const data = await res.json();
+      if (data.code === 'UNAUTHORIZED') {
+        const isSilentRead = payload && payload.action === 'dashboard';
+        handleSessionExpired(isSilentRead
+          ? 'Tu sesión expiró en el servidor. Inicia sesión de nuevo para continuar.'
+          : 'Tu sesión expiró en el servidor. Inicia sesión de nuevo; tu última acción NO se guardó.');
+        return { ...data, expired: true };
+      }
+      renderAgentConfirmation(data);
+      if (!data.ok) alert(data.error || 'Error en backend.');
+      return data;
+    }
 
     async function loadDashboardSilent() { const d = await postApi({ action: 'dashboard' }); if (d.ok) renderDashboard(d.dashboard); }
     async function refreshDashboardWithLoader(btn) { setBtnLoading(btn, true, '↻'); try { await loadDashboardSilent(); } finally { setBtnLoading(btn, false); } }
@@ -1129,7 +1318,14 @@
           ? [w.carga_texto || 'Sin carga', w.rpe !== '' && w.rpe !== undefined ? `RPE ${w.rpe}` : '', `Dolor ${w.dolor_rodilla_0_10 || 0}/10`].filter(Boolean).join(' · ')
           : (b.carga_sugerida || '');
         const td = parseDurationSec(b), sec = td.sec, t = sec > 0 ? ensureTimer(idx, sec) : null;
-        return `<div class="ex-card ${isDone?'done':''}"><div style="display:flex;justify-content:space-between;gap:8px;"><div><strong>${escapeHtml(titleText)}</strong>${item.isExtra ? '<span class="slot-badge done" style="margin-left:6px;">✓ Extra</span>' : ''}<div style="font-size:.76rem;color:var(--muted);">${escapeHtml(srText)}</div><span class="ex-load-badge">${escapeHtml(loadText)}</span></div><label><input type="checkbox" ${isDone?'checked':''} onchange="toggleExerciseDone(${idx},this.checked,this)" /></label></div>${sec>0?`<div class="timer-bar"><span style="font-size:.72rem;color:var(--muted);">${td.isRest ? '⏱ Descanso' : '⏱ Tiempo'}</span><span class="timer-clock" id="timer-val-${idx}">${fmtSec(t.remaining)}</span><div style="display:flex;gap:4px;"><button class="btn-t start" onclick="startTimer(${idx},${sec})">▶</button><button class="btn-t" onclick="pauseTimer(${idx})">❚❚</button><button class="btn-t" onclick="resetTimer(${idx},${sec})">↺</button>${td.isRest ? '' : `<button class="btn-t" onclick="finishTimer(${idx})">✓</button>`}</div></div>`:''}<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;"><button class="btn-action" onclick="openSearchPopup('google',${idx})">Imágenes</button><a class="btn-action" href="${buildYoutubeUrl(b)}" target="_blank" rel="noopener noreferrer">YouTube</a><button class="btn-action btn-ai" onclick="openWorkoutModal(planBlocksCache[${idx}])">${isDone ? '+ Otra serie' : 'Registrar'}</button>${isDone ? `<button class="btn-action" title="Editar registro" onclick="editTodayExercise(${idx})">✎ Editar</button>` : ''}</div></div>`;
+        const cueQuick = String(b.clave_rapida || '').trim();
+        const cueEnt = String(b.nota_entrenador || '').trim();
+        const cueDep = String(b.nota_deportologo || '').trim();
+        const hasCues = Boolean(cueQuick || cueEnt || cueDep);
+        const cueHtml = hasCues
+          ? `<details class="ex-cue-box"><summary class="ex-cue-summary"><span>💡 <b>Clave:</b> ${escapeHtml(cueQuick || cueEnt || cueDep)}</span><span class="ex-cue-toggle">Técnica ▾</span></summary><div class="ex-cue-body">${cueEnt ? `<div><strong style="color:#38bdf8;">🏋️ Entrenador:</strong> ${escapeHtml(cueEnt)}</div>` : ''}${cueDep ? `<div><strong style="color:#fbbf24;">🩺 Deportólogo:</strong> ${escapeHtml(cueDep)}</div>` : ''}</div></details>`
+          : '';
+        return `<div class="ex-card ${isDone?'done':''}"><div style="display:flex;justify-content:space-between;gap:8px;"><div><strong>${escapeHtml(titleText)}</strong>${item.isExtra ? '<span class="slot-badge done" style="margin-left:6px;">✓ Extra</span>' : ''}<div style="font-size:.76rem;color:var(--muted);">${escapeHtml(srText)}</div><span class="ex-load-badge">${escapeHtml(loadText)}</span></div><label><input type="checkbox" ${isDone?'checked':''} onchange="toggleExerciseDone(${idx},this.checked,this)" /></label></div>${cueHtml}${sec>0?`<div class="timer-bar"><span style="font-size:.72rem;color:var(--muted);">${td.isRest ? '⏱ Descanso' : '⏱ Tiempo'}</span><span class="timer-clock" id="timer-val-${idx}">${fmtSec(t.remaining)}</span><div style="display:flex;gap:4px;"><button class="btn-t start" onclick="startTimer(${idx},${sec})">▶</button><button class="btn-t" onclick="pauseTimer(${idx})">❚❚</button><button class="btn-t" onclick="resetTimer(${idx},${sec})">↺</button>${td.isRest ? '' : `<button class="btn-t" onclick="finishTimer(${idx})">✓</button>`}</div></div>`:''}<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;"><button class="btn-action btn-ex-chat" title="Consultar con Entrenador y Deportólogo" onclick="openExerciseChatModal(${idx})"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>Consultar</button><button class="btn-action" onclick="openSearchPopup('google',${idx})">Imágenes</button><a class="btn-action" href="${buildYoutubeUrl(b)}" target="_blank" rel="noopener noreferrer">YouTube</a><button class="btn-action btn-ai" onclick="openWorkoutModal(planBlocksCache[${idx}])">${isDone ? '+ Otra serie' : 'Registrar'}</button>${isDone ? `<button class="btn-action" title="Editar registro" onclick="editTodayExercise(${idx})">✎ Editar</button>` : ''}</div></div>`;
       }).join('');
 
       const weekStartIso = mondayOfWeekClient(todayIso);
@@ -1311,11 +1507,28 @@
       }
 
       const checks = loadGroceryChecks(activeStart);
-      const checkedCount = list.filter(i => checks[normExName(i.item || '')]).length;
-      gBadge.textContent = `${checkedCount}/${list.length} items`; gBadge.className = list.length ? 'slot-badge done' : 'slot-badge pending';
-      gBox.innerHTML = list.length
-        ? list.map(i => { const k = normExName(i.item || ''), ck = Boolean(checks[k]), wsEsc = String(activeStart || '').replace(/'/g, "\\'"); return `<div class="slot-card ${ck ? 'done grocery-done' : ''}" onclick="toggleGroceryCheck('${wsEsc}','${k.replace(/'/g,"\\'")}',${!ck})"><div style="display:flex;align-items:center;gap:10px;"><input type="checkbox" style="width:18px;height:18px;accent-color:var(--accent);" ${ck?'checked':''} onclick="event.stopPropagation();toggleGroceryCheck('${wsEsc}','${k.replace(/'/g,"\\'")}',this.checked)" /><div><strong>${escapeHtml(i.item || '')}</strong><div style="font-size:.72rem;color:var(--muted);">${escapeHtml(i.categoria || 'Mercado')}</div></div></div><span class="slot-badge done">${escapeHtml(i.cantidad || '')}</span></div>`; }).join('')
-        : `<div style="color:var(--muted);font-size:.8rem;">${isNext ? 'Disponible automáticamente desde el viernes.' : 'Sin lista generada todavía.'}</div>`;
+      const filteredList = list.filter(i => {
+        if (groceryTandaFilter === 'all') return true;
+        const td = String(i.tanda || 'ambas').toLowerCase();
+        return td === 'ambas' || td === groceryTandaFilter;
+      });
+      const checkedCount = filteredList.filter(i => checks[normExName(i.item || '')]).length;
+      gBadge.textContent = `${checkedCount}/${filteredList.length} items`; gBadge.className = filteredList.length ? 'slot-badge done' : 'slot-badge pending';
+      gBox.innerHTML = filteredList.length
+        ? filteredList.map(i => {
+            const k = normExName(i.item || ''), ck = Boolean(checks[k]), wsEsc = String(activeStart || '').replace(/'/g, "\\'");
+            const td = String(i.tanda || 'ambas').toLowerCase();
+            const tandaBadge = td === 'tanda1'
+              ? '<span class="tanda-pill tanda-1">Tanda 1</span>'
+              : (td === 'tanda2' ? '<span class="tanda-pill tanda-2">Tanda 2</span>' : '<span class="tanda-pill tanda-ambas">T1 + T2</span>');
+            const qtyShown = groceryTandaFilter === 'tanda1'
+              ? (i.cantidad_tanda1 || i.cantidad || '')
+              : (groceryTandaFilter === 'tanda2' ? (i.cantidad_tanda2 || i.cantidad || '') : (i.cantidad || ''));
+            const brandsHtml = i.marcas_recomendadas ? `<div class="grocery-brands">🏷️ ${escapeHtml(i.marcas_recomendadas)}</div>` : '';
+            const nutriHtml = i.nota_nutricional ? `<div class="grocery-nutri">✓ ${escapeHtml(i.nota_nutricional)}</div>` : '';
+            return `<div class="slot-card ${ck ? 'done grocery-done' : ''}" style="align-items:flex-start;" onclick="toggleGroceryCheck('${wsEsc}','${k.replace(/'/g,"\\'")}',${!ck})"><div style="display:flex;align-items:flex-start;gap:10px;min-width:0;flex:1;"><input type="checkbox" style="width:18px;height:18px;margin-top:2px;accent-color:var(--accent);flex-shrink:0;" ${ck?'checked':''} onclick="event.stopPropagation();toggleGroceryCheck('${wsEsc}','${k.replace(/'/g,"\\'")}',this.checked)" /><div style="min-width:0;"><div><strong>${escapeHtml(i.item || '')}</strong>${tandaBadge}</div><div class="grocery-meta">${escapeHtml(i.categoria || 'Mercado')}</div>${brandsHtml}${nutriHtml}</div></div><span class="slot-badge done" style="flex-shrink:0;">${escapeHtml(qtyShown)}</span></div>`;
+          }).join('')
+        : `<div style="color:var(--muted);font-size:.8rem;">${isNext ? 'Disponible automáticamente desde el viernes.' : 'Sin ítems en esta tanda.'}</div>`;
     }
     function renderHistories(meals, workouts) { const mBox = document.getElementById('mealHistoryBox'), wBox = document.getElementById('workoutHistoryBox'); mBox.innerHTML = (meals || []).length ? meals.map(m => `<div class="ex-card" style="padding:10px;"><div style="display:flex;justify-content:space-between;gap:6px;"><strong>${escapeHtml(m.fecha_hora)} · ${escapeHtml(m.momento)}</strong><div style="display:flex;gap:4px;"><button class="btn-t" onclick='openEditMealModal(${JSON.stringify(m).replace(/'/g,"&#39;")})'>✎</button><button class="btn-t" style="color:#f87171;" onclick="deleteHistoryItem('meal',${m.rowIndex})">🗑</button></div></div><div style="font-size:.76rem;color:#cbd5e1;margin-top:3px;">${escapeHtml(m.resumen)}</div><div style="font-size:.72rem;color:#34d399;">${Math.round(m.kcal||0)} kcal · P ${m.proteina_g||0}g · C ${m.carbs_g||0}g · G ${m.grasa_g||0}g</div></div>`).join('') : '<div style="color:var(--muted);font-size:.8rem;">Sin comidas registradas.</div>'; wBox.innerHTML = (workouts || []).length ? workouts.map(w => `<div class="ex-card" style="padding:10px;"><div style="display:flex;justify-content:space-between;gap:6px;"><strong>${escapeHtml(w.fecha_hora)} · ${escapeHtml(w.ejercicio)}</strong><div style="display:flex;gap:4px;"><button class="btn-t" onclick='openWorkoutModal(null,${JSON.stringify(w).replace(/'/g,"&#39;")})'>✎</button><button class="btn-t" style="color:#f87171;" onclick="deleteHistoryItem('workout',${w.rowIndex})">🗑</button></div></div><div style="font-size:.74rem;color:#38bdf8;">${escapeHtml(w.series)}x${escapeHtml(w.reps)} · ${escapeHtml(w.carga_texto)} · RPE ${escapeHtml(w.rpe)} · Dolor ${w.dolor_rodilla_0_10||0}/10</div></div>`).join('') : '<div style="color:var(--muted);font-size:.8rem;">Sin ejercicios registrados.</div>'; }
     function renderProgressPhotos(list) { const el = document.getElementById('progList'), badge = document.getElementById('progPhotoBadge'); if (!el) return; const items = Array.isArray(list) ? [...list].reverse() : []; if (!items.length) { if (badge) badge.textContent = 'Sin fotos'; el.innerHTML = '<div style="font-size:.78rem;color:var(--muted);">Sin registros fotográficos aún.</div>'; return; } if (badge) { badge.className = 'slot-badge done'; badge.textContent = `${items.length} reg.`; } el.innerHTML = items.map(p => { const urls = String(p.drive_urls || '').split('|').map(u => u.trim()).filter(Boolean), links = urls.map((u, i) => `<a class="btn-action" style="padding:3px 8px;font-size:.7rem;" href="${escapeHtml(u)}" target="_blank" rel="noopener noreferrer">Foto ${i + 1} ↗</a>`).join(' '); return `<div class="ex-card" style="margin-bottom:8px;"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;"><strong>${escapeHtml(p.fecha || '')} · ${escapeHtml(p.angulos || '')}</strong><div style="display:flex;gap:4px;">${links}</div></div><div style="font-size:.76rem;color:#cbd5e1;margin-top:6px;"><div><strong style="color:#34d399;">Nutriólogo:</strong> ${escapeHtml(p.lectura_nutriologo || '')}</div><div><strong style="color:#38bdf8;">Entrenador:</strong> ${escapeHtml(p.lectura_entrenador || '')}</div><div><strong style="color:#fbbf24;">Deportólogo:</strong> ${escapeHtml(p.lectura_deportologo || '')}</div><div><strong style="color:#c084fc;">Coach:</strong> ${escapeHtml(p.lectura_coach || '')}</div><div style="margin-top:4px;"><strong style="color:#10b981;">General:</strong> ${escapeHtml(p.lectura_general || '')}</div></div></div>`; }).join(''); }
@@ -1613,6 +1826,157 @@
       }
     }
 
+
+    // === V8: Grocery Tanda Filter ===
+    let groceryTandaFilter = 'all';
+    function setGroceryTandaFilter(f) {
+      groceryTandaFilter = f;
+      document.getElementById('btnGrocAll')?.classList.toggle('btn-ai', f === 'all');
+      document.getElementById('btnGrocT1')?.classList.toggle('btn-ai', f === 'tanda1');
+      document.getElementById('btnGrocT2')?.classList.toggle('btn-ai', f === 'tanda2');
+      if (lastDashboard?.nutricion) renderWeeklyMenuAndGroceries(lastDashboard.nutricion);
+    }
+
+
+    // === V9: Per-Exercise Chat Popup (Entrenador + Deportologo) ===
+    let activeExChatItem = null;
+    const exChatHistoryMap = {};
+
+    function getLocalExerciseHistory(exName) {
+      const targetKey = normExName(exName);
+      const list = Array.isArray(lastDashboard?.historial_entrenos) ? lastDashboard.historial_entrenos : [];
+      let matches = list.filter(w => normExName(w.ejercicio) === targetKey);
+      if (!matches.length) {
+        const tokens = targetKey.split(' ').filter(t => t.length >= 4);
+        if (tokens.length) {
+          matches = list.filter(w => {
+            const k = normExName(w.ejercicio);
+            return k && (k.includes(targetKey) || targetKey.includes(k) || tokens.filter(t => k.includes(t)).length >= Math.min(2, tokens.length));
+          });
+        }
+      }
+      return matches;
+    }
+
+    function openExerciseChatModal(idx) {
+      if (!checkSessionHealth()) return;
+      const item = planDisplayCache[idx];
+      if (!item) return;
+      const b = item.block || {};
+      const w = item.workoutRow || null;
+      const exName = (w && w.ejercicio) ? w.ejercicio : (b.ejercicio || 'Ejercicio');
+      activeExChatItem = { idx, exName, block: b, workoutRow: w, key: normExName(exName) };
+
+      document.getElementById('exChatTitle').textContent = exName;
+      const sr = w ? `${w.series || ''}x${w.reps || ''}` : (b.series_reps || '');
+      const ld = w ? (w.carga_texto || '') : (b.carga_sugerida || '');
+      document.getElementById('exChatSub').textContent = `🏋️ Entrenador + 🩺 Deportólogo · ${[sr, ld].filter(Boolean).join(' · ')}`;
+
+      const localHist = getLocalExerciseHistory(exName);
+      const pill = document.getElementById('exChatHistPill');
+      if (localHist.length) {
+        const last = localHist[localHist.length - 1];
+        const maxPain = localHist.reduce((m, r) => Math.max(m, Number(r.dolor_rodilla_0_10 || 0)), 0);
+        pill.innerHTML = `📈 <strong>${localHist.length} ${localHist.length === 1 ? 'registro previo' : 'registros previos'}</strong> · Último: ${escapeHtml(last.carga_texto || 'Sin carga')} (${escapeHtml(`${last.series || ''}x${last.reps || ''}`)}) · Dolor máx: ${maxPain}/10`;
+      } else {
+        pill.innerHTML = `🆕 <strong>Sin registros previos</strong> en este ejercicio · La consulta usará tu plan completo de hoy y tu contexto físico.`;
+      }
+
+      renderExerciseChatFeed();
+      document.getElementById('exChatInput').value = '';
+      document.getElementById('exerciseChatPopup').classList.remove('hidden');
+      setTimeout(() => document.getElementById('exChatInput')?.focus(), 80);
+    }
+
+    function closeExerciseChatModal() {
+      document.getElementById('exerciseChatPopup')?.classList.add('hidden');
+    }
+
+    function renderExerciseChatFeed() {
+      const feed = document.getElementById('exChatFeed');
+      if (!feed || !activeExChatItem) return;
+      const msgs = exChatHistoryMap[activeExChatItem.key] || [];
+      if (!msgs.length) {
+        feed.innerHTML = `<div style="text-align:center;color:var(--muted);font-size:.78rem;padding:24px 10px;">Haz una pregunta sobre <strong>${escapeHtml(activeExChatItem.exName)}</strong> o toca uno de los accesos rápidos de arriba.</div>`;
+        return;
+      }
+      feed.innerHTML = msgs.map(m => {
+        if (m.role === 'user') {
+          return `<div class="ex-chat-msg-user">${escapeHtml(m.text)}</div>`;
+        }
+        return `<div class="ex-chat-msg-ai">${m.resumen_historico ? `<div class="ex-chat-role-hist">📈 ${escapeHtml(m.resumen_historico)}</div>` : ''}${m.entrenador ? `<div class="ex-chat-role-ent"><strong style="color:#38bdf8;">🏋️ Entrenador:</strong> ${escapeHtml(m.entrenador)}</div>` : ''}${m.deportologo ? `<div class="ex-chat-role-dep"><strong style="color:#fbbf24;">🩺 Deportólogo:</strong> ${escapeHtml(m.deportologo)}</div>` : ''}</div>`;
+      }).join('');
+      feed.scrollTop = feed.scrollHeight;
+    }
+
+    function askQuickExerciseQuestion(qText) {
+      const inp = document.getElementById('exChatInput');
+      if (!inp) return;
+      inp.value = qText;
+      sendExerciseChat(document.getElementById('btnSendExChat'));
+    }
+
+    async function sendExerciseChat(btn) {
+      if (!activeExChatItem) return;
+      const inp = document.getElementById('exChatInput');
+      const pregunta = String(inp?.value || '').trim();
+      if (!pregunta) { showToast('Escribe tu pregunta primero.'); return; }
+
+      const key = activeExChatItem.key;
+      if (!exChatHistoryMap[key]) exChatHistoryMap[key] = [];
+      const priorForApi = exChatHistoryMap[key].slice(-6).map(m => m.role === 'user'
+        ? { rol: 'usuario', texto: m.text }
+        : { rol: 'entrenador+deportologo', entrenador: m.entrenador, deportologo: m.deportologo }
+      );
+
+      exChatHistoryMap[key].push({ role: 'user', text: pregunta });
+      inp.value = '';
+      renderExerciseChatFeed();
+
+      const feed = document.getElementById('exChatFeed');
+      const typingDiv = document.createElement('div');
+      typingDiv.id = 'exChatTyping';
+      typingDiv.className = 'ex-chat-msg-ai';
+      typingDiv.innerHTML = `<div style="color:var(--muted);font-size:.78rem;">Consultando al 🏋️ Entrenador y 🩺 Deportólogo con tu plan de hoy e histórico...</div>`;
+      feed.appendChild(typingDiv);
+      feed.scrollTop = feed.scrollHeight;
+
+      setBtnLoading(btn, true, '...');
+      try {
+        const d = await postApi({
+          action: 'exercise_chat',
+          ejercicio: activeExChatItem.exName,
+          bloque: activeExChatItem.block,
+          pregunta,
+          historial_chat: priorForApi
+        });
+        document.getElementById('exChatTyping')?.remove();
+        if (d.expired) return;
+        if (d.ok && d.respuesta) {
+          exChatHistoryMap[key].push({
+            role: 'ai',
+            entrenador: d.respuesta.entrenador || '',
+            deportologo: d.respuesta.deportologo || '',
+            resumen_historico: d.respuesta.resumen_historico || ''
+          });
+          if (d.respuesta.resumen_historico) {
+            const pill = document.getElementById('exChatHistPill');
+            if (pill) pill.innerHTML = `📈 ${escapeHtml(d.respuesta.resumen_historico)}`;
+          }
+          renderExerciseChatFeed();
+        } else {
+          exChatHistoryMap[key].pop();
+          renderExerciseChatFeed();
+        }
+      } catch (err) {
+        document.getElementById('exChatTyping')?.remove();
+        exChatHistoryMap[key].pop();
+        renderExerciseChatFeed();
+        showToast('Error de conexión al consultar.');
+      } finally {
+        setBtnLoading(btn, false);
+      }
+    }
   </script>
 </body>
 </html>
