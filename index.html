@@ -428,7 +428,27 @@
     function todayKey() { return lastDashboard?.fecha || new Date().toISOString().slice(0, 10); }
     function loadDoneSet() { try { return new Set(JSON.parse(localStorage.getItem('coach_done_' + todayKey()) || '[]')); } catch (_) { return new Set(); } }
     function saveDoneSet(set) { try { localStorage.setItem('coach_done_' + todayKey(), JSON.stringify([...set])); } catch (_) {} }
-    function toggleExerciseDone(idx, checked) { const set = loadDoneSet(); if (checked) set.add(idx); else set.delete(idx); saveDoneSet(set); if (lastDashboard) renderPlan(lastDashboard.plan_activo); }
+    function normExName(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim(); }
+    function rowIsoDate(fechaHora) { const s = String(fechaHora || '').trim(); const co = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); if (co) return `${co[3]}-${co[2].padStart(2,'0')}-${co[1].padStart(2,'0')}`; const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})/); return iso ? `${iso[1]}-${iso[2]}-${iso[3]}` : ''; }
+    function getTodayWorkoutMatches(ejercicio) { const key = normExName(ejercicio), today = todayKey(), list = Array.isArray(lastDashboard?.historial_entrenos) ? lastDashboard.historial_entrenos : []; return list.filter(w => rowIsoDate(w.fecha_hora) === today && normExName(w.ejercicio) === key); }
+    async function toggleExerciseDone(idx, checked, checkboxEl) {
+      const b = planBlocksCache[idx], set = loadDoneSet(); if (!b) return;
+      if (!checked) {
+        const ok = confirm(`¿Seguro que quieres desmarcar "${b.ejercicio}"?\n\nEsto eliminará su registro de hoy en tu historial.`);
+        if (!ok) { if (checkboxEl) checkboxEl.checked = true; return; }
+        set.delete(idx); saveDoneSet(set);
+        const matches = [...getTodayWorkoutMatches(b.ejercicio)].sort((a, c) => Number(c.rowIndex || 0) - Number(a.rowIndex || 0));
+        if (matches.length) {
+          let lastRes = null;
+          for (const m of matches) lastRes = await postApi({ action: 'delete_workout', rowIndex: Number(m.rowIndex) });
+          if (lastRes && lastRes.ok && lastRes.dashboard) { renderDashboard(lastRes.dashboard); return; }
+        }
+        if (lastDashboard) renderPlan(lastDashboard.plan_activo);
+        return;
+      }
+      if (checkboxEl) checkboxEl.checked = false;
+      openWorkoutModal(b);
+    }
     function cleanExerciseQuery(b) { return [b.ejercicio, b.maquina_o_equipo].filter(Boolean).join(' ').replace(/\([^)]*\)/g, ' ').trim() || 'ejercicio gimnasio'; }
     function buildYoutubeUrl(b) { return `https://www.youtube.com/results?search_query=${encodeURIComponent(cleanExerciseQuery(b) + ' forma correcta')}`; }
 
@@ -571,14 +591,15 @@
       const order = ['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'], todayName = lastDashboard?.dia_hoy || order[(new Date().getDay()+6)%7];
       if (!plan?.hoy) { todayEl.innerHTML = 'Sin plan activo.'; return; }
       const h = plan.hoy, bloques = h.bloques || []; planBlocksCache = bloques; const doneSet = loadDoneSet();
-      const doneCount = bloques.filter((b, i) => doneSet.has(i) || b.cumplido || b.extra_manual).length;
+      const isBlockDone = (b, i) => doneSet.has(i) || Boolean(b.cumplido) || Boolean(b.extra_manual) || getTodayWorkoutMatches(b.ejercicio).length > 0;
+      const doneCount = bloques.filter((b, i) => isBlockDone(b, i)).length;
       badge.textContent = `${doneCount}/${bloques.length}`;
       document.getElementById('planDayTitle').textContent = `${todayName} · ${h.enfoque || ''}`;
       document.getElementById('planDayMeta').textContent = `${h.duracion_min || 60} min · ${h.alerta_rodilla || ''}`;
       todayEl.innerHTML = bloques.map((b, idx) => {
-        const isDone = doneSet.has(idx) || Boolean(b.cumplido) || Boolean(b.extra_manual);
+        const isDone = isBlockDone(b, idx);
         const sec = parseDurationSec(b), t = sec > 0 ? ensureTimer(idx, sec) : null;
-        return `<div class="ex-card ${isDone?'done':''}"><div style="display:flex;justify-content:space-between;gap:8px;"><div><strong>${escapeHtml(b.ejercicio)}</strong>${b.extra_manual ? '<span class="slot-badge done" style="margin-left:6px;">✓ Extra cumplido</span>' : ''}<div style="font-size:.76rem;color:var(--muted);">${escapeHtml(b.series_reps || '')}</div><span class="ex-load-badge">${escapeHtml(b.carga_sugerida || '')}</span></div><label><input type="checkbox" ${isDone?'checked':''} onchange="toggleExerciseDone(${idx},this.checked)" /></label></div>${sec>0?`<div class="timer-bar"><span class="timer-clock" id="timer-val-${idx}">${fmtSec(t.remaining)}</span><div style="display:flex;gap:4px;"><button class="btn-t start" onclick="startTimer(${idx},${sec})">▶</button><button class="btn-t" onclick="pauseTimer(${idx})">❚❚</button><button class="btn-t" onclick="resetTimer(${idx},${sec})">↺</button><button class="btn-t" onclick="finishTimer(${idx})">✓</button></div></div>`:''}<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;"><button class="btn-action" onclick="openSearchPopup('google',${idx})">Imágenes</button><a class="btn-action" href="${buildYoutubeUrl(b)}" target="_blank" rel="noopener noreferrer">YouTube</a><button class="btn-action btn-ai" onclick="openWorkoutModal(planBlocksCache[${idx}])">+ Serie</button></div></div>`;
+        return `<div class="ex-card ${isDone?'done':''}"><div style="display:flex;justify-content:space-between;gap:8px;"><div><strong>${escapeHtml(b.ejercicio)}</strong>${b.extra_manual ? '<span class="slot-badge done" style="margin-left:6px;">✓ Extra cumplido</span>' : ''}<div style="font-size:.76rem;color:var(--muted);">${escapeHtml(b.series_reps || '')}</div><span class="ex-load-badge">${escapeHtml(b.carga_sugerida || '')}</span></div><label><input type="checkbox" ${isDone?'checked':''} onchange="toggleExerciseDone(${idx},this.checked,this)" /></label></div>${sec>0?`<div class="timer-bar"><span class="timer-clock" id="timer-val-${idx}">${fmtSec(t.remaining)}</span><div style="display:flex;gap:4px;"><button class="btn-t start" onclick="startTimer(${idx},${sec})">▶</button><button class="btn-t" onclick="pauseTimer(${idx})">❚❚</button><button class="btn-t" onclick="resetTimer(${idx},${sec})">↺</button><button class="btn-t" onclick="finishTimer(${idx})">✓</button></div></div>`:''}<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;"><button class="btn-action" onclick="openSearchPopup('google',${idx})">Imágenes</button><a class="btn-action" href="${buildYoutubeUrl(b)}" target="_blank" rel="noopener noreferrer">YouTube</a><button class="btn-action btn-ai" onclick="openWorkoutModal(planBlocksCache[${idx}])">+ Serie</button></div></div>`;
       }).join('');
       weekEl.innerHTML = (plan.semana || []).map(s => { const sum = String(s.resumen || ''), st = String(s.estado || '').toLowerCase(), isDone = st === 'completado' || /^completad[oa]/i.test(sum.trim()), isMissed = st === 'no_cumplido' || /^no\s+cumplid[oa]/i.test(sum.trim()), tag = isDone ? '<span class="slot-badge done" style="margin-left:6px;">✓ Cumplido</span>' : (isMissed ? '<span class="slot-badge pending" style="margin-left:6px;color:#fbbf24;">No cumplido</span>' : ''); return `<div class="ex-card ${isDone ? 'done' : ''}"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;"><div><strong>${escapeHtml(s.dia)}</strong>: ${escapeHtml(s.enfoque || '')}</div>${tag}</div><div style="color:var(--muted);font-size:.78rem;margin-top:4px;">${escapeHtml(sum)}</div></div>`; }).join('');
     }
