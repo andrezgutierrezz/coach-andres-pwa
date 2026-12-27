@@ -118,9 +118,10 @@
 
   <div id="appShell" class="hidden">
     <div class="top-bar">
-      <div>
+      <div style="min-width:0;">
         <div class="brand-title">Coach Guti AI</div>
         <div class="brand-sub" id="todayLabel">Hoy</div>
+        <div id="todayFocusLabel" style="font-size:.74rem;color:#94a3b8;margin-top:2px;"></div>
       </div>
       <div class="top-actions">
         <button class="btn-action icon-btn" title="Actualizar" aria-label="Actualizar" onclick="refreshDashboardWithLoader(this)">↻</button>
@@ -194,9 +195,9 @@
         <p id="nutriSummary" style="font-size:.78rem;color:var(--muted);margin:0 0 10px;"></p>
         <div class="slot-list" id="nutriCasaBox"></div>
         <div class="ex-card" style="margin-top:12px;" id="card-adjust-home">
-          <label>Ajustar menú en casa (siempre en gramos)</label>
+          <label>Ajustar menú de hoy en casa (en gramos · no cambia el plan semanal)</label>
           <textarea id="homeCriteria" rows="2" placeholder="Ej: Solo tengo atún, huevos y arroz"></textarea>
-          <button class="btn-action btn-accent full-width" style="margin-top:8px;" onclick="adjustMenuWithLoader('home', this)"><span>Actualizar menú en casa</span></button>
+          <button class="btn-action btn-accent full-width" style="margin-top:8px;" onclick="adjustMenuWithLoader('home', this)"><span>Actualizar menú de hoy</span></button>
         </div>
         <div id="nutriFueraBox"></div>
         <button class="btn-action btn-warn full-width" style="margin-top:8px;" onclick="adjustMenuWithLoader('outside', this)"><span>Domicilios cerca de mi ubicación</span></button>
@@ -227,14 +228,21 @@
     <section id="tab-menu" class="hidden">
       <div class="card">
         <div class="card-header">
-          <h2 class="card-title">Plan Alimenticio Semanal</h2>
-          <button class="btn-action btn-accent" onclick="adjustMenuWithLoader('both', this)">Generar / Actualizar</button>
+          <div>
+            <h2 class="card-title">Plan Alimenticio Semanal</h2>
+            <div id="menuWeekRangeLabel" style="font-size:.72rem;color:var(--muted);">Automático · Rota cada lunes</div>
+          </div>
+          <span class="slot-badge done">Automático</span>
         </div>
-        <div id="weeklyMealPlanBox"><div style="color:var(--muted);font-size:.8rem;">Pulsa "Generar / Actualizar" o ✦ Recalcular para armar los 7 días en gramos.</div></div>
+        <div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;">
+          <button class="btn-action btn-ai" id="btnMenuCurrWeek" onclick="setMenuWeekTab('current')">Semana actual</button>
+          <button class="btn-action" id="btnMenuNextWeek" onclick="setMenuWeekTab('next')">Semana siguiente · Mercado</button>
+        </div>
+        <div id="weeklyMealPlanBox"><div style="color:var(--muted);font-size:.8rem;">Cargando plan semanal...</div></div>
       </div>
       <div class="card">
         <div class="card-header">
-          <h2 class="card-title">Lista del Mercado (Semanal)</h2>
+          <h2 class="card-title" id="groceryTitle">Lista del Mercado (Semanal)</h2>
           <div style="display:flex;align-items:center;gap:6px;"><span id="groceryCountBadge" class="slot-badge pending">0 items</span><button class="btn-t" onclick="clearGroceryChecks()">Limpiar ✓</button></div>
         </div>
         <div id="groceryListBox"><div style="color:var(--muted);font-size:.8rem;">Sin lista generada todavía.</div></div>
@@ -245,7 +253,12 @@
       <details class="acc" open>
         <summary>Seguimiento y Gráficas</summary>
         <div class="acc-body">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;flex-wrap:wrap;">
+          <div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;">
+            <button class="btn-action btn-ai" data-chart-tab="nutri" onclick="setChartTab('nutri', this)">Calorías</button>
+            <button class="btn-action" data-chart-tab="act" onclick="setChartTab('act', this)">Entreno</button>
+            <button class="btn-action" data-chart-tab="peso" onclick="setChartTab('peso', this)">Peso</button>
+          </div>
+          <div id="chartMetricControls" style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;flex-wrap:wrap;">
             <div style="display:flex;gap:4px;">
               <button class="btn-action btn-ai" id="btnMetricAbs" onclick="setMetricMode('abs', this)">#</button>
               <button class="btn-action" id="btnMetricPct" onclick="setMetricMode('pct', this)">% Obj</button>
@@ -262,11 +275,20 @@
             <button class="btn-action" data-range="3M" onclick="setRange('3M', this)">3M</button>
             <button class="btn-action" data-range="6M" onclick="setRange('6M', this)">6M</button>
             <button class="btn-action" data-range="1Y" onclick="setRange('1Y', this)">1Y</button>
+            <button class="btn-action" data-range="ALL" onclick="setRange('ALL', this)">Todo</button>
           </div>
-          <div style="font-size:.72rem;color:var(--muted);margin-bottom:4px;">Nutrición (verde = consumido · línea = meta)</div>
-          <canvas id="chartNutri"></canvas>
-          <div style="font-size:.72rem;color:var(--muted);margin:10px 0 4px;">Actividad física (azul = kcal quemadas · línea = meta)</div>
-          <canvas id="chartAct"></canvas>
+          <div id="chartNutriWrap">
+            <div style="font-size:.72rem;color:var(--muted);margin-bottom:4px;">Nutrición (verde = consumido · línea = meta)</div>
+            <canvas id="chartNutri"></canvas>
+          </div>
+          <div id="chartActWrap" class="hidden">
+            <div style="font-size:.72rem;color:var(--muted);margin-bottom:4px;">Actividad física (azul = kcal quemadas · línea = meta)</div>
+            <canvas id="chartAct"></canvas>
+          </div>
+          <div id="chartPesoWrap" class="hidden">
+            <div id="pesoSummaryLabel" style="font-size:.74rem;color:#c084fc;margin-bottom:6px;font-weight:700;">Evolución de peso</div>
+            <canvas id="chartPeso"></canvas>
+          </div>
         </div>
       </details>
 
@@ -432,7 +454,7 @@
     const SESSION_STORAGE_KEY = 'coach_guti_session_v1';
     const TIMER_STORAGE_KEY = 'coach_timers_v2';
     let idToken = '', pendingAction = null, lastDashboard = null, currentMealSlot = null;
-    let planBlocksCache = [], photoFilesQueue = [], examFilesQueue = [], chatFilesQueue = [], progFilesQueue = [], woFilesQueue = [], woPhotoAnalyzed = false, granularity = 'diario', rangeCode = '1W', metricMode = 'abs';
+    let planBlocksCache = [], photoFilesQueue = [], examFilesQueue = [], chatFilesQueue = [], progFilesQueue = [], woFilesQueue = [], woPhotoAnalyzed = false, granularity = 'diario', rangeCode = '1W', metricMode = 'abs', chartTab = 'nutri', menuWeekTab = 'current';
     let audioCtx = null;
     const timers = loadTimersState(), mealSlotsStore = {};
 
@@ -704,10 +726,50 @@
     async function sendChatBoard(btn) { const inp = document.getElementById('chatInput'), msg = inp.value.trim(); if (!msg && !chatFilesQueue.length) return; const c = document.getElementById('card-chat'); createLocalOverlay(c, 'Leyendo archivos y debatiendo...'); setBtnLoading(btn, true); try { const attachments = await filesToTransientAttachments(chatFilesQueue); const d = await postApi({ action: 'chat_board', message: msg, attachments }); if (d.ok) { inp.value = ''; chatFilesQueue = []; renderQueue('chat'); renderChatFeed(d.messages || []); if (d.dashboard) renderDashboard(d.dashboard); } } finally { removeLocalOverlay(c); setBtnLoading(btn, false); } }
     function renderChatFeed(msgs) { const el = document.getElementById('chatFeed'); el.innerHTML = msgs.map(m => { const isUser = m.agente === 'usuario', isGen = m.agente === 'general'; return `<div class="chat-msg ${isUser ? 'user' : (isGen ? 'general' : 'board')}"><div class="chat-agent">${escapeHtml(m.agente)} · ${escapeHtml(m.fecha_hora || '')}</div><div>${escapeHtml(m.respuesta || m.entrada || '')}</div></div>`; }).join(''); el.scrollTop = el.scrollHeight; }
 
+    const MONTHS_ES = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+    function formatDateEs(iso, includeYear) {
+      if (!iso || !/^\d{4}-\d{2}-\d{2}/.test(iso)) return '';
+      const [y, m, d] = iso.slice(0, 10).split('-').map(Number);
+      return `${d} ${MONTHS_ES[(m || 1) - 1] || ''}${includeYear ? ' ' + y : ''}`;
+    }
+    function addDaysIsoClient(iso, delta) {
+      if (!iso) return '';
+      const dt = new Date(iso + 'T12:00:00Z');
+      dt.setUTCDate(dt.getUTCDate() + Number(delta || 0));
+      return dt.toISOString().slice(0, 10);
+    }
+    function mondayOfWeekClient(iso) {
+      if (!iso) return '';
+      const dt = new Date(iso + 'T12:00:00Z');
+      const day = dt.getUTCDay();
+      dt.setUTCDate(dt.getUTCDate() + (day === 0 ? -6 : 1 - day));
+      return dt.toISOString().slice(0, 10);
+    }
+    function dayNameToOffset(name) {
+      const n = String(name || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      if (n.startsWith('lun')) return 0;
+      if (n.startsWith('mar')) return 1;
+      if (n.startsWith('mie')) return 2;
+      if (n.startsWith('jue')) return 3;
+      if (n.startsWith('vie')) return 4;
+      if (n.startsWith('sab')) return 5;
+      if (n.startsWith('dom')) return 6;
+      return -1;
+    }
+
+    function setChartTab(tab, btn) {
+      chartTab = tab;
+      document.querySelectorAll('[data-chart-tab]').forEach(b => b.classList.toggle('btn-ai', b.getAttribute('data-chart-tab') === tab));
+      document.getElementById('chartNutriWrap').classList.toggle('hidden', tab !== 'nutri');
+      document.getElementById('chartActWrap').classList.toggle('hidden', tab !== 'act');
+      document.getElementById('chartPesoWrap').classList.toggle('hidden', tab !== 'peso');
+      document.getElementById('chartMetricControls').classList.toggle('hidden', tab === 'peso');
+      renderCharts();
+    }
     function setMetricMode(m, btn) { metricMode = m; document.getElementById('btnMetricAbs').classList.toggle('btn-ai', m === 'abs'); document.getElementById('btnMetricPct').classList.toggle('btn-ai', m === 'pct'); renderCharts(); }
     function setGranularity(g, btn) { granularity = g; document.querySelectorAll('[data-gran]').forEach(b => b.classList.toggle('btn-ai', b === btn)); renderCharts(); }
     function setRange(r, btn) { rangeCode = r; document.querySelectorAll('[data-range]').forEach(b => b.classList.toggle('btn-ai', b === btn)); renderCharts(); }
-    function rangeDays(r) { return { '1W':7,'2W':14,'1M':30,'3M':90,'6M':180,'1Y':365 }[r] || 7; }
+    function rangeDays(r) { return { '1W':7,'2W':14,'1M':30,'3M':90,'6M':180,'1Y':365,'ALL':36500 }[r] || 7; }
     function drawChart(canvasId, items, valKey, pctKey, goalKey, color) {
       const cv = document.getElementById(canvasId); if (!cv) return;
       const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -730,7 +792,70 @@
         ctx.fillStyle = '#94a3b8'; ctx.fillText((it.fecha || it.semana_inicio || '').slice(5), x + bw / 2, cssH - 6);
       });
     }
-    function renderCharts() { if (!lastDashboard) return; const cut = new Date(Date.now() - rangeDays(rangeCode)*86400000).toISOString().slice(0, 10); const src = granularity === 'diario' ? (lastDashboard.series_diarias || []).filter(r => r.fecha >= cut) : (lastDashboard.series_semanales || []).filter(r => r.semana_inicio >= cut); drawChart('chartNutri', src, 'kcal', 'cumplimiento_pct', 'meta_kcal', '#10b981'); drawChart('chartAct', src, 'kcal_quemadas', 'cumplimiento_burn_pct', 'meta_quemadas', '#38bdf8'); }
+    function drawWeightChart(items, goalKg) {
+      const cv = document.getElementById('chartPeso'), lbl = document.getElementById('pesoSummaryLabel');
+      if (!cv) return;
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const cssW = Math.max(300, cv.clientWidth || 340), cssH = 200;
+      cv.width = Math.round(cssW * dpr); cv.height = Math.round(cssH * dpr);
+      const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, cssW, cssH);
+      if (!items.length) {
+        if (lbl) lbl.textContent = `Sin registros de peso en este rango · Meta: ${goalKg} kg`;
+        ctx.fillStyle = '#94a3b8'; ctx.font = '12px sans-serif'; ctx.fillText('Registra tu peso en Check-in para ver la curva.', 16, 100);
+        return;
+      }
+      const first = items[0], last = items[items.length - 1];
+      const delta = Number((last.peso_kg - first.peso_kg).toFixed(1));
+      const deltaTxt = items.length > 1 ? ` · Cambio: ${delta > 0 ? '+' : ''}${delta} kg` : '';
+      if (lbl) lbl.textContent = `Último: ${last.peso_kg} kg (${formatDateEs(last.fecha, false)}) · Meta: ${goalKg} kg${deltaTxt}`;
+
+      const vals = items.map(x => Number(x.peso_kg));
+      const minV = Math.min(...vals, goalKg) - 1.5;
+      const maxV = Math.max(...vals, goalKg) + 1.5;
+      const span = Math.max(1, maxV - minV);
+      const padL = 34, padR = 24, padT = 24, padB = 26;
+      const w = cssW - padL - padR, h = cssH - padT - padB;
+      const yOf = v => padT + h - ((v - minV) / span) * h;
+      const xOf = i => items.length === 1 ? padL + w / 2 : padL + (i / (items.length - 1)) * w;
+
+      const gy = yOf(goalKg);
+      ctx.strokeStyle = 'rgba(245,158,11,.75)'; ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo(padL, gy); ctx.lineTo(cssW - padR, gy); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = '#fbbf24'; ctx.font = '10px sans-serif'; ctx.textAlign = 'left';
+      ctx.fillText(`Meta ${goalKg} kg`, padL + 4, Math.max(12, gy - 5));
+
+      if (items.length > 1) {
+        ctx.strokeStyle = '#c084fc'; ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        items.forEach((it, i) => { const x = xOf(i), y = yOf(it.peso_kg); if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
+        ctx.stroke();
+        ctx.lineWidth = 1;
+      }
+
+      items.forEach((it, i) => {
+        const x = xOf(i), y = yOf(it.peso_kg), isLast = i === items.length - 1;
+        ctx.beginPath(); ctx.arc(x, y, isLast ? 5.5 : 4, 0, Math.PI * 2);
+        ctx.fillStyle = isLast ? '#10b981' : '#c084fc'; ctx.fill();
+        ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.lineWidth = 1;
+        ctx.fillStyle = isLast ? '#34d399' : '#e2e8f0'; ctx.font = isLast ? 'bold 11px sans-serif' : '10px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(`${it.peso_kg} kg`, x, Math.max(14, y - 9));
+        ctx.fillStyle = '#94a3b8'; ctx.font = '10px sans-serif';
+        ctx.fillText(formatDateEs(it.fecha, false), x, cssH - 8);
+      });
+    }
+    function renderCharts() {
+      if (!lastDashboard) return;
+      const cut = rangeCode === 'ALL' ? '2000-01-01' : new Date(Date.now() - rangeDays(rangeCode)*86400000).toISOString().slice(0, 10);
+      const src = granularity === 'diario' ? (lastDashboard.series_diarias || []).filter(r => r.fecha >= cut) : (lastDashboard.series_semanales || []).filter(r => r.semana_inicio >= cut);
+      if (chartTab === 'nutri') drawChart('chartNutri', src, 'kcal', 'cumplimiento_pct', 'meta_kcal', '#10b981');
+      else if (chartTab === 'act') drawChart('chartAct', src, 'kcal_quemadas', 'cumplimiento_burn_pct', 'meta_quemadas', '#38bdf8');
+      else {
+        const pesoAll = Array.isArray(lastDashboard.series_peso) ? lastDashboard.series_peso : [];
+        const pesoFiltered = pesoAll.filter(p => p.fecha >= cut);
+        drawWeightChart(pesoFiltered.length ? pesoFiltered : pesoAll, Number(lastDashboard.peso_objetivo_kg || 75));
+      }
+    }
 
     function renderPlan(plan) {
       const todayEl = document.getElementById('planTodayCards'), weekEl = document.getElementById('planWeekCards'), badge = document.getElementById('planProgressBadge');
@@ -772,9 +897,20 @@
       planDisplayCache = displayItems;
       planBlocksCache = displayItems.map(it => it.block);
       const doneCount = displayItems.filter(it => Boolean(it.workoutRow)).length;
-      badge.textContent = `${doneCount}/${displayItems.length}`;
-      document.getElementById('planDayTitle').textContent = `${todayName} · ${h.enfoque || ''}`;
+      const totalCount = displayItems.length;
+      badge.textContent = `${doneCount}/${totalCount}`;
+      badge.className = (totalCount > 0 && doneCount >= totalCount) ? 'slot-badge done' : 'slot-badge pending';
+      const todayShortDate = formatDateEs(todayIso, false);
+      document.getElementById('planDayTitle').textContent = `${todayName} ${todayShortDate} · ${h.enfoque || ''}`;
       document.getElementById('planDayMeta').textContent = `${h.duracion_min || 60} min · ${h.alerta_rodilla || ''}`;
+      const focusEl = document.getElementById('todayFocusLabel');
+      if (focusEl) {
+        const isFullyDone = totalCount > 0 && doneCount >= totalCount;
+        const stHtml = isFullyDone
+          ? `<span style="color:#34d399;font-weight:700;">✓ Cumplido (${doneCount}/${totalCount})</span>`
+          : `<span style="color:#fbbf24;font-weight:700;">Pendiente (${doneCount}/${totalCount})</span>`;
+        focusEl.innerHTML = `${escapeHtml(h.enfoque || 'Entreno del día')} · ${stHtml}`;
+      }
 
       todayEl.innerHTML = displayItems.map((item, idx) => {
         const b = item.block, w = item.workoutRow, isDone = Boolean(w);
@@ -787,27 +923,78 @@
         return `<div class="ex-card ${isDone?'done':''}"><div style="display:flex;justify-content:space-between;gap:8px;"><div><strong>${escapeHtml(titleText)}</strong>${item.isExtra ? '<span class="slot-badge done" style="margin-left:6px;">✓ Extra</span>' : ''}<div style="font-size:.76rem;color:var(--muted);">${escapeHtml(srText)}</div><span class="ex-load-badge">${escapeHtml(loadText)}</span></div><label><input type="checkbox" ${isDone?'checked':''} onchange="toggleExerciseDone(${idx},this.checked,this)" /></label></div>${sec>0?`<div class="timer-bar"><span style="font-size:.72rem;color:var(--muted);">${td.isRest ? '⏱ Descanso' : '⏱ Tiempo'}</span><span class="timer-clock" id="timer-val-${idx}">${fmtSec(t.remaining)}</span><div style="display:flex;gap:4px;"><button class="btn-t start" onclick="startTimer(${idx},${sec})">▶</button><button class="btn-t" onclick="pauseTimer(${idx})">❚❚</button><button class="btn-t" onclick="resetTimer(${idx},${sec})">↺</button>${td.isRest ? '' : `<button class="btn-t" onclick="finishTimer(${idx})">✓</button>`}</div></div>`:''}<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;"><button class="btn-action" onclick="openSearchPopup('google',${idx})">Imágenes</button><a class="btn-action" href="${buildYoutubeUrl(b)}" target="_blank" rel="noopener noreferrer">YouTube</a><button class="btn-action btn-ai" onclick="openWorkoutModal(planBlocksCache[${idx}])">${isDone ? '+ Otra serie' : 'Registrar'}</button>${isDone ? `<button class="btn-action" title="Editar registro" onclick="editTodayExercise(${idx})">✎ Editar</button>` : ''}</div></div>`;
       }).join('');
 
-      weekEl.innerHTML = (plan.semana || []).map(s => { const sum = String(s.resumen || ''), st = String(s.estado || '').toLowerCase(), isDone = st === 'completado' || /^completad[oa]/i.test(sum.trim()), isMissed = st === 'no_cumplido' || /^no\s+cumplid[oa]/i.test(sum.trim()), tag = isDone ? '<span class="slot-badge done" style="margin-left:6px;">✓ Cumplido</span>' : (isMissed ? '<span class="slot-badge pending" style="margin-left:6px;color:#fbbf24;">No cumplido</span>' : ''); return `<div class="ex-card ${isDone ? 'done' : ''}"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;"><div><strong>${escapeHtml(s.dia)}</strong>: ${escapeHtml(s.enfoque || '')}</div>${tag}</div><div style="color:var(--muted);font-size:.78rem;margin-top:4px;">${escapeHtml(sum)}</div></div>`; }).join('');
+      const weekStartIso = mondayOfWeekClient(todayIso);
+      weekEl.innerHTML = (plan.semana || []).map((s, sIdx) => {
+        const off = dayNameToOffset(s.dia);
+        const dayIso = weekStartIso ? addDaysIsoClient(weekStartIso, off >= 0 ? off : sIdx) : '';
+        const dateTag = dayIso ? ` ${formatDateEs(dayIso, false)}` : '';
+        const sum = String(s.resumen || ''), st = String(s.estado || '').toLowerCase(), isDone = st === 'completado' || /^completad[oa]/i.test(sum.trim()), isMissed = st === 'no_cumplido' || /^no\s+cumplid[oa]/i.test(sum.trim()), tag = isDone ? '<span class="slot-badge done" style="margin-left:6px;">✓ Cumplido</span>' : (isMissed ? '<span class="slot-badge pending" style="margin-left:6px;color:#fbbf24;">No cumplido</span>' : '');
+        return `<div class="ex-card ${isDone ? 'done' : ''}"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;"><div><strong>${escapeHtml(s.dia)}${escapeHtml(dateTag)}</strong>: ${escapeHtml(s.enfoque || '')}</div>${tag}</div><div style="color:var(--muted);font-size:.78rem;margin-top:4px;">${escapeHtml(sum)}</div></div>`;
+      }).join('');
     }
 
-    const GROCERY_CHECK_KEY = 'coach_grocery_checked_v1';
-    function loadGroceryChecks() { try { return JSON.parse(localStorage.getItem(GROCERY_CHECK_KEY) || '{}'); } catch (_) { return {}; } }
-    function toggleGroceryCheck(key, checked) { const m = loadGroceryChecks(); if (checked) m[key] = true; else delete m[key]; localStorage.setItem(GROCERY_CHECK_KEY, JSON.stringify(m)); if (lastDashboard?.nutricion) renderWeeklyMenuAndGroceries(lastDashboard.nutricion); }
-    function clearGroceryChecks() { localStorage.removeItem(GROCERY_CHECK_KEY); if (lastDashboard?.nutricion) renderWeeklyMenuAndGroceries(lastDashboard.nutricion); showToast('Lista desmarcada'); }
+    function groceryStorageKey(weekStart) { return `coach_grocery_checked_${weekStart || menuWeekTab}`; }
+    function loadGroceryChecks(weekStart) { try { return JSON.parse(localStorage.getItem(groceryStorageKey(weekStart)) || '{}'); } catch (_) { return {}; } }
+    function toggleGroceryCheck(weekStart, key, checked) { const m = loadGroceryChecks(weekStart); if (checked) m[key] = true; else delete m[key]; localStorage.setItem(groceryStorageKey(weekStart), JSON.stringify(m)); if (lastDashboard?.nutricion) renderWeeklyMenuAndGroceries(lastDashboard.nutricion); }
+    function clearGroceryChecks() {
+      const n = lastDashboard?.nutricion || {};
+      const ws = menuWeekTab === 'next' ? (n.semana_siguiente_inicio || lastDashboard?.semana_siguiente_inicio || 'next') : (n.semana_actual_inicio || lastDashboard?.semana_actual_inicio || 'current');
+      localStorage.removeItem(groceryStorageKey(ws));
+      if (lastDashboard?.nutricion) renderWeeklyMenuAndGroceries(lastDashboard.nutricion);
+      showToast('Lista desmarcada');
+    }
+    function setMenuWeekTab(tab) {
+      menuWeekTab = tab;
+      document.getElementById('btnMenuCurrWeek')?.classList.toggle('btn-ai', tab === 'current');
+      document.getElementById('btnMenuNextWeek')?.classList.toggle('btn-ai', tab === 'next');
+      if (lastDashboard?.nutricion) renderWeeklyMenuAndGroceries(lastDashboard.nutricion);
+    }
     function renderWeeklyMenuAndGroceries(n) {
-      const wBox = document.getElementById('weeklyMealPlanBox'), gBox = document.getElementById('groceryListBox'), gBadge = document.getElementById('groceryCountBadge'), sem = Array.isArray(n.semana_alimenticia) ? n.semana_alimenticia : [];
-      wBox.innerHTML = sem.length ? sem.map(d => `<div class="ex-card"><strong>${escapeHtml(d.dia || '')}</strong><div style="font-size:.76rem;color:#cbd5e1;margin-top:4px;"><div><b>Desayuno:</b> ${escapeHtml(d.desayuno || '')}</div><div><b>Pre-entreno:</b> ${escapeHtml(d.pre_entreno || '')}</div><div><b>Almuerzo:</b> ${escapeHtml(d.almuerzo || '')}</div><div><b>Snack:</b> ${escapeHtml(d.snack || '')}</div><div><b>Cena:</b> ${escapeHtml(d.cena || '')}</div></div></div>`).join('') : '<div style="color:var(--muted);font-size:.8rem;">Pulsa "Generar / Actualizar" para crear el plan de 7 días.</div>';
-      const list = Array.isArray(n.lista_mercado) ? n.lista_mercado : [], checks = loadGroceryChecks();
+      const wBox = document.getElementById('weeklyMealPlanBox'), gBox = document.getElementById('groceryListBox'), gBadge = document.getElementById('groceryCountBadge');
+      const rangeLbl = document.getElementById('menuWeekRangeLabel'), gTitle = document.getElementById('groceryTitle');
+      const isNext = menuWeekTab === 'next';
+      const currStart = n.semana_actual_inicio || lastDashboard?.semana_actual_inicio || mondayOfWeekClient(todayKey());
+      const nextStart = n.semana_siguiente_inicio || lastDashboard?.semana_siguiente_inicio || addDaysIsoClient(currStart, 7);
+      const activeStart = isNext ? nextStart : currStart;
+      const activeEnd = activeStart ? addDaysIsoClient(activeStart, 6) : '';
+      const sem = isNext ? (Array.isArray(n.semana_siguiente_alimenticia) ? n.semana_siguiente_alimenticia : []) : (Array.isArray(n.semana_alimenticia) ? n.semana_alimenticia : []);
+      const list = isNext ? (Array.isArray(n.lista_mercado_siguiente) ? n.lista_mercado_siguiente : []) : (Array.isArray(n.lista_mercado) ? n.lista_mercado : []);
+
+      const btnCurr = document.getElementById('btnMenuCurrWeek'), btnNext = document.getElementById('btnMenuNextWeek');
+      if (btnCurr && currStart) btnCurr.textContent = `Semana actual (${formatDateEs(currStart, false)} – ${formatDateEs(addDaysIsoClient(currStart, 6), false)})`;
+      if (btnNext && nextStart) btnNext.textContent = `Semana siguiente (${formatDateEs(nextStart, false)} – ${formatDateEs(addDaysIsoClient(nextStart, 6), false)}) · Mercado`;
+      if (rangeLbl) rangeLbl.textContent = isNext
+        ? `Semana siguiente (${formatDateEs(activeStart, false)} – ${formatDateEs(activeEnd, false)}) · Se genera automáticamente cada viernes`
+        : `Semana actual (${formatDateEs(activeStart, false)} – ${formatDateEs(activeEnd, false)}) · Rota automáticamente el lunes`;
+      if (gTitle) gTitle.textContent = isNext ? 'Lista del Mercado (Semana siguiente)' : 'Lista del Mercado (Semana actual)';
+
+      if (!sem.length) {
+        wBox.innerHTML = isNext
+          ? '<div class="ex-card" style="color:var(--muted);font-size:.82rem;">La semana siguiente y su lista de mercado se generan automáticamente a partir del <b>viernes</b> para que puedas mercar el fin de semana.</div>'
+          : '<div style="color:var(--muted);font-size:.8rem;">Se generará automáticamente al actualizar el tablero.</div>';
+      } else {
+        wBox.innerHTML = sem.map((d, idx) => {
+          const off = dayNameToOffset(d.dia);
+          const dayIso = activeStart ? addDaysIsoClient(activeStart, off >= 0 ? off : idx) : '';
+          const dTag = dayIso ? ` ${formatDateEs(dayIso, false)}` : '';
+          return `<div class="ex-card"><strong>${escapeHtml(d.dia || '')}${escapeHtml(dTag)}</strong><div style="font-size:.76rem;color:#cbd5e1;margin-top:4px;"><div><b>Desayuno:</b> ${escapeHtml(d.desayuno || '')}</div><div><b>Pre-entreno:</b> ${escapeHtml(d.pre_entreno || '')}</div><div><b>Almuerzo:</b> ${escapeHtml(d.almuerzo || '')}</div><div><b>Snack:</b> ${escapeHtml(d.snack || '')}</div><div><b>Cena:</b> ${escapeHtml(d.cena || '')}</div></div></div>`;
+        }).join('');
+      }
+
+      const checks = loadGroceryChecks(activeStart);
       const checkedCount = list.filter(i => checks[normExName(i.item || '')]).length;
       gBadge.textContent = `${checkedCount}/${list.length} items`; gBadge.className = list.length ? 'slot-badge done' : 'slot-badge pending';
-      gBox.innerHTML = list.length ? list.map(i => { const k = normExName(i.item || ''), ck = Boolean(checks[k]); return `<div class="slot-card ${ck ? 'done grocery-done' : ''}" onclick="toggleGroceryCheck('${k.replace(/'/g,"\\'")}',${!ck})"><div style="display:flex;align-items:center;gap:10px;"><input type="checkbox" style="width:18px;height:18px;accent-color:var(--accent);" ${ck?'checked':''} onclick="event.stopPropagation();toggleGroceryCheck('${k.replace(/'/g,"\\'")}',this.checked)" /><div><strong>${escapeHtml(i.item || '')}</strong><div style="font-size:.72rem;color:var(--muted);">${escapeHtml(i.categoria || 'Mercado')}</div></div></div><span class="slot-badge done">${escapeHtml(i.cantidad || '')}</span></div>`; }).join('') : '<div style="color:var(--muted);font-size:.8rem;">Sin lista generada todavía.</div>';
+      gBox.innerHTML = list.length
+        ? list.map(i => { const k = normExName(i.item || ''), ck = Boolean(checks[k]), wsEsc = String(activeStart || '').replace(/'/g, "\\'"); return `<div class="slot-card ${ck ? 'done grocery-done' : ''}" onclick="toggleGroceryCheck('${wsEsc}','${k.replace(/'/g,"\\'")}',${!ck})"><div style="display:flex;align-items:center;gap:10px;"><input type="checkbox" style="width:18px;height:18px;accent-color:var(--accent);" ${ck?'checked':''} onclick="event.stopPropagation();toggleGroceryCheck('${wsEsc}','${k.replace(/'/g,"\\'")}',this.checked)" /><div><strong>${escapeHtml(i.item || '')}</strong><div style="font-size:.72rem;color:var(--muted);">${escapeHtml(i.categoria || 'Mercado')}</div></div></div><span class="slot-badge done">${escapeHtml(i.cantidad || '')}</span></div>`; }).join('')
+        : `<div style="color:var(--muted);font-size:.8rem;">${isNext ? 'Disponible automáticamente desde el viernes.' : 'Sin lista generada todavía.'}</div>`;
     }
     function renderHistories(meals, workouts) { const mBox = document.getElementById('mealHistoryBox'), wBox = document.getElementById('workoutHistoryBox'); mBox.innerHTML = (meals || []).length ? meals.map(m => `<div class="ex-card" style="padding:10px;"><div style="display:flex;justify-content:space-between;gap:6px;"><strong>${escapeHtml(m.fecha_hora)} · ${escapeHtml(m.momento)}</strong><div style="display:flex;gap:4px;"><button class="btn-t" onclick='openEditMealModal(${JSON.stringify(m).replace(/'/g,"&#39;")})'>✎</button><button class="btn-t" style="color:#f87171;" onclick="deleteHistoryItem('meal',${m.rowIndex})">🗑</button></div></div><div style="font-size:.76rem;color:#cbd5e1;margin-top:3px;">${escapeHtml(m.resumen)}</div><div style="font-size:.72rem;color:#34d399;">${Math.round(m.kcal||0)} kcal · P ${m.proteina_g||0}g · C ${m.carbs_g||0}g · G ${m.grasa_g||0}g</div></div>`).join('') : '<div style="color:var(--muted);font-size:.8rem;">Sin comidas registradas.</div>'; wBox.innerHTML = (workouts || []).length ? workouts.map(w => `<div class="ex-card" style="padding:10px;"><div style="display:flex;justify-content:space-between;gap:6px;"><strong>${escapeHtml(w.fecha_hora)} · ${escapeHtml(w.ejercicio)}</strong><div style="display:flex;gap:4px;"><button class="btn-t" onclick='openWorkoutModal(null,${JSON.stringify(w).replace(/'/g,"&#39;")})'>✎</button><button class="btn-t" style="color:#f87171;" onclick="deleteHistoryItem('workout',${w.rowIndex})">🗑</button></div></div><div style="font-size:.74rem;color:#38bdf8;">${escapeHtml(w.series)}x${escapeHtml(w.reps)} · ${escapeHtml(w.carga_texto)} · RPE ${escapeHtml(w.rpe)} · Dolor ${w.dolor_rodilla_0_10||0}/10</div></div>`).join('') : '<div style="color:var(--muted);font-size:.8rem;">Sin ejercicios registrados.</div>'; }
     function renderProgressPhotos(list) { const el = document.getElementById('progList'), badge = document.getElementById('progPhotoBadge'); if (!el) return; const items = Array.isArray(list) ? [...list].reverse() : []; if (!items.length) { if (badge) badge.textContent = 'Sin fotos'; el.innerHTML = '<div style="font-size:.78rem;color:var(--muted);">Sin registros fotográficos aún.</div>'; return; } if (badge) { badge.className = 'slot-badge done'; badge.textContent = `${items.length} reg.`; } el.innerHTML = items.map(p => { const urls = String(p.drive_urls || '').split('|').map(u => u.trim()).filter(Boolean), links = urls.map((u, i) => `<a class="btn-action" style="padding:3px 8px;font-size:.7rem;" href="${escapeHtml(u)}" target="_blank" rel="noopener noreferrer">Foto ${i + 1} ↗</a>`).join(' '); return `<div class="ex-card" style="margin-bottom:8px;"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;"><strong>${escapeHtml(p.fecha || '')} · ${escapeHtml(p.angulos || '')}</strong><div style="display:flex;gap:4px;">${links}</div></div><div style="font-size:.76rem;color:#cbd5e1;margin-top:6px;"><div><strong style="color:#34d399;">Nutriólogo:</strong> ${escapeHtml(p.lectura_nutriologo || '')}</div><div><strong style="color:#38bdf8;">Entrenador:</strong> ${escapeHtml(p.lectura_entrenador || '')}</div><div><strong style="color:#fbbf24;">Deportólogo:</strong> ${escapeHtml(p.lectura_deportologo || '')}</div><div><strong style="color:#c084fc;">Coach:</strong> ${escapeHtml(p.lectura_coach || '')}</div><div style="margin-top:4px;"><strong style="color:#10b981;">General:</strong> ${escapeHtml(p.lectura_general || '')}</div></div></div>`; }).join(''); }
 
     function renderDashboard(d) {
       if (!d) return; lastDashboard = d;
-      document.getElementById('todayLabel').textContent = `${d.dia_hoy || 'Hoy'} · Coach Guti AI`;
+      const pesoHdr = d.peso_actual_kg ? ` · ${d.peso_actual_kg} kg` : '';
+      document.getElementById('todayLabel').textContent = `${d.dia_hoy || 'Hoy'} ${formatDateEs(d.fecha || todayKey(), true)}${pesoHdr}`;
       const t = d.totales_hoy || {}, n = d.nutricion || {}, s = d.saldo_restante || {};
       const metaKcal = Number(n.meta_kcal) > 0 ? Number(n.meta_kcal) : 1800, metaProt = Number(n.meta_proteina_g) > 0 ? Number(n.meta_proteina_g) : 150, metaCarb = Number(n.meta_carbs_g) > 0 ? Number(n.meta_carbs_g) : 165, metaFat = Number(n.meta_grasa_g) > 0 ? Number(n.meta_grasa_g) : 55;
       document.getElementById('m-kcal-val').textContent = Math.round(t.kcal || 0);
