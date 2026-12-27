@@ -339,14 +339,14 @@
         <label>Ejercicio</label><input id="woName" type="text" placeholder="Ej: Press inclinado en máquina" />
         <div class="row-2">
           <div><label>Series</label><input id="woSets" type="number" min="1" value="3" /></div>
-          <div><label>Reps</label><input id="woReps" type="text" placeholder="10-12" /></div>
+          <div><label>Reps / Duración</label><input id="woReps" type="text" placeholder="Ej: 10 o 10 min" /></div>
         </div>
         <div class="row-2">
           <div><label>Peso / Carga</label><input id="woLoadVal" type="number" step="0.5" placeholder="Ej: 40" /></div>
           <div><label>Unidad</label><select id="woLoadUnit"><option value="lb">lb</option><option value="kg">kg</option></select></div>
         </div>
         <div class="row-2">
-          <div><label>RPE (1-10)</label><input id="woRpe" type="number" min="1" max="10" value="7" /></div>
+          <div><label>Esfuerzo RPE (1-10)</label><input id="woRpe" type="number" min="1" max="10" step="0.5" value="7" placeholder="7=moderado, 10=límite" /></div>
           <div><label>Dolor rodilla (0-10)</label><input id="woPain" type="number" min="0" max="10" value="0" /></div>
         </div>
         <button class="btn-action btn-accent full-width" style="margin-top:12px;" onclick="submitWorkoutModal(this)">Confirmar y guardar</button>
@@ -436,25 +436,32 @@
     function getTodayWorkoutMatches(ejercicio) { const key = normExName(ejercicio), today = todayKey(), list = Array.isArray(lastDashboard?.historial_entrenos) ? lastDashboard.historial_entrenos : []; return list.filter(w => rowIsoDate(w.fecha_hora) === today && normExName(w.ejercicio) === key); }
     function normalizeMomentoFront(m) { const s = String(m || '').trim().toLowerCase(); if (['desayuno','pre_entreno','almuerzo','snack','cena'].includes(s)) return s; if (['merienda','onces','media_manana'].includes(s)) return 'snack'; return 'snack'; }
     function getTodayMealMatches(momentoKey) { const today = todayKey(), list = Array.isArray(lastDashboard?.historial_comidas) ? lastDashboard.historial_comidas : []; return list.filter(m => rowIsoDate(m.fecha_hora) === today && normalizeMomentoFront(m.momento) === momentoKey).sort((a, b) => Number(b.rowIndex || 0) - Number(a.rowIndex || 0)); }
-    function editTodayExercise(idx) { const b = planBlocksCache[idx]; if (!b) return; const matches = [...getTodayWorkoutMatches(b.ejercicio)].sort((a, c) => Number(c.rowIndex || 0) - Number(a.rowIndex || 0)); if (matches.length) openWorkoutModal(b, matches[0]); else openWorkoutModal(b); }
+    let planDisplayCache = [];
+    function editTodayExercise(idx) {
+      const item = planDisplayCache[idx];
+      if (!item) return;
+      if (item.workoutRow) openWorkoutModal(item.block, item.workoutRow);
+      else openWorkoutModal(item.block);
+    }
     function editTodayMeal(momentoKey) { const matches = getTodayMealMatches(momentoKey); if (matches.length) openEditMealModal(matches[0]); else { openMealForm(); document.getElementById('momento').value = momentoKey; } }
     async function toggleExerciseDone(idx, checked, checkboxEl) {
-      const b = planBlocksCache[idx], set = loadDoneSet(); if (!b) return;
+      const item = planDisplayCache[idx];
+      if (!item) return;
+      const label = item.workoutRow ? item.workoutRow.ejercicio : item.block.ejercicio;
       if (!checked) {
-        const ok = confirm(`¿Seguro que quieres desmarcar "${b.ejercicio}"?\n\nEsto eliminará su registro de hoy en tu historial.`);
-        if (!ok) { if (checkboxEl) checkboxEl.checked = true; return; }
-        set.delete(idx); saveDoneSet(set);
-        const matches = [...getTodayWorkoutMatches(b.ejercicio)].sort((a, c) => Number(c.rowIndex || 0) - Number(a.rowIndex || 0));
-        if (matches.length) {
-          let lastRes = null;
-          for (const m of matches) lastRes = await postApi({ action: 'delete_workout', rowIndex: Number(m.rowIndex) });
-          if (lastRes && lastRes.ok && lastRes.dashboard) { renderDashboard(lastRes.dashboard); return; }
+        const msg = item.isExtra
+          ? `¿Seguro que quieres desmarcar "${label}"?\n\nEsto eliminará este registro de tu historial y del plan de hoy.`
+          : `¿Seguro que quieres desmarcar "${label}"?\n\nEsto eliminará este registro de tu historial y volverá a quedar pendiente.`;
+        if (!confirm(msg)) { if (checkboxEl) checkboxEl.checked = true; return; }
+        if (item.workoutRow && item.workoutRow.rowIndex) {
+          const res = await postApi({ action: 'delete_workout', rowIndex: Number(item.workoutRow.rowIndex) });
+          if (res && res.ok && res.dashboard) { renderDashboard(res.dashboard); return; }
         }
         if (lastDashboard) renderPlan(lastDashboard.plan_activo);
         return;
       }
       if (checkboxEl) checkboxEl.checked = false;
-      openWorkoutModal(b);
+      openWorkoutModal(item.block);
     }
     function cleanExerciseQuery(b) { return [b.ejercicio, b.maquina_o_equipo].filter(Boolean).join(' ').replace(/\([^)]*\)/g, ' ').trim() || 'ejercicio gimnasio'; }
     function buildYoutubeUrl(b) { return `https://www.youtube.com/results?search_query=${encodeURIComponent(cleanExerciseQuery(b) + ' forma correcta')}`; }
@@ -478,7 +485,7 @@
     function startTimer(idx, targetSec) { unlockAudio(); const t = ensureTimer(idx, targetSec); if (t.running) return; if (t.remaining <= 0) t.remaining = targetSec; t.running = true; t.endAt = Date.now() + t.remaining * 1000; saveTimersState(); syncAllTimersUi(); }
     function pauseTimer(idx) { const t = timers[idx]; if (!t || !t.running) return; t.remaining = Math.max(0, (t.endAt - Date.now()) / 1000); t.running = false; t.endAt = 0; saveTimersState(); syncAllTimersUi(); }
     function resetTimer(idx, targetSec) { timers[idx] = { targetSec, remaining: targetSec, running: false, endAt: 0 }; saveTimersState(); syncAllTimersUi(); }
-    function finishTimer(idx) { const t = timers[idx]; if (t) { t.running = false; t.remaining = 0; t.endAt = 0; saveTimersState(); } const b = planBlocksCache[idx]; if (b) { const s = loadDoneSet(); s.add(idx); saveDoneSet(s); openWorkoutModal(b); if (lastDashboard) renderPlan(lastDashboard.plan_activo); } }
+    function finishTimer(idx) { const t = timers[idx]; if (t) { t.running = false; t.remaining = 0; t.endAt = 0; saveTimersState(); } const b = planBlocksCache[idx]; if (b) openWorkoutModal(b); }
     function syncAllTimersUi() { const now = Date.now(); Object.keys(timers).forEach(k => { const t = timers[k]; if (t && t.running && t.endAt) { const left = Math.max(0, (t.endAt - now) / 1000); t.remaining = left; if (left > 0 && left <= 5 && Math.floor(left) !== t._lastBeep) { t._lastBeep = Math.floor(left); playBeep(880, 0.12); } if (left <= 0) { playBeep(1200, 0.4); setTimeout(() => playBeep(1200, 0.4), 450); t.running = false; t.endAt = 0; saveTimersState(); } } const el = document.getElementById(`timer-val-${k}`); if (el) el.textContent = fmtSec(t.remaining); }); }
 
     function createLocalOverlay(el, msg) { if (!el) return; removeLocalOverlay(el); el.style.position = 'relative'; const ov = document.createElement('div'); ov.className = 'loading-overlay'; ov.innerHTML = `<div class="spinner-lg"></div><span>${escapeHtml(msg)}</span>`; el.appendChild(ov); }
@@ -598,17 +605,57 @@
       const todayEl = document.getElementById('planTodayCards'), weekEl = document.getElementById('planWeekCards'), badge = document.getElementById('planProgressBadge');
       const order = ['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'], todayName = lastDashboard?.dia_hoy || order[(new Date().getDay()+6)%7];
       if (!plan?.hoy) { todayEl.innerHTML = 'Sin plan activo.'; return; }
-      const h = plan.hoy, bloques = h.bloques || []; planBlocksCache = bloques; const doneSet = loadDoneSet();
-      const isBlockDone = (b, i) => doneSet.has(i) || Boolean(b.cumplido) || Boolean(b.extra_manual) || getTodayWorkoutMatches(b.ejercicio).length > 0;
-      const doneCount = bloques.filter((b, i) => isBlockDone(b, i)).length;
-      badge.textContent = `${doneCount}/${bloques.length}`;
+      const h = plan.hoy;
+      const baseBloques = (h.bloques || []).filter(b => b && !b.extra_manual);
+      const todayIso = todayKey();
+      const todayWorkouts = (Array.isArray(lastDashboard?.historial_entrenos) ? lastDashboard.historial_entrenos : [])
+        .filter(w => rowIsoDate(w.fecha_hora) === todayIso)
+        .sort((a, b) => Number(a.rowIndex || 0) - Number(b.rowIndex || 0));
+
+      const usedRows = new Set();
+      const displayItems = [];
+
+      baseBloques.forEach(b => {
+        const key = normExName(b.ejercicio);
+        const matches = todayWorkouts.filter(w => !usedRows.has(w.rowIndex) && normExName(w.ejercicio) === key);
+        if (!matches.length) {
+          displayItems.push({ block: b, workoutRow: null, isExtra: false });
+        } else {
+          matches.forEach((w, mIdx) => {
+            usedRows.add(w.rowIndex);
+            displayItems.push({ block: b, workoutRow: w, isExtra: mIdx > 0 });
+          });
+        }
+      });
+
+      todayWorkouts.forEach(w => {
+        if (usedRows.has(w.rowIndex)) return;
+        usedRows.add(w.rowIndex);
+        displayItems.push({
+          block: { ejercicio: w.ejercicio, maquina_o_equipo: w.gimnasio || '', series_reps: `${w.series || ''}x${w.reps || ''}`, carga_sugerida: w.carga_texto || '' },
+          workoutRow: w,
+          isExtra: true
+        });
+      });
+
+      planDisplayCache = displayItems;
+      planBlocksCache = displayItems.map(it => it.block);
+      const doneCount = displayItems.filter(it => Boolean(it.workoutRow)).length;
+      badge.textContent = `${doneCount}/${displayItems.length}`;
       document.getElementById('planDayTitle').textContent = `${todayName} · ${h.enfoque || ''}`;
       document.getElementById('planDayMeta').textContent = `${h.duracion_min || 60} min · ${h.alerta_rodilla || ''}`;
-      todayEl.innerHTML = bloques.map((b, idx) => {
-        const isDone = isBlockDone(b, idx);
+
+      todayEl.innerHTML = displayItems.map((item, idx) => {
+        const b = item.block, w = item.workoutRow, isDone = Boolean(w);
+        const titleText = w ? w.ejercicio : b.ejercicio;
+        const srText = w ? `${w.series || ''}x${w.reps || ''}` : (b.series_reps || '');
+        const loadText = w
+          ? [w.carga_texto || 'Sin carga', w.rpe !== '' && w.rpe !== undefined ? `RPE ${w.rpe}` : '', `Dolor ${w.dolor_rodilla_0_10 || 0}/10`].filter(Boolean).join(' · ')
+          : (b.carga_sugerida || '');
         const sec = parseDurationSec(b), t = sec > 0 ? ensureTimer(idx, sec) : null;
-        return `<div class="ex-card ${isDone?'done':''}"><div style="display:flex;justify-content:space-between;gap:8px;"><div><strong>${escapeHtml(b.ejercicio)}</strong>${b.extra_manual ? '<span class="slot-badge done" style="margin-left:6px;">✓ Extra cumplido</span>' : ''}<div style="font-size:.76rem;color:var(--muted);">${escapeHtml(b.series_reps || '')}</div><span class="ex-load-badge">${escapeHtml(b.carga_sugerida || '')}</span></div><label><input type="checkbox" ${isDone?'checked':''} onchange="toggleExerciseDone(${idx},this.checked,this)" /></label></div>${sec>0?`<div class="timer-bar"><span class="timer-clock" id="timer-val-${idx}">${fmtSec(t.remaining)}</span><div style="display:flex;gap:4px;"><button class="btn-t start" onclick="startTimer(${idx},${sec})">▶</button><button class="btn-t" onclick="pauseTimer(${idx})">❚❚</button><button class="btn-t" onclick="resetTimer(${idx},${sec})">↺</button><button class="btn-t" onclick="finishTimer(${idx})">✓</button></div></div>`:''}<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;"><button class="btn-action" onclick="openSearchPopup('google',${idx})">Imágenes</button><a class="btn-action" href="${buildYoutubeUrl(b)}" target="_blank" rel="noopener noreferrer">YouTube</a><button class="btn-action btn-ai" onclick="openWorkoutModal(planBlocksCache[${idx}])">+ Serie</button>${isDone && getTodayWorkoutMatches(b.ejercicio).length ? `<button class="btn-action" title="Editar registro" onclick="editTodayExercise(${idx})">✎ Editar</button>` : ''}</div></div>`;
+        return `<div class="ex-card ${isDone?'done':''}"><div style="display:flex;justify-content:space-between;gap:8px;"><div><strong>${escapeHtml(titleText)}</strong>${item.isExtra ? '<span class="slot-badge done" style="margin-left:6px;">✓ Extra</span>' : ''}<div style="font-size:.76rem;color:var(--muted);">${escapeHtml(srText)}</div><span class="ex-load-badge">${escapeHtml(loadText)}</span></div><label><input type="checkbox" ${isDone?'checked':''} onchange="toggleExerciseDone(${idx},this.checked,this)" /></label></div>${sec>0?`<div class="timer-bar"><span class="timer-clock" id="timer-val-${idx}">${fmtSec(t.remaining)}</span><div style="display:flex;gap:4px;"><button class="btn-t start" onclick="startTimer(${idx},${sec})">▶</button><button class="btn-t" onclick="pauseTimer(${idx})">❚❚</button><button class="btn-t" onclick="resetTimer(${idx},${sec})">↺</button><button class="btn-t" onclick="finishTimer(${idx})">✓</button></div></div>`:''}<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;"><button class="btn-action" onclick="openSearchPopup('google',${idx})">Imágenes</button><a class="btn-action" href="${buildYoutubeUrl(b)}" target="_blank" rel="noopener noreferrer">YouTube</a><button class="btn-action btn-ai" onclick="openWorkoutModal(planBlocksCache[${idx}])">+ Serie</button>${isDone ? `<button class="btn-action" title="Editar registro" onclick="editTodayExercise(${idx})">✎ Editar</button>` : ''}</div></div>`;
       }).join('');
+
       weekEl.innerHTML = (plan.semana || []).map(s => { const sum = String(s.resumen || ''), st = String(s.estado || '').toLowerCase(), isDone = st === 'completado' || /^completad[oa]/i.test(sum.trim()), isMissed = st === 'no_cumplido' || /^no\s+cumplid[oa]/i.test(sum.trim()), tag = isDone ? '<span class="slot-badge done" style="margin-left:6px;">✓ Cumplido</span>' : (isMissed ? '<span class="slot-badge pending" style="margin-left:6px;color:#fbbf24;">No cumplido</span>' : ''); return `<div class="ex-card ${isDone ? 'done' : ''}"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;"><div><strong>${escapeHtml(s.dia)}</strong>: ${escapeHtml(s.enfoque || '')}</div>${tag}</div><div style="color:var(--muted);font-size:.78rem;margin-top:4px;">${escapeHtml(sum)}</div></div>`; }).join('');
     }
 
