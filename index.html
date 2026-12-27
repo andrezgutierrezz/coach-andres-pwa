@@ -97,6 +97,11 @@
     details.acc[open] > summary::after { transform:rotate(90deg); }
     details.acc .acc-body { padding:0 16px 16px; }
     .grocery-done { opacity:.55; text-decoration:line-through; }
+    .file-input-hidden { position:absolute; width:1px; height:1px; opacity:0; pointer-events:none; }
+    .upload-trigger { display:flex; align-items:center; justify-content:center; gap:8px; width:100%; padding:11px 14px; border-radius:12px; border:1.5px dashed rgba(56,189,248,.45); background:rgba(56,189,248,.07); color:#e2e8f0; font-size:.82rem; font-weight:700; cursor:pointer; transition:all .15s ease; text-transform:none; margin:4px 0 6px; position:relative; }
+    .upload-trigger:hover, .upload-trigger:active { background:rgba(56,189,248,.16); border-color:#38bdf8; color:#fff; }
+    .upload-trigger svg { width:18px; height:18px; flex-shrink:0; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+    .chat-msg.chef { border-color:rgba(245,158,11,.45); background:rgba(245,158,11,.08); }
     .hidden { display:none !important; }
   </style>
 </head>
@@ -170,7 +175,7 @@
       <label>Fecha/hora (opcional, retroactivo)</label>
       <input id="mealDateOpt" type="datetime-local" />
       <label>Detalle</label><textarea id="note" placeholder="Ej: 180 g pechuga + 120 g arroz o fotos de etiquetas"></textarea>
-      <label>Fotos efímeras (se evalúan juntas, no se guardan)</label><input id="photo" type="file" accept="image/*" multiple />
+      <label class="upload-trigger"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg><span>Subir o tomar fotos de la comida (no se guardan)</span><input id="photo" class="file-input-hidden" type="file" accept="image/*" multiple /></label>
       <div id="photoQueue" class="file-chips"></div>
       <button class="btn-action btn-accent full-width" style="margin-top:10px;" onclick="submitMealEventWithLoader(this)"><span>Analizar juntas y guardar</span></button>
     </div>
@@ -222,6 +227,20 @@
         </div>
         <button class="btn-action full-width" id="toggleWeekBtn" onclick="toggleWeek()" style="margin-top:12px;">Ocultar resto de la semana</button>
         <div id="planWeekCards" style="margin-top:8px;"></div>
+      </div>
+      <div class="card" id="planFocusStrategyCard">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Enfoque y Progresión Semanal</h2>
+            <div style="font-size:.72rem;color:var(--muted);">Postura conjunta de Entrenador y Deportólogo</div>
+          </div>
+          <span class="slot-badge done">Mejora continua</span>
+        </div>
+        <div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;">
+          <button class="btn-action btn-ai" id="btnPlanFocusCurr" onclick="setPlanFocusTab('current')">Semana actual</button>
+          <button class="btn-action" id="btnPlanFocusNext" onclick="setPlanFocusTab('next')">Próxima semana</button>
+        </div>
+        <div id="planFocusStrategyBox"><div style="color:var(--muted);font-size:.8rem;">Cargando postura de Entrenador y Deportólogo...</div></div>
       </div>
     </section>
 
@@ -330,8 +349,7 @@
           </select>
           <label>Notas (opcional)</label>
           <textarea id="progNote" rows="2" placeholder="Ej: Ayunas, retención leve, 81.9 kg"></textarea>
-          <label>Fotos de progreso (múltiples)</label>
-          <input id="progFile" type="file" accept="image/*" multiple />
+          <label class="upload-trigger"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg><span>Subir fotos de progreso (múltiples ángulos)</span><input id="progFile" class="file-input-hidden" type="file" accept="image/*" multiple /></label>
           <div id="progQueue" class="file-chips"></div>
           <button class="btn-action btn-ai full-width" style="margin-top:8px;" onclick="submitProgressPhotosWithLoader(this)"><span>Guardar en Drive y evaluar en junta</span></button>
           <div id="progList" style="margin-top:10px;"></div>
@@ -341,7 +359,7 @@
       <details class="acc" id="card-exams">
         <summary>Exámenes médicos</summary>
         <div class="acc-body">
-          <input id="examFile" type="file" accept="application/pdf,image/*" multiple />
+          <label class="upload-trigger"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg><span>Adjuntar examen médico (PDF o imagen)</span><input id="examFile" class="file-input-hidden" type="file" accept="application/pdf,image/*" multiple /></label>
           <div id="examQueue" class="file-chips"></div>
           <button class="btn-action btn-ai full-width" style="margin-top:8px;" onclick="submitExamWithLoader(this)"><span>Analizar y guardar</span></button>
           <pre id="examList" style="margin-top:8px;"></pre>
@@ -357,14 +375,13 @@
     <section id="tab-chat" class="hidden">
       <div class="card" id="card-chat">
         <div class="card-header">
-          <h2 class="card-title">Sala de juntas · General + Agentes</h2>
+          <h2 class="card-title">Sala de juntas · General + Nutriólogo + Chef + Entrenador + Deportólogo + Coach</h2>
           <button class="btn-action" onclick="loadChatHistory()">↻</button>
         </div>
         <div id="chatFeed" class="chat-feed"></div>
         <label>Mensaje para la junta</label>
         <textarea id="chatInput" rows="2" placeholder="Pregunta o pide cambios; puedes adjuntar varios archivos transitorios."></textarea>
-        <label>Archivos transitorios (imágenes o PDF, no se guardan)</label>
-        <input id="chatFile" type="file" accept="image/*,application/pdf" multiple />
+        <label class="upload-trigger"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg><span>Adjuntar fotos o PDF para la junta (no se guardan)</span><input id="chatFile" class="file-input-hidden" type="file" accept="image/*,application/pdf" multiple /></label>
         <div id="chatQueue" class="file-chips"></div>
         <button class="btn-action btn-accent full-width" style="margin-top:8px;" onclick="sendChatBoard(this)"><span>Evaluar todo y decidir</span></button>
       </div>
@@ -382,8 +399,7 @@
       <div class="popup-body" style="overflow:auto;">
         <input type="hidden" id="woRowIndex" value="" />
         <div style="background:var(--card-inner);border:1px solid var(--border);border-radius:10px;padding:10px;margin-bottom:10px;">
-          <label style="margin-top:0;">📷 Foto de máquina / discos / pantalla (análisis efímero, no se guarda)</label>
-          <input id="woPhoto" type="file" accept="image/*" multiple style="margin-top:4px;" />
+          <label class="upload-trigger" style="margin-top:0;"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg><span>Tomar o subir foto de máquina / discos / pantalla (efímera)</span><input id="woPhoto" class="file-input-hidden" type="file" accept="image/*" multiple /></label>
           <div id="woPhotoQueue" class="file-chips"></div>
           <button type="button" class="btn-action btn-ai full-width" style="margin-top:8px;" onclick="analyzeWorkoutPhoto(this)"><span>✦ Analizar foto y completar campos</span></button>
           <div id="woAiHint" style="display:none;margin-top:8px;font-size:.78rem;color:var(--accent);line-height:1.35;"></div>
@@ -469,7 +485,7 @@
     const SESSION_STORAGE_KEY = 'coach_guti_session_v1';
     const TIMER_STORAGE_KEY = 'coach_timers_v2';
     let idToken = '', pendingAction = null, lastDashboard = null, currentMealSlot = null;
-    let planBlocksCache = [], photoFilesQueue = [], examFilesQueue = [], chatFilesQueue = [], progFilesQueue = [], woFilesQueue = [], woPhotoAnalyzed = false, granularity = 'diario', rangeCode = '1W', metricMode = 'abs', chartTab = 'nutri', menuWeekTab = 'current', mealPrepBatchTab = 'tanda1', woCurrentSuggestion = null, woRejectedSuggestions = [];
+    let planBlocksCache = [], photoFilesQueue = [], examFilesQueue = [], chatFilesQueue = [], progFilesQueue = [], woFilesQueue = [], woPhotoAnalyzed = false, granularity = 'diario', rangeCode = '1W', metricMode = 'abs', chartTab = 'nutri', menuWeekTab = 'current', mealPrepBatchTab = 'tanda1', planFocusTab = 'current', woCurrentSuggestion = null, woRejectedSuggestions = [];
     let audioCtx = null;
     const timers = loadTimersState(), mealSlotsStore = {};
 
@@ -780,7 +796,7 @@
 
     async function loadChatHistory() { const d = await postApi({ action: 'chat_history' }); if (d.ok) renderChatFeed(d.messages || []); }
     async function sendChatBoard(btn) { const inp = document.getElementById('chatInput'), msg = inp.value.trim(); if (!msg && !chatFilesQueue.length) return; const c = document.getElementById('card-chat'); createLocalOverlay(c, 'Leyendo archivos y debatiendo...'); setBtnLoading(btn, true); try { const attachments = await filesToTransientAttachments(chatFilesQueue); const d = await postApi({ action: 'chat_board', message: msg, attachments }); if (d.ok) { inp.value = ''; chatFilesQueue = []; renderQueue('chat'); renderChatFeed(d.messages || []); if (d.dashboard) renderDashboard(d.dashboard); } } finally { removeLocalOverlay(c); setBtnLoading(btn, false); } }
-    function renderChatFeed(msgs) { const el = document.getElementById('chatFeed'); el.innerHTML = msgs.map(m => { const isUser = m.agente === 'usuario', isGen = m.agente === 'general'; return `<div class="chat-msg ${isUser ? 'user' : (isGen ? 'general' : 'board')}"><div class="chat-agent">${escapeHtml(m.agente)} · ${escapeHtml(m.fecha_hora || '')}</div><div>${escapeHtml(m.respuesta || m.entrada || '')}</div></div>`; }).join(''); el.scrollTop = el.scrollHeight; }
+    function renderChatFeed(msgs) { const el = document.getElementById('chatFeed'); el.innerHTML = msgs.map(m => { const ag = String(m.agente || '').toLowerCase(), isUser = ag === 'usuario', isGen = ag === 'general', isChef = ag === 'chef'; const cls = isUser ? 'user' : (isGen ? 'general' : (isChef ? 'chef' : 'board')); const agLabel = isChef ? '👨‍🍳 chef' : (m.agente || 'agente'); return `<div class="chat-msg ${cls}"><div class="chat-agent">${escapeHtml(agLabel)} · ${escapeHtml(m.fecha_hora || '')}</div><div>${escapeHtml(m.respuesta || m.entrada || '')}</div></div>`; }).join(''); el.scrollTop = el.scrollHeight; }
 
     const MONTHS_ES = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
     function formatDateEs(iso, includeYear) {
@@ -980,13 +996,56 @@
       }).join('');
 
       const weekStartIso = mondayOfWeekClient(todayIso);
+      const completedDates = new Set();
+      (Array.isArray(lastDashboard?.historial_entrenos) ? lastDashboard.historial_entrenos : []).forEach(w => {
+        const iso = rowIsoDate(w.fecha_hora);
+        if (iso) completedDates.add(iso);
+      });
+      (Array.isArray(lastDashboard?.series_diarias) ? lastDashboard.series_diarias : []).forEach(sd => {
+        if (sd.fecha && (Number(sd.tiempo_min || 0) > 0 || Number(sd.kcal_quemadas || 0) > 0)) completedDates.add(sd.fecha);
+      });
+
       weekEl.innerHTML = (plan.semana || []).map((s, sIdx) => {
         const off = dayNameToOffset(s.dia);
         const dayIso = weekStartIso ? addDaysIsoClient(weekStartIso, off >= 0 ? off : sIdx) : '';
         const dateTag = dayIso ? ` ${formatDateEs(dayIso, false)}` : '';
-        const sum = String(s.resumen || ''), st = String(s.estado || '').toLowerCase(), isDone = st === 'completado' || /^completad[oa]/i.test(sum.trim()), isMissed = st === 'no_cumplido' || /^no\s+cumplid[oa]/i.test(sum.trim()), tag = isDone ? '<span class="slot-badge done" style="margin-left:6px;">✓ Cumplido</span>' : (isMissed ? '<span class="slot-badge pending" style="margin-left:6px;color:#fbbf24;">No cumplido</span>' : '');
+        const sum = String(s.resumen || ''), st = String(s.estado || '').toLowerCase();
+        const isTodayRow = dayIso === todayIso;
+        const isDone = isTodayRow
+          ? (totalCount > 0 && doneCount >= totalCount)
+          : (completedDates.has(dayIso) || st === 'completado' || /^completad[oa]/i.test(sum.trim()));
+        const isMissed = !isDone && (st === 'no_cumplido' || /^no\s+cumplid[oa]/i.test(sum.trim()));
+        const tag = isDone
+          ? '<span class="slot-badge done" style="margin-left:6px;">✓ Cumplido</span>'
+          : (isMissed ? '<span class="slot-badge pending" style="margin-left:6px;color:#fbbf24;">No cumplido</span>' : (isTodayRow ? `<span class="slot-badge pending" style="margin-left:6px;">Hoy (${doneCount}/${totalCount})</span>` : ''));
         return `<div class="ex-card ${isDone ? 'done' : ''}"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;"><div><strong>${escapeHtml(s.dia)}${escapeHtml(dateTag)}</strong>: ${escapeHtml(s.enfoque || '')}</div>${tag}</div><div style="color:var(--muted);font-size:.78rem;margin-top:4px;">${escapeHtml(sum)}</div></div>`;
       }).join('');
+      renderPlanFocusStrategy(plan.enfoque_semanal, weekStartIso);
+    }
+
+    function setPlanFocusTab(tab) {
+      planFocusTab = tab;
+      document.getElementById('btnPlanFocusCurr')?.classList.toggle('btn-ai', tab === 'current');
+      document.getElementById('btnPlanFocusNext')?.classList.toggle('btn-ai', tab === 'next');
+      if (lastDashboard?.plan_activo) renderPlanFocusStrategy(lastDashboard.plan_activo.enfoque_semanal, mondayOfWeekClient(todayKey()));
+    }
+    function renderPlanFocusStrategy(ef, currStart) {
+      const box = document.getElementById('planFocusStrategyBox');
+      if (!box) return;
+      const nextStart = currStart ? addDaysIsoClient(currStart, 7) : '';
+      const btnC = document.getElementById('btnPlanFocusCurr'), btnN = document.getElementById('btnPlanFocusNext');
+      if (btnC && currStart) btnC.textContent = `Semana actual (${formatDateEs(currStart, false)} – ${formatDateEs(addDaysIsoClient(currStart, 6), false)})`;
+      if (btnN && nextStart) btnN.textContent = `Próxima semana (${formatDateEs(nextStart, false)} – ${formatDateEs(addDaysIsoClient(nextStart, 6), false)})`;
+      const block = ef ? (planFocusTab === 'next' ? ef.proxima_semana : ef.semana_actual) : null;
+      if (!block) {
+        box.innerHTML = '<div style="color:var(--muted);font-size:.8rem;">Se generará automáticamente al actualizar o recalcular el plan.</div>';
+        return;
+      }
+      box.innerHTML = `<div class="ex-card" style="background:rgba(56,189,248,.06);border-color:rgba(56,189,248,.28);">
+        <div style="font-weight:800;font-size:.88rem;color:#f8fafc;margin-bottom:8px;">🎯 ${escapeHtml(block.titulo || (planFocusTab === 'next' ? 'Enfoque próxima semana' : 'Enfoque semana actual'))}</div>
+        <div style="font-size:.78rem;color:#cbd5e1;margin-bottom:8px;"><strong style="color:#38bdf8;">🏋️ Entrenador (progresión y mejora):</strong><br/>${escapeHtml(block.postura_entrenador || 'Sin detalle aún.')}</div>
+        <div style="font-size:.78rem;color:#cbd5e1;"><strong style="color:#fbbf24;">🩺 Deportólogo (cuidado articular y recuperación):</strong><br/>${escapeHtml(block.postura_deportologo || 'Sin detalle aún.')}</div>
+      </div>`;
     }
 
     function groceryStorageKey(weekStart) { return `coach_grocery_checked_${weekStart || menuWeekTab}`; }
