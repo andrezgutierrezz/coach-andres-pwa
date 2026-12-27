@@ -1,1030 +1,1259 @@
-<!doctype html>
-<html lang="es">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="theme-color" content="#090d16" />
-  <link rel="manifest" href="manifest.webmanifest" />
-  <title>Coach Guti AI</title>
-  <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <style>
-    :root { --bg:#090d16; --card:#111827; --card-inner:#162032; --border:#1f2937; --text:#f8fafc; --muted:#94a3b8; --accent:#10b981; --blue:#0284c7; --blue-light:#38bdf8; --warn:#f59e0b; --warn-bg:rgba(245,158,11,.1); --danger:#ef4444; }
-    * { box-sizing:border-box; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; -webkit-tap-highlight-color:transparent; }
-    body { margin:0; padding:16px 16px 110px; background:var(--bg); color:var(--text); font-size:.9rem; line-height:1.5; }
-    .login-screen { min-height:calc(100vh - 80px); display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; gap:16px; padding:24px; }
-    .login-card { width:100%; max-width:420px; background:var(--card); border:1px solid var(--border); border-radius:20px; padding:28px 22px; box-shadow:0 16px 40px rgba(0,0,0,.45); }
-    .login-pill { display:inline-block; padding:4px 12px; border-radius:999px; background:rgba(16,185,129,.14); color:#34d399; font-size:.74rem; font-weight:700; margin-bottom:10px; }
-    .login-chips { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin:14px 0 20px; }
-    .login-chip { padding:5px 10px; border-radius:10px; background:var(--card-inner); border:1px solid var(--border); font-size:.74rem; color:#cbd5e1; }
-    .top-bar { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px; padding-bottom:10px; border-bottom:1px solid var(--border); flex-wrap:wrap; }
-    .brand-title { font-size:1.2rem; font-weight:800; letter-spacing:-.3px; }
-    .brand-sub { font-size:.75rem; color:var(--muted); }
-    .top-actions { display:flex; align-items:center; gap:8px; }
-    .btn-action { position:relative; display:inline-flex; align-items:center; justify-content:center; gap:6px; padding:8px 12px; border-radius:10px; border:1px solid var(--border); background:#141c2e; color:var(--text); font-size:.78rem; font-weight:700; cursor:pointer; text-decoration:none; }
-    .icon-btn { width:38px; height:38px; padding:0; border-radius:12px; }
-    .btn-ai { background:linear-gradient(135deg,#0369a1,#0284c7); border-color:#38bdf8; color:#fff; }
-    .btn-accent { background:linear-gradient(135deg,#047857,#10b981); border-color:#34d399; color:#fff; }
-    .btn-warn { background:var(--warn-bg); border-color:var(--warn); color:#fbbf24; }
-    .full-width { width:100%; padding:12px; font-size:.88rem; }
-    .local-spinner { display:inline-block; width:14px; height:14px; border:2px solid rgba(255,255,255,.3); border-top-color:#fff; border-radius:50%; animation:spin .6s linear infinite; }
-    @keyframes spin { to { transform:rotate(360deg); } }
-    .loading-overlay { position:absolute; inset:0; background:rgba(11,17,30,.85); border-radius:inherit; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; z-index:10; backdrop-filter:blur(2px); }
-    .spinner-lg { width:26px; height:26px; border:3px solid rgba(56,189,248,.2); border-top-color:var(--blue-light); border-radius:50%; animation:spin .7s linear infinite; }
-    .tabs { display:flex; gap:3px; background:#0f172a; padding:4px; border-radius:12px; margin-bottom:14px; border:1px solid var(--border); overflow-x:auto; }
-    .tab { flex:1; padding:9px 6px; border-radius:9px; border:none; background:transparent; color:var(--muted); font-weight:700; font-size:.74rem; cursor:pointer; white-space:nowrap; }
-    .tab.active { background:var(--card); color:var(--text); box-shadow:0 4px 12px rgba(0,0,0,.3); }
-    .card { position:relative; background:var(--card); border:1px solid var(--border); border-radius:16px; padding:16px; margin-bottom:14px; }
-    .card-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; gap:8px; flex-wrap:wrap; }
-    .card-title { font-size:.95rem; font-weight:800; margin:0; }
-    .alert-card { background:var(--warn-bg); border:1px solid rgba(245,158,11,.3); border-radius:12px; padding:12px 14px; margin-bottom:14px; display:flex; gap:10px; }
-    .confirm-card { background:#0f172a; border:1px solid #38bdf8; border-radius:12px; padding:12px 14px; margin-bottom:14px; }
-    .confirm-card.rejected { border-color:var(--warn); background:rgba(245,158,11,.08); }
-    .nutrition-widget { display:flex; align-items:center; gap:18px; margin-bottom:14px; }
-    .ring-container { position:relative; width:104px; height:104px; flex-shrink:0; }
-    .ring-svg { transform:rotate(-90deg); width:100%; height:100%; }
-    .ring-bg { fill:none; stroke:#1e293b; stroke-width:9; }
-    .ring-progress { fill:none; stroke:var(--accent); stroke-width:9; stroke-linecap:round; stroke-dasharray:264; stroke-dashoffset:264; transition:stroke-dashoffset .5s ease; }
-    .ring-center { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }
-    .macros-container { flex:1; display:flex; flex-direction:column; gap:8px; }
-    .macro-info { display:flex; justify-content:space-between; font-size:.74rem; font-weight:600; }
-    .macro-bar-bg { height:6px; background:#1e293b; border-radius:4px; overflow:hidden; }
-    .macro-bar-fill { height:100%; border-radius:4px; width:0%; transition:width .5s ease; }
-    .slot-list { display:flex; flex-direction:column; gap:8px; }
-    .slot-card { background:var(--card-inner); border:1px solid var(--border); border-radius:12px; padding:10px 12px; display:flex; align-items:center; justify-content:space-between; gap:12px; cursor:pointer; }
-    .slot-card.done { border-color:rgba(16,185,129,.4); background:rgba(16,185,129,.04); }
-    .slot-title { font-size:.82rem; color:#e2e8f0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    .slot-badge { padding:4px 8px; border-radius:8px; font-size:.7rem; font-weight:700; white-space:nowrap; }
-    .slot-badge.done { background:rgba(16,185,129,.15); color:#34d399; }
-    .slot-badge.pending { background:rgba(148,163,184,.1); color:var(--muted); }
-    .ex-card { background:var(--card-inner); border:1px solid var(--border); border-radius:12px; padding:12px; margin-bottom:10px; }
-    .ex-card.done { border-color:var(--accent); }
-    .ex-load-badge { display:inline-block; background:rgba(2,132,199,.15); border:1px solid rgba(56,189,248,.3); color:var(--blue-light); font-size:.72rem; font-weight:700; padding:2px 6px; border-radius:6px; margin-top:3px; }
-    .timer-bar { display:flex; align-items:center; justify-content:space-between; background:#0d1321; padding:6px 10px; border-radius:8px; margin-top:8px; border:1px solid var(--border); gap:8px; flex-wrap:wrap; }
-    .timer-clock { font-family:monospace; font-size:.95rem; font-weight:800; color:var(--blue-light); }
-    .btn-t { padding:4px 8px; font-size:.7rem; border-radius:6px; border:1px solid #334155; background:#1e293b; color:#fff; cursor:pointer; }
-    .btn-t.start { background:var(--accent); color:#052e16; border-color:var(--accent); font-weight:700; }
-    canvas { width:100%; height:190px; background:#0b1220; border-radius:10px; border:1px solid var(--border); }
-    .chat-feed { display:flex; flex-direction:column; gap:8px; max-height:52vh; overflow-y:auto; padding-right:4px; }
-    .chat-msg { padding:10px 12px; border-radius:12px; border:1px solid var(--border); background:var(--card-inner); font-size:.82rem; }
-    .chat-msg.user { border-color:#0284c7; background:rgba(2,132,199,.12); align-self:flex-end; max-width:90%; }
-    .chat-msg.board { border-left:3px solid #94a3b8; font-size:.76rem; color:#cbd5e1; }
-    .chat-msg.general { border-color:#10b981; background:rgba(16,185,129,.08); }
-    .chat-agent { font-size:.7rem; font-weight:800; text-transform:uppercase; color:var(--blue-light); margin-bottom:2px; }
-    .file-chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
-    .file-chip { display:inline-flex; align-items:center; gap:6px; background:#0f172a; border:1px solid var(--border); border-radius:8px; padding:3px 8px; font-size:.72rem; }
-    .file-chip button { background:none; border:none; color:#f87171; font-weight:700; cursor:pointer; }
-    .popup-backdrop { position:fixed; inset:0; background:rgba(2,6,23,.85); display:flex; align-items:center; justify-content:center; padding:16px; z-index:999; }
-    .popup-box { width:100%; max-width:640px; max-height:85vh; background:var(--card); border:1px solid var(--border); border-radius:16px; display:flex; flex-direction:column; overflow:hidden; }
-    .popup-head { display:flex; align-items:center; justify-content:space-between; padding:12px 16px; background:var(--card-inner); border-bottom:1px solid var(--border); }
-    .popup-body { padding:16px; overflow:auto; }
-    .popup-frame { flex:1; width:100%; height:60vh; border:none; background:#000; }
-    .fab-bar { position:fixed; left:16px; right:16px; bottom:16px; display:flex; gap:10px; z-index:90; }
-    .fab { flex:1; padding:13px; border-radius:14px; border:none; font-weight:800; font-size:.88rem; cursor:pointer; }
-    .fab-meal { background:linear-gradient(135deg,#059669,#10b981); color:#fff; }
-    .fab-work { background:linear-gradient(135deg,#0284c7,#38bdf8); color:#fff; }
-    select, input, textarea { width:100%; background:var(--card-inner); border:1px solid var(--border); border-radius:10px; padding:10px 12px; color:var(--text); font-size:.86rem; }
-    label { font-size:.74rem; font-weight:700; color:var(--muted); text-transform:uppercase; display:block; margin:8px 0 4px; }
-    .row-2 { display:flex; gap:8px; }
-    .row-2 > div { flex:1; }
-    pre { white-space:pre-wrap; word-break:break-word; font-size:.74rem; color:#cbd5e1; background:#0b1220; padding:10px; border-radius:8px; border:1px solid var(--border); }
-    .toast { position:fixed; bottom:84px; left:50%; transform:translateX(-50%); background:#0f172a; border:1px solid var(--blue-light); color:var(--text); padding:9px 16px; border-radius:12px; font-size:.8rem; font-weight:700; z-index:1100; box-shadow:0 10px 30px rgba(0,0,0,.5); opacity:0; pointer-events:none; transition:opacity .2s ease; max-width:90vw; text-align:center; }
-    .toast.show { opacity:1; }
-    details.acc { background:var(--card); border:1px solid var(--border); border-radius:16px; margin-bottom:14px; overflow:hidden; }
-    details.acc > summary { list-style:none; cursor:pointer; padding:14px 16px; font-size:.95rem; font-weight:800; display:flex; align-items:center; justify-content:space-between; user-select:none; }
-    details.acc > summary::-webkit-details-marker { display:none; }
-    details.acc > summary::after { content:'▸'; color:var(--muted); font-size:.9rem; transition:transform .2s; }
-    details.acc[open] > summary::after { transform:rotate(90deg); }
-    details.acc .acc-body { padding:0 16px 16px; }
-    .grocery-done { opacity:.55; text-decoration:line-through; }
-    .hidden { display:none !important; }
-  </style>
-</head>
-<body>
-  <div id="toastBar" class="toast"></div>
-  <div id="loginScreen" class="login-screen">
-    <div class="login-card">
-      <div class="login-pill">Memorias &amp; Agentes</div>
-      <h1 style="margin:0;font-size:1.6rem;font-weight:900;">Coach Guti AI</h1>
-      <p style="color:var(--muted);font-size:.86rem;margin:8px 0 0;">Nutrición en gramos, cargas adaptativas y sala de juntas persistente.</p>
-      <div class="login-chips">
-        <span class="login-chip">Gramajes en casa</span>
-        <span class="login-chip">Bursitis controlada</span>
-        <span class="login-chip">Junta multi-agente</span>
-      </div>
-      <div id="gsiLoginBtn" style="display:flex;justify-content:center;"></div>
-    </div>
-  </div>
+const SCRIPT_PROPS = PropertiesService.getScriptProperties();
+const SPREADSHEET_ID = SCRIPT_PROPS.getProperty('SHEET_ID');
+const GEMINI_KEY = SCRIPT_PROPS.getProperty('GEMINI_API_KEY');
+const EXAMS_FOLDER_ID = SCRIPT_PROPS.getProperty('EXAMS_FOLDER_ID') || '';
+const PROGRESS_PHOTOS_FOLDER_ID = SCRIPT_PROPS.getProperty('PROGRESS_PHOTOS_FOLDER_ID') || '';
+const GOOGLE_CLIENT_ID = SCRIPT_PROPS.getProperty('GOOGLE_CLIENT_ID') || '';
+const ALLOWED_EMAIL = 'andrezgutierrezz@gmail.com';
+const GEMINI_MODEL = 'gemini-2.5-flash';
+const GEMINI_FALLBACK_MODEL = 'gemini-3.5-flash-lite';
+const TZ = 'America/Bogota';
 
-  <div id="appShell" class="hidden">
-    <div class="top-bar">
-      <div style="min-width:0;">
-        <div class="brand-title">Coach Guti AI</div>
-        <div class="brand-sub" id="todayLabel">Hoy</div>
-        <div id="todayFocusLabel" style="font-size:.74rem;color:#94a3b8;margin-top:2px;"></div>
-      </div>
-      <div class="top-actions">
-        <button class="btn-action icon-btn" title="Actualizar" aria-label="Actualizar" onclick="refreshDashboardWithLoader(this)">↻</button>
-        <button class="btn-action btn-ai icon-btn" title="Recalcular junta" aria-label="Recalcular" onclick="recalculateCoachWithLoader(this)">✦</button>
-        <button class="btn-action icon-btn" title="Cerrar sesión" aria-label="Cerrar sesión" onclick="signOutApp()">⎋</button>
-      </div>
-    </div>
+const AGENT_STANDARDS_RULE = `
+Postura obligatoria de todos los agentes (NO complacientes):
+- No eres complaciente: si un cambio FUTURO de plan, menú o entrenamiento es incoherente, inseguro o innecesario frente al contexto/memorias, RECHÁZALO (aplicar_cambio="no") y explica con criterio técnico por qué.
+- EXCEPCIÓN OBLIGATORIA — HECHOS YA CONSUMADOS: Si el usuario reporta una comida que YA ingirió o un entreno que YA realizó, SIEMPRE debe registrarse en el balance real (no omitas ni niegues el registro aunque sea un exceso calórico). Registra el hecho real y emite tu postura crítica, honesta y directa.
+- Responde de forma concreta, sin adornos ni rodeos.
+- En nutrición para preparación en casa, SIEMPRE especifica pesos en gramos (g) en cada ingrediente o porción (indicando crudo o cocido). NUNCA dejes momentos en "Sin planificar".
+`;
 
-    <div class="alert-card">
-      <div style="font-size:1.1rem;">⚠️</div>
-      <div>
-        <div style="font-weight:700;font-size:.82rem;color:#fbbf24;">Rodilla: bursitis leve</div>
-        <div style="font-size:.76rem;color:#fde68a;">Cargas adaptativas diarias y postura no complaciente activa.</div>
-      </div>
-    </div>
+const PROGRESSIVE_LOAD_RULE = `
+Criterio de entrenamiento diario adaptativo:
+1. Usa el "macro plan semanal" como presupuesto de cobertura (grupos musculares, core y cardio), NO como plantilla estática repetida.
+2. Diseña cada sesión de hoy cruzando TODAS las memorias: "historial_cargas" (cargas, reps, RPE), lo ya ocurrido en la semana, "checkins", "examenes", "progreso_fotos" y "dolor_rodilla_max".
+3. Si dolor_rodilla_max >= 4 o hay fatiga alta, aplica descarga o sustitución de bajo impacto.
+4. Varía ángulos, poleas/máquinas o rangos de repeticiones frente a la sesión equivalente anterior.
+5. Nunca dejes "carga_sugerida" vacía ni genérica; incluye valor o rango concreto + unidad (kg o lb).
+`;
 
-    <div class="confirm-card hidden" id="agentConfirmCard">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
-        <strong id="agentConfirmTitle" style="font-size:.82rem;color:#38bdf8;"></strong>
-        <button class="btn-action" style="padding:2px 7px;font-size:.7rem;" onclick="document.getElementById('agentConfirmCard').classList.add('hidden')">×</button>
-      </div>
-      <div id="agentConfirmText" style="font-size:.8rem;color:#e2e8f0;"></div>
-    </div>
+function ensureSheets(ss) {
+  const specs = {
+    perfil: ['clave', 'valor', 'actualizado_en'],
+    comidas: ['fecha_hora', 'momento', 'tipo', 'resumen', 'kcal', 'proteina_g', 'carbs_g', 'grasa_g', 'fuente'],
+    entrenos: ['fecha_hora', 'tipo', 'gimnasio', 'ejercicio', 'series', 'reps', 'carga_texto', 'rpe', 'dolor_rodilla_0_10', 'alerta_rodilla', 'fuente'],
+    resumen_entrenos: ['fecha', 'gimnasio', 'enfoque', 'bloques_total', 'tiempo_est_min', 'kcal_quemadas_est', 'dolor_rodilla_max', 'notas_sesion'],
+    checkins: ['fecha', 'peso_kg', 'sueno_h', 'dolor_rodilla_0_10', 'notas', 'ajuste_coach'],
+    examenes: ['fecha', 'nombre_archivo', 'drive_url', 'resumen_clinico', 'hallazgos_clave', 'recomendaciones_nutricion_entreno'],
+    progreso_fotos: ['fecha', 'angulos', 'archivos_drive', 'drive_urls', 'lectura_nutriologo', 'lectura_entrenador', 'lectura_deportologo', 'lectura_coach', 'lectura_general', 'senales_ajuste', 'notas_usuario'],
+    plan_diario: ['fecha', 'estado', 'rutina_json', 'motivo_ajuste'],
+    plan_nutricion_diario: ['fecha', 'estado', 'meta_kcal', 'meta_proteina_g', 'meta_carbs_g', 'meta_grasa_g', 'plan_json', 'criterio_origen'],
+    conversaciones_agentes: ['fecha_hora', 'agente', 'accion', 'resumen_entrada', 'resumen_respuesta', 'ajuste_aplicado'],
+    memoria_mensual: ['periodo', 'peso_inicio_kg', 'peso_fin_kg', 'kcal_prom', 'prot_prom_g', 'adherencia_pct', 'sesiones_entreno', 'dolor_rodilla_max', 'hitos_clave', 'actualizado_en']
+  };
+  Object.keys(specs).forEach(name => {
+    let sh = ss.getSheetByName(name);
+    if (!sh) {
+      sh = ss.insertSheet(name);
+      sh.appendRow(specs[name]);
+    }
+  });
+}
 
-    <div class="tabs">
-      <button class="tab active" onclick="showTab('resumen', this)">Resumen</button>
-      <button class="tab" onclick="showTab('plan', this)">Plan</button>
-      <button class="tab" onclick="showTab('menu', this)">Menú</button>
-      <button class="tab" onclick="showTab('memoria', this)">Memoria</button>
-      <button class="tab" onclick="showTab('chat', this)">Chat AI</button>
-    </div>
+// === CACHÉ DE LECTURA SINGLE-PASS POR REQUEST + CACHÉ DE CONTEXTO CON INVALIDACIÓN ===
+let __REQ_SHEET_CACHE = {};
+const CTX_CACHE_KEYS = ['coach_ctx_v2_all', 'coach_ctx_v2_nutrition', 'coach_ctx_v2_training'];
+const CTX_CACHE_TTL_SEC = 1800;
 
-    <div id="modalForm" class="card hidden" style="border-color:var(--blue-light);">
-      <div class="card-header">
-        <h2 class="card-title" id="formTitle">Registrar comida</h2>
-        <button class="btn-action" onclick="document.getElementById('modalForm').classList.add('hidden')">×</button>
-      </div>
-      <label>Momento</label>
-      <select id="momento">
-        <option value="desayuno">Desayuno</option>
-        <option value="pre_entreno">Pre-entreno</option>
-        <option value="almuerzo">Almuerzo</option>
-        <option value="snack">Snack</option>
-        <option value="cena">Cena</option>
-      </select>
-      <label>Fecha/hora (opcional, retroactivo)</label>
-      <input id="mealDateOpt" type="datetime-local" />
-      <label>Detalle</label><textarea id="note" placeholder="Ej: 180 g pechuga + 120 g arroz o fotos de etiquetas"></textarea>
-      <label>Fotos efímeras (se evalúan juntas, no se guardan)</label><input id="photo" type="file" accept="image/*" multiple />
-      <div id="photoQueue" class="file-chips"></div>
-      <button class="btn-action btn-accent full-width" style="margin-top:10px;" onclick="submitMealEventWithLoader(this)"><span>Analizar juntas y guardar</span></button>
-    </div>
+function resetRequestSheetCache() {
+  __REQ_SHEET_CACHE = {};
+}
 
-    <div class="card hidden" id="outCard"><pre id="out"></pre></div>
+function invalidateCoachContextCache(sheetName) {
+  if (sheetName) delete __REQ_SHEET_CACHE[String(sheetName)];
+  else __REQ_SHEET_CACHE = {};
+  try {
+    CacheService.getScriptCache().removeAll(CTX_CACHE_KEYS);
+  } catch (e) {}
+}
 
-    <section id="tab-resumen">
-      <div class="card" id="card-nutrition">
-        <h2 class="card-title">Balance Nutricional</h2>
-        <div class="nutrition-widget">
-          <div class="ring-container">
-            <svg class="ring-svg"><circle class="ring-bg" cx="52" cy="52" r="42" /><circle class="ring-progress" id="kcal-ring" cx="52" cy="52" r="42" /></svg>
-            <div class="ring-center"><strong id="m-kcal-val" style="font-size:1.1rem;">--</strong><span style="font-size:.65rem;color:var(--muted);">kcal</span></div>
-          </div>
-          <div class="macros-container">
-            <div><div class="macro-info"><span>Proteína</span><span id="m-prot-text">--</span></div><div class="macro-bar-bg"><div class="macro-bar-fill" id="m-prot-bar" style="background:var(--accent);"></div></div></div>
-            <div><div class="macro-info"><span>Carbos</span><span id="m-carb-text">--</span></div><div class="macro-bar-bg"><div class="macro-bar-fill" id="m-carb-bar" style="background:var(--blue-light);"></div></div></div>
-            <div><div class="macro-info"><span>Grasa</span><span id="m-fat-text">--</span></div><div class="macro-bar-bg"><div class="macro-bar-fill" id="m-fat-bar" style="background:var(--warn);"></div></div></div>
-          </div>
-        </div>
-        <div id="saldoBox" style="font-size:.78rem;color:#34d399;margin-bottom:8px;">Saldo restante: --</div>
-        <p id="nutriSummary" style="font-size:.78rem;color:var(--muted);margin:0 0 10px;"></p>
-        <div class="slot-list" id="nutriCasaBox"></div>
-        <div class="ex-card" style="margin-top:12px;" id="card-adjust-home">
-          <label>Ajustar menú de hoy en casa (en gramos · no cambia el plan semanal)</label>
-          <textarea id="homeCriteria" rows="2" placeholder="Ej: Solo tengo atún, huevos y arroz"></textarea>
-          <button class="btn-action btn-accent full-width" style="margin-top:8px;" onclick="adjustMenuWithLoader('home', this)"><span>Actualizar menú de hoy</span></button>
-        </div>
-        <div id="nutriFueraBox"></div>
-        <button class="btn-action btn-warn full-width" style="margin-top:8px;" onclick="adjustMenuWithLoader('outside', this)"><span>Domicilios cerca de mi ubicación</span></button>
-      </div>
-      <div class="card">
-        <div class="card-header"><h2 class="card-title">Actividad física</h2><span id="actBadge" class="slot-badge pending">--</span></div>
-        <p id="actResumen" style="margin:0 0 6px;">--</p>
-        <p id="actPlanHoy" style="margin:0;font-size:.76rem;color:var(--muted);">--</p>
-      </div>
-    </section>
+function getSheetMatrixCached(sheet) {
+  if (!sheet) return [];
+  const name = sheet.getName();
+  if (__REQ_SHEET_CACHE[name]) return __REQ_SHEET_CACHE[name];
+  if (sheet.getLastRow() < 1) {
+    __REQ_SHEET_CACHE[name] = [];
+    return [];
+  }
+  const values = sheet.getDataRange().getValues();
+  __REQ_SHEET_CACHE[name] = values;
+  return values;
+}
 
-    <section id="tab-plan" class="hidden">
-      <div class="card">
-        <div class="card-header"><div><h2 class="card-title" id="planDayTitle">Plan de hoy</h2><div id="planDayMeta" style="font-size:.74rem;color:var(--muted);"></div></div><span id="planProgressBadge" class="slot-badge pending">0/0</span></div>
-        <div style="font-size:.72rem;color:var(--muted);margin-bottom:8px;">El contador usa reloj real (continúa al bloquear o cambiar de pestaña). En iPhone, las alarmas de audio solo suenan con la app en pantalla.</div>
-        <div id="planTodayCards"></div>
-        <button class="btn-action btn-ai full-width" onclick="openModifyModal()">Rediseñar hoy y resto de semana</button>
-        <div id="modifyBox" class="ex-card hidden" style="margin-top:10px;">
-          <label>Ajuste</label><textarea id="modAdjustment"></textarea>
-          <label>Motivo</label><input id="modReason" type="text" />
-          <button class="btn-action btn-accent full-width" style="margin-top:8px;" onclick="submitModifyWeekPlanWithLoader(this)"><span>Guardar y actualizar semana</span></button>
-        </div>
-        <button class="btn-action full-width" id="toggleWeekBtn" onclick="toggleWeek()" style="margin-top:12px;">Ocultar resto de la semana</button>
-        <div id="planWeekCards" style="margin-top:8px;"></div>
-      </div>
-    </section>
+function buildAgentConfirmation(agente, aplicado, postura, motivo) {
+  const flag = aplicado === 'si' ? 'si' : 'no';
+  return {
+    agente: agente || 'general',
+    aplicado: flag,
+    estado_texto: flag === 'si' ? 'Modificación aplicada' : 'Modificación NO aplicada',
+    postura: String(postura || '').trim(),
+    motivo: String(motivo || '').trim()
+  };
+}
 
-    <section id="tab-menu" class="hidden">
-      <div class="card">
-        <div class="card-header">
-          <div>
-            <h2 class="card-title">Plan Alimenticio Semanal</h2>
-            <div id="menuWeekRangeLabel" style="font-size:.72rem;color:var(--muted);">Automático · Rota cada lunes</div>
-          </div>
-          <span class="slot-badge done">Automático</span>
-        </div>
-        <div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;">
-          <button class="btn-action btn-ai" id="btnMenuCurrWeek" onclick="setMenuWeekTab('current')">Semana actual</button>
-          <button class="btn-action" id="btnMenuNextWeek" onclick="setMenuWeekTab('next')">Semana siguiente · Mercado</button>
-        </div>
-        <div id="weeklyMealPlanBox"><div style="color:var(--muted);font-size:.8rem;">Cargando plan semanal...</div></div>
-      </div>
-      <div class="card">
-        <div class="card-header">
-          <h2 class="card-title" id="groceryTitle">Lista del Mercado (Semanal)</h2>
-          <div style="display:flex;align-items:center;gap:6px;"><span id="groceryCountBadge" class="slot-badge pending">0 items</span><button class="btn-t" onclick="clearGroceryChecks()">Limpiar ✓</button></div>
-        </div>
-        <div id="groceryListBox"><div style="color:var(--muted);font-size:.8rem;">Sin lista generada todavía.</div></div>
-      </div>
-    </section>
+function normalizeMomento(m) {
+  const s = String(m || '').trim().toLowerCase();
+  if (['desayuno', 'pre_entreno', 'almuerzo', 'snack', 'cena'].includes(s)) return s;
+  if (['merienda', 'onces', 'media_manana'].includes(s)) return 'snack';
+  return 'snack';
+}
 
-    <section id="tab-memoria" class="hidden">
-      <details class="acc" open>
-        <summary>Seguimiento y Gráficas</summary>
-        <div class="acc-body">
-          <div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;">
-            <button class="btn-action btn-ai" data-chart-tab="nutri" onclick="setChartTab('nutri', this)">Calorías</button>
-            <button class="btn-action" data-chart-tab="act" onclick="setChartTab('act', this)">Entreno</button>
-            <button class="btn-action" data-chart-tab="peso" onclick="setChartTab('peso', this)">Peso</button>
-          </div>
-          <div id="chartMetricControls" style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;flex-wrap:wrap;">
-            <div style="display:flex;gap:4px;">
-              <button class="btn-action btn-ai" id="btnMetricAbs" onclick="setMetricMode('abs', this)">#</button>
-              <button class="btn-action" id="btnMetricPct" onclick="setMetricMode('pct', this)">% Obj</button>
-            </div>
-            <div style="display:flex;gap:4px;">
-              <button class="btn-action btn-ai" data-gran="diario" onclick="setGranularity('diario', this)">Diario</button>
-              <button class="btn-action" data-gran="semanal" onclick="setGranularity('semanal', this)">Semanal</button>
-            </div>
-          </div>
-          <div style="display:flex;gap:4px;margin-bottom:10px;overflow-x:auto;">
-            <button class="btn-action btn-ai" data-range="1W" onclick="setRange('1W', this)">1W</button>
-            <button class="btn-action" data-range="2W" onclick="setRange('2W', this)">2W</button>
-            <button class="btn-action" data-range="1M" onclick="setRange('1M', this)">1M</button>
-            <button class="btn-action" data-range="3M" onclick="setRange('3M', this)">3M</button>
-            <button class="btn-action" data-range="6M" onclick="setRange('6M', this)">6M</button>
-            <button class="btn-action" data-range="1Y" onclick="setRange('1Y', this)">1Y</button>
-            <button class="btn-action" data-range="ALL" onclick="setRange('ALL', this)">Todo</button>
-          </div>
-          <div id="chartNutriWrap">
-            <div style="font-size:.72rem;color:var(--muted);margin-bottom:4px;">Nutrición (verde = consumido · línea = meta)</div>
-            <canvas id="chartNutri"></canvas>
-          </div>
-          <div id="chartActWrap" class="hidden">
-            <div style="font-size:.72rem;color:var(--muted);margin-bottom:4px;">Actividad física (azul = kcal quemadas · línea = meta)</div>
-            <canvas id="chartAct"></canvas>
-          </div>
-          <div id="chartPesoWrap" class="hidden">
-            <div id="pesoSummaryLabel" style="font-size:.74rem;color:#c084fc;margin-bottom:6px;font-weight:700;">Evolución de peso</div>
-            <canvas id="chartPeso"></canvas>
-          </div>
-        </div>
-      </details>
+function toNum(v) {
+  if (typeof v === 'number') return isFinite(v) ? v : 0;
+  if (v === null || v === undefined || v === '') return 0;
+  const n = Number(String(v).trim().replace(',', '.'));
+  return isFinite(n) ? n : 0;
+}
 
-      <details class="acc">
-        <summary>Historial de Comidas (Editable)</summary>
-        <div class="acc-body"><div id="mealHistoryBox" style="max-height:340px;overflow:auto;"></div></div>
-      </details>
+function parseDateFlexible(val) {
+  if (!val) return null;
+  if (val instanceof Date && !isNaN(val.getTime())) return val;
+  const s = String(val).trim();
+  if (!s) return null;
+  const isoMatch = s.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T\s](\d{2}):(\d{2})(?::(\d{2}))?)?/);
+  if (isoMatch) {
+    const [, y, m, d, hh = '12', mm = '00', ss = '00'] = isoMatch;
+    return new Date(Date.UTC(Number(y), Number(m) - 1, Number(d), Number(hh) + 5, Number(mm), Number(ss)));
+  }
+  const coMatch = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+  if (coMatch) {
+    const [, d, m, y, hh = '12', mm = '00', ss = '00'] = coMatch;
+    return new Date(Date.UTC(Number(y), Number(m) - 1, Number(d), Number(hh) + 5, Number(mm), Number(ss)));
+  }
+  const parsed = new Date(s);
+  return isNaN(parsed.getTime()) ? null : parsed;
+}
 
-      <details class="acc">
-        <summary>Historial de Ejercicios (Editable)</summary>
-        <div class="acc-body"><div id="workoutHistoryBox" style="max-height:340px;overflow:auto;"></div></div>
-      </details>
+function toIsoDateBogota(val) { const dt = parseDateFlexible(val); return dt ? Utilities.formatDate(dt, TZ, 'yyyy-MM-dd') : ''; }
+function toCoDateTimeBogota(val) { const dt = parseDateFlexible(val); return dt ? Utilities.formatDate(dt, TZ, 'dd/MM/yyyy HH:mm:ss') : String(val || ''); }
+function getSpanishDayNameBogota(dateObj) { const days = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado']; return days[Number(Utilities.formatDate(dateObj, TZ, 'u')) % 7] || 'Hoy'; }
+function mondayOfWeekIso(isoDate) { const dt = new Date(isoDate + 'T12:00:00Z'); const day = dt.getUTCDay(); dt.setUTCDate(dt.getUTCDate() + (day === 0 ? -6 : 1 - day)); return dt.toISOString().slice(0, 10); }
+function addDaysIso(isoDate, deltaDays) { const dt = new Date(isoDate + 'T12:00:00Z'); dt.setUTCDate(dt.getUTCDate() + Number(deltaDays || 0)); return dt.toISOString().slice(0, 10); }
+function daysBetweenIso(startIso, endIso) { return Math.round((new Date(endIso + 'T12:00:00Z') - new Date(startIso + 'T12:00:00Z')) / 86400000); }
 
-      <details class="acc" id="card-checkin">
-        <summary>Check-in (Peso, Sueño, Dolor)</summary>
-        <div class="acc-body">
-          <div style="display:flex;gap:8px;">
-            <div style="flex:1;"><label>Peso (kg)</label><input id="ciWeight" type="number" step="0.1" /></div>
-            <div style="flex:1;"><label>Sueño (h)</label><input id="ciSleep" type="number" step="0.5" /></div>
-            <div style="flex:1;"><label>Dolor rodilla</label><input id="ciKnee" type="number" min="0" max="10" value="0" /></div>
-          </div>
-          <label>Notas</label><textarea id="ciNote" rows="2"></textarea>
-          <button class="btn-action btn-accent full-width" style="margin-top:8px;" onclick="submitCheckinWithLoader(this)"><span>Guardar check-in</span></button>
-        </div>
-      </details>
+function verifyGoogleToken(idToken) {
+  if (!idToken) return false;
+  try {
+    const res = UrlFetchApp.fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`, { muteHttpExceptions: true });
+    if (res.getResponseCode() !== 200) return false;
+    const data = JSON.parse(res.getContentText());
+    return String(data.email || '').toLowerCase() === ALLOWED_EMAIL.toLowerCase()
+      && String(data.email_verified) === 'true'
+      && (!GOOGLE_CLIENT_ID || data.aud === GOOGLE_CLIENT_ID)
+      && Number(data.exp || 0) * 1000 > Date.now();
+  } catch (e) { return false; }
+}
 
-      <details class="acc" id="card-progress-photos">
-        <summary><span>Registro fotográfico (Drive) <span id="progPhotoBadge" class="slot-badge pending" style="margin-left:6px;">Sin fotos</span></span></summary>
-        <div class="acc-body">
-          <p style="font-size:.76rem;color:var(--muted);margin:0 0 8px;">Se guardan en Drive con fecha de cargue (<strong>Progreso_Fotos_Coach_Guti</strong>) y cada agente deja su lectura en memoria.</p>
-          <label>Ángulos incluidos</label>
-          <select id="progAngles">
-            <option value="frente_perfil_espalda">Frente + perfil + espalda</option>
-            <option value="frente">Frente</option>
-            <option value="perfil">Perfil</option>
-            <option value="espalda">Espalda</option>
-          </select>
-          <label>Notas (opcional)</label>
-          <textarea id="progNote" rows="2" placeholder="Ej: Ayunas, retención leve, 81.9 kg"></textarea>
-          <label>Fotos de progreso (múltiples)</label>
-          <input id="progFile" type="file" accept="image/*" multiple />
-          <div id="progQueue" class="file-chips"></div>
-          <button class="btn-action btn-ai full-width" style="margin-top:8px;" onclick="submitProgressPhotosWithLoader(this)"><span>Guardar en Drive y evaluar en junta</span></button>
-          <div id="progList" style="margin-top:10px;"></div>
-        </div>
-      </details>
+function getExamsFolder() {
+  const folderId = PropertiesService.getScriptProperties().getProperty('EXAMS_FOLDER_ID') || EXAMS_FOLDER_ID;
+  if (!folderId) throw new Error('Falta configurar EXAMS_FOLDER_ID en Propiedades de script.');
+  return DriveApp.getFolderById(folderId);
+}
 
-      <details class="acc" id="card-exams">
-        <summary>Exámenes médicos</summary>
-        <div class="acc-body">
-          <input id="examFile" type="file" accept="application/pdf,image/*" multiple />
-          <div id="examQueue" class="file-chips"></div>
-          <button class="btn-action btn-ai full-width" style="margin-top:8px;" onclick="submitExamWithLoader(this)"><span>Analizar y guardar</span></button>
-          <pre id="examList" style="margin-top:8px;"></pre>
-        </div>
-      </details>
+function getProgressPhotosFolder() {
+  const explicitId = PropertiesService.getScriptProperties().getProperty('PROGRESS_PHOTOS_FOLDER_ID') || PROGRESS_PHOTOS_FOLDER_ID;
+  if (explicitId) {
+    try { return DriveApp.getFolderById(explicitId); } catch (e) {}
+  }
+  const folderName = 'Progreso_Fotos_Coach_Guti';
+  let parentFolder = null;
+  try {
+    const examsFolder = getExamsFolder();
+    const parents = examsFolder.getParents();
+    parentFolder = parents.hasNext() ? parents.next() : examsFolder;
+  } catch (e) {
+    parentFolder = DriveApp.getRootFolder();
+  }
+  const existing = parentFolder.getFoldersByName(folderName);
+  if (existing.hasNext()) return existing.next();
+  return parentFolder.createFolder(folderName);
+}
 
-      <details class="acc">
-        <summary>Memoria de agentes</summary>
-        <div class="acc-body"><pre id="convList"></pre></div>
-      </details>
-    </section>
+function normalizeAttachments(payload) {
+  const list = [];
+  if (Array.isArray(payload.attachments)) {
+    payload.attachments.forEach(a => {
+      if (a && a.data) list.push({ name: a.name || 'archivo', mimeType: a.mimeType || 'image/jpeg', data: a.data });
+    });
+  }
+  if (!list.length && payload.imageBase64) {
+    list.push({ name: payload.fileName || 'foto.jpg', mimeType: payload.mimeType || 'image/jpeg', data: payload.imageBase64 });
+  }
+  return list;
+}
 
-    <section id="tab-chat" class="hidden">
-      <div class="card" id="card-chat">
-        <div class="card-header">
-          <h2 class="card-title">Sala de juntas · General + Agentes</h2>
-          <button class="btn-action" onclick="loadChatHistory()">↻</button>
-        </div>
-        <div id="chatFeed" class="chat-feed"></div>
-        <label>Mensaje para la junta</label>
-        <textarea id="chatInput" rows="2" placeholder="Pregunta o pide cambios; puedes adjuntar varios archivos transitorios."></textarea>
-        <label>Archivos transitorios (imágenes o PDF, no se guardan)</label>
-        <input id="chatFile" type="file" accept="image/*,application/pdf" multiple />
-        <div id="chatQueue" class="file-chips"></div>
-        <button class="btn-action btn-accent full-width" style="margin-top:8px;" onclick="sendChatBoard(this)"><span>Evaluar todo y decidir</span></button>
-      </div>
-    </section>
+function doGet() {
+  try {
+    resetRequestSheetCache();
+    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    ensureSheets(ss);
+    return jsonResponse({ ok: true, service: 'coach-guti-ai', auth_required: true, tz: TZ, hoy_iso: Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd') });
+  } catch (err) { return jsonResponse({ ok: false, error: err.message }); }
+}
 
-    <div class="fab-bar">
-      <button class="fab fab-meal" onclick="openMealForm()">+ Comida</button>
-      <button class="fab fab-work" onclick="openWorkoutModal(null)">+ Ejercicio</button>
-    </div>
-  </div>
+function doPost(e) {
+  try {
+    resetRequestSheetCache();
+    const payload = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    if (!verifyGoogleToken(payload.idToken)) return jsonResponse({ ok: false, code: 'UNAUTHORIZED', error: 'Sesión de Google no autorizada o expirada.' });
+    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    ensureSheets(ss);
+    const action = payload.action || payload.mode || 'meal';
 
-  <div id="workoutPopup" class="popup-backdrop hidden" onclick="if (event.target === this) closeWorkoutModal()">
-    <div class="popup-box" style="height:auto;max-height:88vh;">
-      <div class="popup-head"><strong id="woModalTitle">Registrar Ejercicio</strong><button class="btn-action" onclick="closeWorkoutModal()">×</button></div>
-      <div class="popup-body" style="overflow:auto;">
-        <input type="hidden" id="woRowIndex" value="" />
-        <div style="background:var(--card-inner);border:1px solid var(--border);border-radius:10px;padding:10px;margin-bottom:10px;">
-          <label style="margin-top:0;">📷 Foto de máquina / discos / pantalla (análisis efímero, no se guarda)</label>
-          <input id="woPhoto" type="file" accept="image/*" multiple style="margin-top:4px;" />
-          <div id="woPhotoQueue" class="file-chips"></div>
-          <button type="button" class="btn-action btn-ai full-width" style="margin-top:8px;" onclick="analyzeWorkoutPhoto(this)"><span>✦ Analizar foto y completar campos</span></button>
-          <div id="woAiHint" style="display:none;margin-top:8px;font-size:.78rem;color:var(--accent);line-height:1.35;"></div>
-        </div>
-        <label>Ejercicio</label><input id="woName" type="text" placeholder="Ej: Press inclinado en máquina" />
-        <div class="row-2">
-          <div><label>Series</label><input id="woSets" type="number" min="1" value="3" /></div>
-          <div><label>Reps / Duración</label><input id="woReps" type="text" placeholder="Ej: 10 o 10 min" /></div>
-        </div>
-        <div class="row-2">
-          <div><label>Peso / Carga o Ritmo</label><input id="woLoadVal" type="text" placeholder="Ej: 100 o Peso corporal" /></div>
-          <div><label>Unidad</label><select id="woLoadUnit"><option value="lb">lb</option><option value="kg">kg</option><option value="">Texto / Sin peso</option></select></div>
-        </div>
-        <div class="row-2">
-          <div><label>Esfuerzo RPE (1-10)</label><input id="woRpe" type="number" min="1" max="10" step="0.5" value="7" placeholder="7=moderado, 10=límite" /></div>
-          <div><label>Dolor rodilla (0-10)</label><input id="woPain" type="number" min="0" max="10" value="0" /></div>
-        </div>
-        <button class="btn-action btn-accent full-width" style="margin-top:12px;" onclick="submitWorkoutModal(this)">Confirmar y guardar</button>
-      </div>
-    </div>
-  </div>
+    if (action === 'dashboard') return jsonResponse({ ok: true, dashboard: buildDashboard(ss, false) });
+    if (action === 'chat_history') return jsonResponse({ ok: true, messages: readChatHistory(ss, 120) });
+    if (action === 'chat_board') return handleChatBoard(ss, payload);
+    if (action === 'meal_batch') return handleMealBatch(ss, payload);
+    if (action === 'progress_photos') return handleProgressPhotos(ss, payload);
+    if (action === 'update_meal') return handleUpdateMeal(ss, payload);
+    if (action === 'delete_meal') return handleDeleteRow(ss, 'comidas', Number(payload.rowIndex));
+    if (action === 'update_workout') return handleUpdateWorkout(ss, payload);
+    if (action === 'delete_workout') return handleDeleteRow(ss, 'entrenos', Number(payload.rowIndex), true);
+    if (action === 'refresh_monthly_memory') {
+      const summary = refreshMonthlyMemory(ss, Boolean(payload.includeCurrentMonth));
+      return jsonResponse({ ok: true, memoria_mensual: summary });
+    }
+    if (action === 'recalculate_coach') {
+      invalidateCoachContextCache();
+      const dash = buildDashboard(ss, true);
+      const confirm = buildAgentConfirmation('general', 'si', 'Junta sincronizada con TODAS las memorias, plan diario adaptativo y menú semanal.', dash.nutricion.estado_resumen || '');
+      logAgentConversation(ss, 'general', 'recalculate_coach', 'Recálculo manual', `${confirm.postura} | ${confirm.motivo}`, 'si');
+      return jsonResponse({ ok: true, confirmacion_agente: confirm, dashboard: dash });
+    }
+    if (action === 'adjust_menu') return handleAdjustMenu(ss, payload);
+    if (action === 'checkin') {
+      const weightKg = toNum(payload.weightKg), sleepHours = toNum(payload.sleepHours), kneePain = toNum(payload.kneePain), note = String(payload.note || '').trim();
+      if (weightKg <= 0 && sleepHours <= 0 && !note) return jsonResponse({ ok: false, error: 'Ingresa al menos peso, sueño o nota.' });
+      const todayIso = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+      const aiWrap = callGeminiCoachSafe({ mode: 'checkin', kneePain, note: `Peso: ${weightKg || 'N/R'} kg, Sueño: ${sleepHours || 'N/R'} h, Dolor rodilla: ${kneePain}/10. ${note}` }, buildCoachContext(ss, 'all'));
+      const ai = aiWrap.ai;
+      appendByHeaders(ss.getSheetByName('checkins'), { fecha: todayIso, peso_kg: weightKg > 0 ? weightKg : '', sueno_h: sleepHours > 0 ? sleepHours : '', dolor_rodilla_0_10: kneePain, notas: note, ajuste_coach: ai.ajuste_plan || '' });
+      if (weightKg > 0) upsertProfileKey(ss, 'peso_actual_kg', String(weightKg), todayIso);
+      if (ai.nota_vigencia_temporal) upsertProfileKey(ss, 'excepciones_activas', String(ai.nota_vigencia_temporal), todayIso);
+      const confirm = buildAgentConfirmation('coach', aiWrap.fallback ? 'no' : 'si', ai.postura || 'Check-in evaluado.', ai.ajuste_plan || ai.resumen || '');
+      logAgentConversation(ss, 'coach', 'checkin', note || `Peso ${weightKg}`, `${confirm.postura} | ${confirm.motivo}`, confirm.aplicado);
+      return jsonResponse({ ok: true, ai_fallback: aiWrap.fallback, confirmacion_agente: confirm, coach: ai, dashboard: buildDashboard(ss, false) });
+    }
+    if (action === 'exam') return handleExamUpload(ss, payload);
+    if (action === 'modify_week_plan') return handleModifyWeekPlan(ss, payload);
+    if (action === 'analyze_workout_photo') return handleAnalyzeWorkoutPhoto(ss, payload);
+    if (action === 'suggest_extra_exercise') return handleSuggestExtraExercise(ss, payload);
+    if (action === 'add_exercise_to_plan') return handleAddExerciseToPlan(ss, payload);
+    if (action === 'workout_structured') return handleWorkoutStructured(ss, payload);
 
-  <div id="editMealPopup" class="popup-backdrop hidden" onclick="if (event.target === this) closeEditMealModal()">
-    <div class="popup-box">
-      <div class="popup-head"><strong>Editar Comida</strong><button class="btn-action" onclick="closeEditMealModal()">×</button></div>
-      <div class="popup-body">
-        <input type="hidden" id="emRowIndex" value="" />
-        <label>Momento</label>
-        <select id="emMomento"><option value="desayuno">Desayuno</option><option value="pre_entreno">Pre-entreno</option><option value="almuerzo">Almuerzo</option><option value="snack">Snack</option><option value="cena">Cena</option></select>
-        <label>Resumen</label><textarea id="emResumen" rows="2"></textarea>
-        <div class="row-2">
-          <div><label>Kcal</label><input id="emKcal" type="number" /></div>
-          <div><label>Proteína (g)</label><input id="emProt" type="number" step="0.1" /></div>
-        </div>
-        <div class="row-2">
-          <div><label>Carbos (g)</label><input id="emCarb" type="number" step="0.1" /></div>
-          <div><label>Grasa (g)</label><input id="emFat" type="number" step="0.1" /></div>
-        </div>
-        <button class="btn-action btn-accent full-width" style="margin-top:12px;" onclick="submitEditMeal(this)">Guardar cambios</button>
-      </div>
-    </div>
-  </div>
+    const focus = (payload.mode || 'meal') === 'meal' ? 'nutrition' : 'training';
+    const context = buildCoachContext(ss, focus);
+    const aiWrap = callGeminiCoachSafe(payload, context);
+    const aiResult = aiWrap.ai;
+    persistEvent(ss, payload, aiResult);
+    const agentName = (payload.mode || 'meal') === 'meal' ? 'nutriologo' : 'entrenador';
+    const confirm = buildAgentConfirmation(agentName, aiWrap.fallback ? 'no' : 'si', aiResult.postura || 'Registro validado.', aiResult.resumen || aiResult.ejercicio || '');
+    logAgentConversation(ss, agentName, payload.mode || 'meal', payload.note || 'foto_efimera', `${confirm.postura} | ${aiResult.resumen || aiResult.ejercicio || ''}${aiResult.senal_progresion ? ' [tendencia:' + aiResult.senal_progresion + ']' : ''}`, confirm.aplicado);
+    return jsonResponse({ ok: true, ai_fallback: aiWrap.fallback, confirmacion_agente: confirm, coach: aiResult, dashboard: buildDashboard(ss, false) });
+  } catch (err) { return jsonResponse({ ok: false, error: err.message }); }
+}
 
-  <div id="searchPopup" class="popup-backdrop hidden" onclick="if (event.target === this) closeSearchPopup()">
-    <div class="popup-box">
-      <div class="popup-head"><strong id="popupTitle">Google Imágenes</strong><button class="btn-action" onclick="closeSearchPopup()">×</button></div>
-      <iframe id="popupFrame" class="popup-frame" referrerpolicy="no-referrer-when-downgrade"></iframe>
-      <div style="padding:10px;background:var(--card-inner);display:flex;justify-content:space-between;align-items:center;">
-        <span style="font-size:.72rem;color:var(--muted);">Si falla el marco:</span>
-        <a id="popupFallbackLink" class="btn-action btn-ai" href="#" target="_blank" rel="noopener noreferrer">Abrir ↗</a>
-      </div>
-    </div>
-  </div>
+function appendExtraExerciseToActivePlan(ss, todayIso, blockObj) {
+  const sh = ss.getSheetByName('plan_diario');
+  if (!sh || sh.getLastRow() < 2) return;
+  const data = sh.getDataRange().getValues();
+  let targetRow = -1;
+  for (let r = data.length; r >= 2; r--) {
+    if (data[r - 1][1] === 'aplicado') { targetRow = r; break; }
+  }
+  if (targetRow === -1) return;
+  const todayName = getSpanishDayNameBogota(new Date());
+  const plan = normalizePlanForToday(safeJsonParse(data[targetRow - 1][2], {}), todayName) || { hoy: { dia: todayName, enfoque: 'FitForAll Cedritos', duracion_min: 60, alerta_rodilla: '', bloques: [] }, semana: [] };
+  plan.hoy.bloques = Array.isArray(plan.hoy.bloques) ? plan.hoy.bloques : [];
+  plan.hoy.bloques.push(blockObj);
+  sh.getRange(targetRow, 3).setValue(JSON.stringify(plan));
+  invalidateCoachContextCache('plan_diario');
+}
 
-  <div id="mealPopup" class="popup-backdrop hidden" onclick="if (event.target === this) closeMealPopup()">
-    <div class="popup-box" style="height:auto;max-height:75vh;">
-      <div class="popup-head"><strong id="mealPopupTitle">Comida</strong><button class="btn-action" onclick="closeMealPopup()">×</button></div>
-      <div style="padding:16px;display:flex;flex-direction:column;gap:12px;overflow:auto;">
-        <div id="mealPopupStatus"></div>
-        <div id="mealPopupText" style="white-space:pre-wrap;"></div>
-        <div id="mealPopupEntries" style="display:flex;flex-direction:column;gap:8px;"></div>
-        <button class="btn-action btn-accent full-width" onclick="registerFromMealPopup()">+ Registrar otra comida en este momento</button>
-      </div>
-    </div>
-  </div>
+function analyzeWorkoutPhotoWithGemini(ss, payload, attachments) {
+  const context = buildCoachContext(ss, 'training');
+  const prompt = `Eres entrenador y deportólogo de Coach Guti AI (FitForAll Cedritos, Bogotá; antecedente de bursitis en rodillas). ${AGENT_STANDARDS_RULE}
+Analiza ${attachments.length} foto(s) EFÍMERA(S) de un ejercicio, máquina, discos, pin de polea o pantalla de cardio (NO se guarda la imagen).
+Corrobora exactamente:
+1) Nombre del ejercicio y máquina/marca si es visible (si ya existe en historial_cargas_completo, reutiliza el mismo nombre exacto para mantener continuidad).
+2) Peso/carga real visible (diferencia lb vs kg, discos por lado vs total, o velocidad/inclinación/RPM en cardio).
+3) Tipo de bloque (fuerza, cardio, calentamiento o core) y series/reps sugeridas o visibles.
+4) Alerta técnica o de rodilla si aplica.
+DATOS_ACTUALES_FORMULARIO: ejercicio="${String(payload.ejercicio || '').trim()}", series="${payload.series || ''}", reps="${payload.reps || ''}", carga="${String(payload.carga_texto || '').trim()}", dolor_rodilla=${toNum(payload.kneePain)}/10.
+MEMORIA_COMPLETA: ${context}
+Responde SOLO JSON válido:
+{ "ejercicio": "string", "tipo": "fuerza|cardio|calentamiento|core", "series": 3, "reps": "10", "carga_valor": "100", "carga_unidad": "lb", "carga_texto": "100 lb", "rpe_sugerido": 7, "observacion_tecnica": "string", "alerta_rodilla": "" }`;
+  return safeJsonParse(callGeminiRawMulti(prompt, attachments), {});
+}
 
-  <script>
-    const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbzx8k-08F4Tx5R9iBBdcQn3j9nxTtd1X00_PJG1WgBuUKLLPHzy6KrJ7cKHoOZrjcfR/exec';
-    const GOOGLE_CLIENT_ID = '25632641405-j85j7vp74sfoo8kf2d2u30s32m3g7ucs.apps.googleusercontent.com';
-    const SESSION_STORAGE_KEY = 'coach_guti_session_v1';
-    const TIMER_STORAGE_KEY = 'coach_timers_v2';
-    let idToken = '', pendingAction = null, lastDashboard = null, currentMealSlot = null;
-    let planBlocksCache = [], photoFilesQueue = [], examFilesQueue = [], chatFilesQueue = [], progFilesQueue = [], woFilesQueue = [], woPhotoAnalyzed = false, granularity = 'diario', rangeCode = '1W', metricMode = 'abs', chartTab = 'nutri', menuWeekTab = 'current';
-    let audioCtx = null;
-    const timers = loadTimersState(), mealSlotsStore = {};
+function handleAnalyzeWorkoutPhoto(ss, payload) {
+  const attachments = normalizeAttachments(payload);
+  if (!attachments.length) return jsonResponse({ ok: false, error: 'Adjunta al menos una foto para analizar.' });
+  const analisis = analyzeWorkoutPhotoWithGemini(ss, payload, attachments);
+  if (!analisis || (!analisis.ejercicio && !analisis.carga_texto && !analisis.observacion_tecnica)) {
+    return jsonResponse({ ok: false, error: 'No pude interpretar la foto. Intenta con otra toma más clara de la máquina o el peso.' });
+  }
+  return jsonResponse({ ok: true, analisis });
+}
 
-    function setAuthenticatedUi(isAuth) { document.getElementById('loginScreen').classList.toggle('hidden', isAuth); document.getElementById('appShell').classList.toggle('hidden', !isAuth); }
-    function readStoredSession() { try { const s = JSON.parse(localStorage.getItem(SESSION_STORAGE_KEY) || 'null'); if (!s || !s.idToken) return null; if (s.exp && Date.now() >= Number(s.exp) * 1000) return null; return s; } catch (_) { return null; } }
-    function writeStoredSession(credential) { try { const parts = String(credential || '').split('.'); const payload = parts.length === 3 ? JSON.parse(atob(parts[1].replace(/-/g, '+').replace(/_/g, '/'))) : {}; const s = { idToken: credential, exp: payload.exp || 0, email: payload.email || '' }; localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(s)); return s; } catch (_) { return null; } }
-    function signOutApp() { const prevEmail = (() => { try { return JSON.parse(localStorage.getItem(SESSION_STORAGE_KEY) || '{}').email || ''; } catch (_) { return ''; } })(); idToken = ''; try { localStorage.removeItem(SESSION_STORAGE_KEY); } catch (_) {} if (window.google?.accounts?.id) { google.accounts.id.disableAutoSelect(); if (prevEmail) google.accounts.id.revoke(prevEmail, () => {}); } setAuthenticatedUi(false); renderLoginButton(); }
-    function renderLoginButton() { const el = document.getElementById('gsiLoginBtn'); if (!el || !window.google?.accounts?.id) return; el.innerHTML = ''; google.accounts.id.renderButton(el, { theme: 'outline', size: 'large', text: 'signin_with' }); }
-    function handleCredentialResponse(resp) { const credential = resp.credential || ''; if (!credential) return; const s = writeStoredSession(credential); idToken = s?.idToken || credential; setAuthenticatedUi(true); showTab('resumen', document.querySelectorAll('.tab')[0]); if (pendingAction) { const fn = pendingAction; pendingAction = null; fn(); } else loadDashboardSilent(); }
+function handleSuggestExtraExercise(ss, payload) {
+  const todayIso = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+  const todayName = getSpanishDayNameBogota(new Date());
+  const planRows = readRows(ss.getSheetByName('plan_diario'), 30);
+  const activePlanRow = [...planRows].reverse().find(r => r.estado === 'aplicado') || null;
+  const activePlan = activePlanRow ? normalizePlanForToday(safeJsonParse(activePlanRow.rutina_json, null), todayName) : null;
+  const enfoqueHoy = activePlan && activePlan.hoy ? (activePlan.hoy.enfoque || 'Entreno general') : 'Entreno general';
+  const bloquesHoy = activePlan && activePlan.hoy && Array.isArray(activePlan.hoy.bloques) ? activePlan.hoy.bloques.map(b => b.ejercicio).filter(Boolean) : [];
+  const hechosHoy = readAllRows(ss.getSheetByName('entrenos')).filter(r => toIsoDateBogota(r.fecha_hora) === todayIso).map(r => r.ejercicio).filter(Boolean);
+  const excluidos = [...new Set([...bloquesHoy, ...hechosHoy, ...(Array.isArray(payload.exclude) ? payload.exclude : [])])];
+  const preferencia = String(payload.preferencia || '').trim();
 
-    window.onload = () => {
-      bindMultiInput('photo', 'photo'); bindMultiInput('examFile', 'exam'); bindMultiInput('chatFile', 'chat'); bindMultiInput('progFile', 'prog'); bindMultiInput('woPhoto', 'wo');
-      document.addEventListener('visibilitychange', () => { if (!document.hidden) syncAllTimersUi(); });
-      window.addEventListener('pageshow', syncAllTimersUi);
-      setInterval(syncAllTimersUi, 1000);
-      const stored = readStoredSession();
-      if (window.google?.accounts?.id) { google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: handleCredentialResponse, auto_select: Boolean(stored), cancel_on_tap_outside: false }); renderLoginButton(); }
-      if (stored?.idToken) { idToken = stored.idToken; setAuthenticatedUi(true); showTab('resumen', document.querySelectorAll('.tab')[0]); loadDashboardSilent(); } else setAuthenticatedUi(false);
+  const prompt = `Eres entrenador y deportólogo de Coach Guti AI (Andrés, FitForAll Cedritos, Bogotá; antecedente de bursitis en rodillas). ${AGENT_STANDARDS_RULE} ${PROGRESSIVE_LOAD_RULE}
+El usuario tiene energía adicional hoy (${todayName} ${todayIso}) y quiere UN (1) ejercicio adicional complementario.
+ENFOQUE_DE_HOY: "${enfoqueHoy}"
+PREFERENCIA_OPCIONAL_USUARIO: "${preferencia || 'Ninguna, mantén estrictamente el enfoque del día'}"
+YA_EN_PLAN_O_EXCLUIDOS (NO REPETIR NINGUNO DE ESTOS): ${JSON.stringify(excluidos)}
+MEMORIA_COMPLETA: ${buildCoachContext(ss, 'training')}
+Reglas:
+- Sugiere exactamente 1 ejercicio diferente a los excluidos, seguro para bursitis de rodilla (bajo impacto/máquinas guiadas/poleas), alineado con el enfoque de hoy${preferencia ? ' y la preferencia indicada' : ''}.
+- Incluye carga sugerida concreta en lb o kg (o ritmo si es cardio) y descanso en segundos (ej. "90s").
+Responde SOLO JSON válido:
+{ "ejercicio": "string", "maquina_o_equipo": "string", "series_reps": "3x12", "carga_sugerida": "string", "descanso": "90s", "motivo": "string breve", "alerta_rodilla": "" }`;
+  const sug = safeJsonParse(callGeminiRaw(prompt), {});
+  if (!sug || !sug.ejercicio) return jsonResponse({ ok: false, error: 'No se pudo generar una sugerencia. Intenta de nuevo.' });
+  return jsonResponse({ ok: true, sugerencia: sug });
+}
+
+function handleAddExerciseToPlan(ss, payload) {
+  const ejercicio = String(payload.ejercicio || '').trim();
+  if (!ejercicio) return jsonResponse({ ok: false, error: 'Falta el nombre del ejercicio a agregar.' });
+  const todayIso = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+  const blockObj = {
+    ejercicio,
+    maquina_o_equipo: String(payload.maquina_o_equipo || 'FitForAll Cedritos').trim(),
+    series_reps: String(payload.series_reps || '3x10').trim(),
+    carga_sugerida: String(payload.carga_sugerida || '').trim(),
+    descanso: String(payload.descanso || '90s').trim(),
+    extra_sugerido: true
+  };
+  appendExtraExerciseToActivePlan(ss, todayIso, blockObj);
+  const confirm = buildAgentConfirmation('entrenador', 'si', `Ejercicio agregado al plan de hoy: ${ejercicio} (${blockObj.series_reps} · ${blockObj.carga_sugerida || 'carga sugerida'}).`, 'Quedó pendiente en tu pestaña Plan listo para registrar.');
+  logAgentConversation(ss, 'entrenador', 'add_exercise_to_plan', ejercicio, confirm.postura, 'si');
+  return jsonResponse({ ok: true, confirmacion_agente: confirm, dashboard: buildDashboard(ss, false) });
+}
+
+function handleWorkoutStructured(ss, payload) {
+  const nowObj = new Date();
+  const customDt = parseDateFlexible(payload.fecha_hora);
+  const nowStr = Utilities.formatDate(customDt || nowObj, TZ, 'dd/MM/yyyy HH:mm:ss');
+  const isoDay = Utilities.formatDate(customDt || nowObj, TZ, 'yyyy-MM-dd');
+  const attachments = normalizeAttachments(payload);
+  let aiObs = '';
+  let aiTipo = payload.tipo || 'fuerza';
+  let ejercicio = String(payload.ejercicio || '').trim();
+  let series = payload.series || '';
+  let reps = payload.reps || '';
+  const _u = String(payload.carga_unidad !== undefined ? payload.carga_unidad : 'lb').trim();
+  let cargaTexto = payload.carga_texto ? String(payload.carga_texto).trim() : (_u ? `${String(payload.carga_valor || '').trim()} ${_u}`.trim() : String(payload.carga_valor || '').trim());
+  let alertaExtra = '';
+
+  if (attachments.length) {
+    try {
+      const a = analyzeWorkoutPhotoWithGemini(ss, payload, attachments);
+      if (!ejercicio && a.ejercicio) ejercicio = String(a.ejercicio).trim();
+      if (!cargaTexto && a.carga_texto) cargaTexto = String(a.carga_texto).trim();
+      if (!series && a.series) series = a.series;
+      if (!reps && a.reps) reps = a.reps;
+      if (a.tipo) aiTipo = String(a.tipo).trim();
+      if (a.observacion_tecnica) aiObs = String(a.observacion_tecnica).trim();
+      if (a.alerta_rodilla) alertaExtra = String(a.alerta_rodilla).trim();
+    } catch (e) {}
+  }
+
+  if (!ejercicio) return jsonResponse({ ok: false, error: 'El nombre del ejercicio es obligatorio (o adjunta una foto para detectarlo).' });
+  const fuente = (attachments.length || payload.fuente === 'foto_efimera_gemini') ? 'foto_efimera_gemini' : 'modal_estructurado';
+  const alertaFinal = toNum(payload.kneePain) >= 4 ? `ALERTA: dolor >= 4/10${alertaExtra ? ' · ' + alertaExtra : ''}` : alertaExtra;
+
+  appendByHeaders(ss.getSheetByName('entrenos'), {
+    fecha_hora: nowStr,
+    tipo: aiTipo,
+    gimnasio: payload.gimnasio || 'FitForAll Cedritos',
+    ejercicio,
+    series,
+    reps,
+    carga_texto: cargaTexto,
+    rpe: payload.rpe !== '' && payload.rpe !== undefined ? toNum(payload.rpe) : '',
+    dolor_rodilla_0_10: toNum(payload.kneePain),
+    alerta_rodilla: alertaFinal,
+    fuente
+  });
+  syncSessionSummary(ss, isoDay, payload.gimnasio || 'FitForAll Cedritos');
+  const confirm = buildAgentConfirmation('entrenador', 'si', `Registrado: ${ejercicio} (${series || '-'}x${reps || '-'} · ${cargaTexto || 'sin carga'}).`, `${aiObs ? aiObs + ' · ' : ''}Dolor rodilla: ${toNum(payload.kneePain)}/10.`);
+  logAgentConversation(ss, 'entrenador', 'workout', `${ejercicio} ${series}x${reps} ${cargaTexto}${attachments.length ? ' [foto efímera]' : ''}`, `${confirm.postura} ${aiObs}`.trim(), 'si');
+  return jsonResponse({ ok: true, confirmacion_agente: confirm, dashboard: buildDashboard(ss, false) });
+}
+
+function recalculateRemainingMealsForToday(ss, todayIso) {
+  const nutri = readActiveNutritionPlan(ss) || defaultNutritionPlan(totalsZero());
+  const comidasHoy = readRows(ss.getSheetByName('comidas'), 500).filter(r => toIsoDateBogota(r.fecha_hora) === todayIso);
+  const totalsHoy = comidasHoy.reduce((acc, r) => ({
+    kcal: acc.kcal + toNum(r.kcal),
+    proteina_g: acc.proteina_g + toNum(r.proteina_g),
+    carbs_g: acc.carbs_g + toNum(r.carbs_g),
+    grasa_g: acc.grasa_g + toNum(r.grasa_g)
+  }), totalsZero());
+  const momentosDone = {};
+  comidasHoy.forEach(r => { momentosDone[normalizeMomento(r.momento)] = true; });
+  const pendingSlots = ['desayuno','pre_entreno','almuerzo','snack','cena'].filter(k => !momentosDone[k]);
+  if (!pendingSlots.length) return;
+
+  const saldo = {
+    kcal: Math.max(0, Math.round((toNum(nutri.meta_kcal) || 1800) - totalsHoy.kcal)),
+    proteina_g: Math.max(0, Math.round((toNum(nutri.meta_proteina_g) || 150) - totalsHoy.proteina_g)),
+    carbs_g: Math.max(0, Math.round((toNum(nutri.meta_carbs_g) || 165) - totalsHoy.carbs_g)),
+    grasa_g: Math.max(0, Math.round((toNum(nutri.meta_grasa_g) || 55) - totalsHoy.grasa_g))
+  };
+
+  try {
+    const prompt = `Eres nutriólogo de Coach Guti AI. ${AGENT_STANDARDS_RULE}
+Recalcula SOLO los momentos PENDIENTES de hoy (${pendingSlots.join(', ')}) para encajar en el SALDO_RESTANTE.
+CONSUMIDO_HOY: ${JSON.stringify(totalsHoy)} | SALDO_RESTANTE: ${JSON.stringify(saldo)}
+MEMORIA: ${buildCoachContext(ss, 'nutrition')}
+Responde SOLO JSON válido: { "plan_casa_pendiente": { ${pendingSlots.map(k => `"${k}":"...g"`).join(',')} }, "estado_resumen": "string" }`;
+    const parsed = safeJsonParse(callGeminiRaw(prompt), {});
+    const nextPlanCasa = { ...(nutri.plan_casa || {}) };
+    pendingSlots.forEach(k => {
+      if (parsed.plan_casa_pendiente && parsed.plan_casa_pendiente[k]) nextPlanCasa[k] = parsed.plan_casa_pendiente[k];
+    });
+    saveNutritionPlan(ss, { ...nutri, plan_casa: nextPlanCasa, estado_resumen: parsed.estado_resumen || nutri.estado_resumen }, 'auto_recalc_remaining');
+  } catch (e) {}
+}
+
+function handleUpdateMeal(ss, payload) {
+  const sh = ss.getSheetByName('comidas');
+  const rowIndex = Number(payload.rowIndex);
+  if (!sh || !isFinite(rowIndex) || rowIndex < 2 || rowIndex > sh.getLastRow()) return jsonResponse({ ok: false, error: 'Fila de comida inválida.' });
+  const headers = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
+  const current = sh.getRange(rowIndex, 1, 1, headers.length).getValues()[0];
+  let isoDay = toIsoDateBogota(current[0]);
+  const updated = headers.map((h, i) => {
+    if (h === 'momento' && payload.momento !== undefined) return normalizeMomento(payload.momento);
+    if (h === 'resumen' && payload.resumen !== undefined) return String(payload.resumen).trim();
+    if (h === 'kcal' && payload.kcal !== undefined) return toNum(payload.kcal);
+    if (h === 'proteina_g' && payload.proteina_g !== undefined) return toNum(payload.proteina_g);
+    if (h === 'carbs_g' && payload.carbs_g !== undefined) return toNum(payload.carbs_g);
+    if (h === 'grasa_g' && payload.grasa_g !== undefined) return toNum(payload.grasa_g);
+    if (h === 'fecha_hora' && payload.fecha_hora) {
+      const dt = parseDateFlexible(payload.fecha_hora);
+      if (dt) { isoDay = Utilities.formatDate(dt, TZ, 'yyyy-MM-dd'); return Utilities.formatDate(dt, TZ, 'dd/MM/yyyy HH:mm:ss'); }
+    }
+    return current[i];
+  });
+  sh.getRange(rowIndex, 1, 1, headers.length).setValues([updated]);
+  invalidateCoachContextCache('comidas');
+  if (isoDay === Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd')) recalculateRemainingMealsForToday(ss, isoDay);
+  const confirm = buildAgentConfirmation('nutriologo', 'si', `Comida editada (fila ${rowIndex}).`, String(payload.resumen || ''));
+  return jsonResponse({ ok: true, confirmacion_agente: confirm, dashboard: buildDashboard(ss, false) });
+}
+
+function handleUpdateWorkout(ss, payload) {
+  const sh = ss.getSheetByName('entrenos');
+  const rowIndex = Number(payload.rowIndex);
+  if (!sh || !isFinite(rowIndex) || rowIndex < 2 || rowIndex > sh.getLastRow()) return jsonResponse({ ok: false, error: 'Fila de entreno inválida.' });
+  const headers = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
+  const current = sh.getRange(rowIndex, 1, 1, headers.length).getValues()[0];
+  let isoDay = toIsoDateBogota(current[0]);
+  const updated = headers.map((h, i) => {
+    if (h === 'ejercicio' && payload.ejercicio !== undefined) return String(payload.ejercicio).trim();
+    if (h === 'series' && payload.series !== undefined) return payload.series;
+    if (h === 'reps' && payload.reps !== undefined) return payload.reps;
+    if (h === 'carga_texto' && payload.carga_texto !== undefined) return String(payload.carga_texto).trim();
+    if (h === 'rpe' && payload.rpe !== undefined) return payload.rpe === '' ? '' : toNum(payload.rpe);
+    if (h === 'dolor_rodilla_0_10' && payload.dolor_rodilla_0_10 !== undefined) return toNum(payload.dolor_rodilla_0_10);
+    if (h === 'fecha_hora' && payload.fecha_hora) {
+      const dt = parseDateFlexible(payload.fecha_hora);
+      if (dt) { isoDay = Utilities.formatDate(dt, TZ, 'yyyy-MM-dd'); return Utilities.formatDate(dt, TZ, 'dd/MM/yyyy HH:mm:ss'); }
+    }
+    return current[i];
+  });
+  sh.getRange(rowIndex, 1, 1, headers.length).setValues([updated]);
+  invalidateCoachContextCache('entrenos');
+  if (isoDay) syncSessionSummary(ss, isoDay, 'FitForAll Cedritos');
+  const confirm = buildAgentConfirmation('entrenador', 'si', `Ejercicio editado (fila ${rowIndex}).`, String(payload.ejercicio || ''));
+  return jsonResponse({ ok: true, confirmacion_agente: confirm, dashboard: buildDashboard(ss, false) });
+}
+
+function handleDeleteRow(ss, sheetName, rowIndex, resyncWorkout) {
+  const sh = ss.getSheetByName(sheetName);
+  if (!sh || !isFinite(rowIndex) || rowIndex < 2 || rowIndex > sh.getLastRow()) return jsonResponse({ ok: false, error: 'Fila inválida para eliminar.' });
+  const isoDay = toIsoDateBogota(sh.getRange(rowIndex, 1).getValue());
+  sh.deleteRow(rowIndex);
+  invalidateCoachContextCache(sheetName);
+  if (resyncWorkout && isoDay) syncSessionSummary(ss, isoDay, 'FitForAll Cedritos');
+  if (sheetName === 'comidas' && isoDay === Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd')) recalculateRemainingMealsForToday(ss, isoDay);
+  const confirm = buildAgentConfirmation('general', 'si', `Registro eliminado de ${sheetName}.`, `Fila ${rowIndex}`);
+  return jsonResponse({ ok: true, confirmacion_agente: confirm, dashboard: buildDashboard(ss, false) });
+}
+
+function handleProgressPhotos(ss, payload) {
+  const attachments = normalizeAttachments(payload);
+  if (!attachments.length) return jsonResponse({ ok: false, error: 'Adjunta al menos una foto de progreso.' });
+  const todayIso = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+  const angulos = String(payload.angulos || 'frente/perfil/espalda').trim();
+  const notas = String(payload.notas || '').trim();
+  const folder = getProgressPhotosFolder();
+  const savedNames = [], savedUrls = [];
+  attachments.forEach((a, idx) => {
+    const ext = String(a.mimeType || '').includes('png') ? 'png' : 'jpg';
+    const safeTag = angulos.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 24) || 'progreso';
+    const fileName = `${todayIso}_progreso_${safeTag}_${idx + 1}.${ext}`;
+    const file = folder.createFile(Utilities.newBlob(Utilities.base64Decode(a.data), a.mimeType || 'image/jpeg', fileName));
+    savedNames.push(file.getName()); savedUrls.push(file.getUrl());
+  });
+  const prompt = `Eres la sala de juntas de Coach Guti AI (nutriologo, entrenador, deportologo, coach y general). ${AGENT_STANDARDS_RULE}
+Evalúan ${attachments.length} foto(s) de progreso (${angulos}, ${notas || 'sin notas'}, ${todayIso}). MEMORIA_COMPLETA: ${buildCoachContext(ss, 'all')}
+Responde SOLO JSON válido: {"lectura_nutriologo":"","lectura_entrenador":"","lectura_deportologo":"","lectura_coach":"","lectura_general":"","senales_ajuste":""}`;
+  const parsed = safeJsonParse(callGeminiRawMulti(prompt, attachments), { lectura_nutriologo: 'Sin lectura', lectura_entrenador: 'Sin lectura', lectura_deportologo: 'Sin lectura', lectura_coach: 'Sin lectura', lectura_general: 'Sin lectura', senales_ajuste: '' });
+  appendByHeaders(ss.getSheetByName('progreso_fotos'), { fecha: todayIso, angulos, archivos_drive: savedNames.join(' | '), drive_urls: savedUrls.join(' | '), lectura_nutriologo: parsed.lectura_nutriologo || '', lectura_entrenador: parsed.lectura_entrenador || '', lectura_deportologo: parsed.lectura_deportologo || '', lectura_coach: parsed.lectura_coach || '', lectura_general: parsed.lectura_general || '', senales_ajuste: parsed.senales_ajuste || '', notas_usuario: notas });
+  if (parsed.senales_ajuste) upsertProfileKey(ss, 'criterios_activos', String(parsed.senales_ajuste), todayIso);
+  const entradaLog = `Progreso fotográfico ${todayIso} (${savedNames.length} foto(s) · ${angulos})`;
+  ['nutriologo','entrenador','deportologo','coach','general'].forEach(ag => logAgentConversation(ss, ag, 'progress_photo', entradaLog, parsed['lectura_' + ag] || '', 'si'));
+  const confirm = buildAgentConfirmation('general', 'si', 'Registro fotográfico guardado en Drive y evaluado por la junta.', parsed.senales_ajuste || parsed.lectura_general || '');
+  return jsonResponse({ ok: true, confirmacion_agente: confirm, progreso: parsed, dashboard: buildDashboard(ss, false) });
+}
+
+function handleMealBatch(ss, payload) {
+  const attachments = normalizeAttachments(payload);
+  const note = String(payload.note || '').trim();
+  const momento = normalizeMomento(payload.momento);
+  const context = buildCoachContext(ss, 'nutrition');
+  const prompt = `Eres nutriólogo experto de Coach Guti AI. ${AGENT_STANDARDS_RULE}
+Se adjuntan ${attachments.length} archivo(s)/foto(s) de UNA SOLA preparación que el usuario YA CONSUMIÓ. Consolida macros REALES.
+MOMENTO: ${momento} | NOTA: ${note || 'Sin nota'} | MEMORIA_COMPLETA: ${context}
+Responde SOLO JSON válido: { "postura": "string", "resumen": "string", "excede_meta": false, "kcal": 0, "proteina_g": 0, "carbs_g": 0, "grasa_g": 0 }`;
+  const parsed = safeJsonParse(callGeminiRawMulti(prompt, attachments), { postura: 'Registro guardado.', resumen: note || 'Preparación consolidada', excede_meta: false, kcal: 0, proteina_g: 0, carbs_g: 0, grasa_g: 0 });
+  const customDt = parseDateFlexible(payload.fecha_hora);
+  const nowStr = Utilities.formatDate(customDt || new Date(), TZ, 'dd/MM/yyyy HH:mm:ss');
+  const isoDay = Utilities.formatDate(customDt || new Date(), TZ, 'yyyy-MM-dd');
+  appendByHeaders(ss.getSheetByName('comidas'), { fecha_hora: nowStr, momento, tipo: parsed.excede_meta ? 'registro_exceso' : 'registro_consolidado', resumen: parsed.resumen || note || 'Preparación consolidada', kcal: toNum(parsed.kcal), proteina_g: toNum(parsed.proteina_g), carbs_g: toNum(parsed.carbs_g), grasa_g: toNum(parsed.grasa_g), fuente: attachments.length ? `lote_transitorio_${attachments.length}_archivos` : 'texto' });
+  if (isoDay === Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd')) recalculateRemainingMealsForToday(ss, isoDay);
+  const confirm = buildAgentConfirmation('nutriologo', 'si', parsed.postura || 'Registro aplicado al balance real.', parsed.resumen || '');
+  logAgentConversation(ss, 'nutriologo', 'meal', `${note || 'Preparación'} (${attachments.length} fotos)`, `${confirm.postura} | ${confirm.motivo}`, 'si');
+  return jsonResponse({ ok: true, confirmacion_agente: confirm, coach: parsed, dashboard: buildDashboard(ss, false) });
+}
+
+function readChatHistory(ss, limit) {
+  const rows = readRows(ss.getSheetByName('conversaciones_agentes'), limit || 120);
+  return rows.filter(r => String(r.accion || '').startsWith('chat_') || ['modify_week_plan','adjust_menu','checkin','exam','recalculate_coach','meal','progress_photo','workout'].includes(String(r.accion || ''))).map(r => ({ fecha_hora: r.fecha_hora, agente: r.agente || 'general', accion: r.accion || 'chat_agente', entrada: r.resumen_entrada || '', respuesta: r.resumen_respuesta || '', aplicado: r.ajuste_aplicado || 'no' }));
+}
+
+function handleChatBoard(ss, payload) {
+  const message = String(payload.message || '').trim();
+  const attachments = normalizeAttachments(payload);
+  if (!message && !attachments.length) return jsonResponse({ ok: false, error: 'Escribe un mensaje o adjunta archivos.' });
+  const todayIso = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+  const todayName = getSpanishDayNameBogota(new Date());
+  const context = buildCoachContext(ss, 'all');
+  const recentChat = readChatHistory(ss, 40);
+  const entradaLog = `${message || 'Archivos adjuntos'} [${attachments.length} archivo(s) transitorios]`;
+  logAgentConversation(ss, 'usuario', 'chat_user', entradaLog, entradaLog, 'si');
+  const prompt = `Eres el agente GENERAL de Coach Guti AI (nutriologo, entrenador, deportologo, coach). ${AGENT_STANDARDS_RULE}
+HOY: ${todayIso} (${todayName}) | ARCHIVOS: ${attachments.length} | HISTORIAL: ${JSON.stringify(recentChat)} | MEMORIA_COMPLETA: ${context} | MENSAJE: ${message}
+Responde SOLO JSON válido: { "aplicar_cambios": false, "tipo_cambio": "ninguno|menu_casa|plan_semana|comida|ejercicio", "postura_general": "string", "respuesta_general": "string", "ronda_junta": [{"agente":"nutriologo","postura":""},{"agente":"entrenador","postura":""},{"agente":"deportologo","postura":""},{"agente":"coach","postura":""}], "datos_cambio": { "fecha_hora": "", "criterios_menu": "", "ajuste_semana": "", "motivo_semana": "", "momento_comida": "cena", "detalle_registro": "", "kcal": 0, "proteina_g": 0, "carbs_g": 0, "grasa_g": 0, "dolor_rodilla": 0 } }`;
+  const parsed = safeJsonParse(callGeminiRawMulti(prompt, attachments), {});
+  const ronda = Array.isArray(parsed.ronda_junta) ? parsed.ronda_junta : [];
+  ronda.forEach(t => logAgentConversation(ss, String(t.agente || 'agente').toLowerCase(), 'chat_junta', entradaLog, String(t.postura || ''), parsed.aplicar_cambios ? 'si' : 'no'));
+  const dc = parsed.datos_cambio || {};
+  if (parsed.aplicar_cambios === true) {
+    if (parsed.tipo_cambio === 'menu_casa') handleAdjustMenu(ss, { scope: 'home', criteria: dc.criterios_menu || message });
+    else if (parsed.tipo_cambio === 'plan_semana') handleModifyWeekPlan(ss, { adjustment: dc.ajuste_semana || message, reason: dc.motivo_semana || 'Decisión de sala de juntas' });
+    else if (parsed.tipo_cambio === 'comida') {
+      const customDt = parseDateFlexible(dc.fecha_hora);
+      const isoDay = Utilities.formatDate(customDt || new Date(), TZ, 'yyyy-MM-dd');
+      appendByHeaders(ss.getSheetByName('comidas'), { fecha_hora: Utilities.formatDate(customDt || new Date(), TZ, 'dd/MM/yyyy HH:mm:ss'), momento: normalizeMomento(dc.momento_comida), tipo: 'registro_junta', resumen: dc.detalle_registro || message, kcal: toNum(dc.kcal), proteina_g: toNum(dc.proteina_g), carbs_g: toNum(dc.carbs_g), grasa_g: toNum(dc.grasa_g), fuente: 'chat_junta_transitorio' });
+      if (isoDay === todayIso) recalculateRemainingMealsForToday(ss, todayIso);
+    } else if (parsed.tipo_cambio === 'ejercicio') {
+      const aiWrap = callGeminiCoachSafe({ mode: 'workout', kneePain: toNum(dc.dolor_rodilla), note: dc.detalle_registro || message }, context);
+      persistEvent(ss, { mode: 'workout', kneePain: toNum(dc.dolor_rodilla), note: dc.detalle_registro || message }, aiWrap.ai);
+    }
+  }
+  const respuestaFinal = String(parsed.respuesta_general || 'Sin respuesta de la junta.');
+  const confirm = buildAgentConfirmation('general', parsed.aplicar_cambios ? 'si' : 'no', parsed.postura_general || 'Decisión de sala de juntas.', respuestaFinal);
+  logAgentConversation(ss, 'general', 'chat_respuesta', entradaLog, respuestaFinal, confirm.aplicado);
+  return jsonResponse({ ok: true, confirmacion_agente: confirm, ronda_junta: ronda, respuesta_general: respuestaFinal, messages: readChatHistory(ss, 120), dashboard: buildDashboard(ss, false) });
+}
+
+function handleModifyWeekPlan(ss, payload) {
+  const context = buildCoachContext(ss, 'training');
+  const loadHistory = buildExerciseLoadHistory(ss);
+  const resumenCargasDeportologo = buildLoadSummaryForDeportologo(ss, loadHistory);
+  const planRows = readRows(ss.getSheetByName('plan_diario'), 30);
+  const activePlan = [...planRows].reverse().find(r => r.estado === 'aplicado');
+  const currentPlanJson = activePlan ? activePlan.rutina_json : '{}';
+  const todayName = getSpanishDayNameBogota(new Date());
+  const todayIso = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+  const prompt = `Eres deportólogo y entrenador experto de Andrés (FitForAll Cedritos, bursitis en rodillas). ${AGENT_STANDARDS_RULE} ${PROGRESSIVE_LOAD_RULE}
+HOY_ES: ${todayName} | PLAN_ACTUAL_SEMANA: ${currentPlanJson} | SOLICITUD: ${payload.adjustment || ''} | MOTIVO: ${payload.reason || ''} | RESUMEN_CARGAS: ${JSON.stringify(resumenCargasDeportologo)} | MEMORIA_COMPLETA: ${context}
+Responde SOLO JSON válido: { "aplicar_cambio": "si|no", "postura": "string", "motivo_ajuste": "string", "impacto_nutricion": "string", "excepcion_activa": "string", "hoy": { "dia": "${todayName}", "enfoque": "string", "duracion_min": 60, "alerta_rodilla": "string", "bloques": [{"ejercicio":"string","maquina_o_equipo":"string","series_reps":"string","carga_sugerida":"string","descanso":"string"}] }, "semana": [{"dia":"Lunes","enfoque":"string","resumen":"string","estado":"pendiente"}] }`;
+  const parsed = safeJsonParse(callGeminiRaw(prompt), {});
+  if (String(parsed.aplicar_cambio || 'si').toLowerCase() === 'no') {
+    const confirm = buildAgentConfirmation('deportologo', 'no', parsed.postura || 'Ajuste rechazado.', parsed.motivo_ajuste || '');
+    logAgentConversation(ss, 'deportologo', 'modify_week_plan', payload.adjustment || '', `${confirm.postura} | ${confirm.motivo}`, 'no');
+    return jsonResponse({ ok: true, confirmacion_agente: confirm, plan: safeJsonParse(currentPlanJson, null), dashboard: buildDashboard(ss, false) });
+  }
+  const revised = normalizePlanForToday(parsed, todayName);
+  if (!revised || !revised.hoy || !Array.isArray(revised.hoy.bloques) || revised.hoy.bloques.length < 2) return jsonResponse({ ok: false, error: 'Propuesta incompleta.' });
+  const sh = ss.getSheetByName('plan_diario'), data = sh.getDataRange().getValues();
+  for (let r = 2; r <= data.length; r++) if (data[r - 1][1] === 'aplicado') sh.getRange(r, 2).setValue('reemplazado');
+  appendByHeaders(sh, { fecha: todayIso, estado: 'aplicado', rutina_json: JSON.stringify(revised), motivo_ajuste: payload.reason || payload.adjustment || 'Ajuste diario adaptativo' });
+  if (parsed.excepcion_activa) upsertProfileKey(ss, 'excepciones_activas', String(parsed.excepcion_activa), todayIso);
+  if (parsed.impacto_nutricion) upsertProfileKey(ss, 'criterios_activos', String(parsed.impacto_nutricion), todayIso);
+  const confirm = buildAgentConfirmation('deportologo', 'si', parsed.postura || 'Plan rediseñado.', parsed.motivo_ajuste || '');
+  logAgentConversation(ss, 'deportologo', 'modify_week_plan', payload.adjustment || '', `${confirm.postura} | ${revised.hoy.enfoque || ''}`, 'si');
+  return jsonResponse({ ok: true, confirmacion_agente: confirm, plan: revised, dashboard: buildDashboard(ss, false) });
+}
+
+function handleAdjustMenu(ss, payload) {
+  const scope = payload.scope || 'both', criteria = String(payload.criteria || '').trim(), coords = payload.coords || null;
+  const locText = coords ? `lat=${coords.lat}, lon=${coords.lon}` : 'Bogotá';
+  const todayIso = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+  const comidasHoy = readRows(ss.getSheetByName('comidas'), 500).filter(r => toIsoDateBogota(r.fecha_hora) === todayIso);
+  const consumido = comidasHoy.reduce((acc, r) => ({ kcal: acc.kcal + toNum(r.kcal), proteina_g: acc.proteina_g + toNum(r.proteina_g), carbs_g: acc.carbs_g + toNum(r.carbs_g), grasa_g: acc.grasa_g + toNum(r.grasa_g) }), totalsZero());
+  const currentNutri = payload.currentNutri || readActiveNutritionPlan(ss) || defaultNutritionPlan(totalsZero());
+  const metaKcal = toNum(currentNutri.meta_kcal) > 0 ? toNum(currentNutri.meta_kcal) : 1800, metaProt = toNum(currentNutri.meta_proteina_g) > 0 ? toNum(currentNutri.meta_proteina_g) : 150, metaCarbs = toNum(currentNutri.meta_carbs_g) > 0 ? toNum(currentNutri.meta_carbs_g) : 165, metaGrasa = toNum(currentNutri.meta_grasa_g) > 0 ? toNum(currentNutri.meta_grasa_g) : 55;
+  const saldoRestante = { kcal: Math.max(0, Math.round(metaKcal - consumido.kcal)), proteina_g: Math.max(0, Math.round(metaProt - consumido.proteina_g)), carbs_g: Math.max(0, Math.round(metaCarbs - consumido.carbs_g)), grasa_g: Math.max(0, Math.round(metaGrasa - consumido.grasa_g)) };
+  const scopeNote = scope === 'home'
+    ? 'IMPORTANTE: Ajusta ÚNICAMENTE las comidas de HOY en casa (plan_casa) según el saldo restante. NO cambies ni devuelvas semana_alimenticia ni lista_mercado.'
+    : (scope === 'outside' ? 'IMPORTANTE: Sugiere opciones_fuera_bogota cerca de la ubicación indicada.' : 'Ajusta plan_casa y opciones_fuera_bogota.');
+  const prompt = `Eres nutriólogo experto de Andrés (1.65 m, meta 75 kg, alta proteína, lácteos deslactosados). ${AGENT_STANDARDS_RULE}
+${scopeNote}
+MEMORIA_COMPLETA: ${buildCoachContext(ss, 'nutrition')} | CONSUMIDO_HOY: ${JSON.stringify(consumido)} | SALDO_RESTANTE_HOY: ${JSON.stringify(saldoRestante)} | ALCANCE: ${scope} | CRITERIOS: ${criteria || 'Ninguno'} | UBICACION: ${locText}
+Responde SOLO JSON válido con aplicar_cambio ("si"|"no"), postura, meta_kcal, meta_proteina_g, meta_carbs_g, meta_grasa_g, estado_resumen, plan_casa, opciones_fuera_bogota.`;
+  const parsed = safeJsonParse(callGeminiRaw(prompt), {});
+  if (String(parsed.aplicar_cambio || 'si').toLowerCase() === 'no') {
+    const confirm = buildAgentConfirmation('nutriologo', 'no', parsed.postura || 'Ajuste rechazado.', parsed.estado_resumen || '');
+    logAgentConversation(ss, 'nutriologo', 'adjust_menu', criteria, `${confirm.postura} | ${confirm.motivo}`, 'no');
+    return jsonResponse({ ok: true, confirmacion_agente: confirm, nutricion: currentNutri, dashboard: buildDashboard(ss, false) });
+  }
+  const nextNutri = {
+    ...currentNutri,
+    meta_kcal: toNum(parsed.meta_kcal) > 0 ? toNum(parsed.meta_kcal) : metaKcal, meta_proteina_g: toNum(parsed.meta_proteina_g) > 0 ? toNum(parsed.meta_proteina_g) : metaProt, meta_carbs_g: toNum(parsed.meta_carbs_g) > 0 ? toNum(parsed.meta_carbs_g) : metaCarbs, meta_grasa_g: toNum(parsed.meta_grasa_g) > 0 ? toNum(parsed.meta_grasa_g) : metaGrasa,
+    estado_resumen: parsed.estado_resumen || currentNutri.estado_resumen || '',
+    plan_casa: (scope === 'home' || scope === 'both') && parsed.plan_casa ? parsed.plan_casa : (currentNutri.plan_casa || {}),
+    opciones_fuera_bogota: (scope === 'outside' || scope === 'both') && Array.isArray(parsed.opciones_fuera_bogota) ? parsed.opciones_fuera_bogota : (currentNutri.opciones_fuera_bogota || []),
+    coords_ajuste: coords || currentNutri.coords_ajuste || null
+  };
+  saveNutritionPlan(ss, nextNutri, `adjust_menu:${scope}`);
+  if (criteria) upsertProfileKey(ss, 'criterios_activos', criteria, todayIso);
+  const confirm = buildAgentConfirmation('nutriologo', 'si', parsed.postura || 'Menú y lista de mercado actualizados.', nextNutri.estado_resumen);
+  logAgentConversation(ss, 'nutriologo', 'adjust_menu', `${scope} | ${criteria}`, `${confirm.postura} | ${nextNutri.estado_resumen}`, 'si');
+  return jsonResponse({ ok: true, confirmacion_agente: confirm, nutricion: nextNutri, dashboard: buildDashboard(ss, false) });
+}
+
+function totalsZero() { return { kcal: 0, proteina_g: 0, carbs_g: 0, grasa_g: 0 }; }
+function defaultNutritionPlan(totalsHoy) {
+  return { meta_kcal: 1800, meta_proteina_g: 150, meta_carbs_g: 165, meta_grasa_g: 55, estado_resumen: `Consumido hoy: ${Math.round((totalsHoy && totalsHoy.kcal) || 0)} kcal.`, plan_casa: { desayuno: '120 g huevos enteros + 60 g claras + 40 g arepa de maíz + 200 ml leche deslactosada.', pre_entreno: '110 g banano + 30 g proteína en polvo con agua.', almuerzo: '180 g pechuga cruda + 120 g arroz cocido + 150 g ensalada fresca.', snack: '170 g yogur griego deslactosado + 15 g almendras.', cena: '160 g salmón o lomo fino crudo + 150 g vegetales salteados + 100 g papa cocida.' }, semana_actual_inicio: '', semana_alimenticia: [], lista_mercado: [], semana_siguiente_inicio: '', semana_siguiente_alimenticia: [], lista_mercado_siguiente: [], meal_prep_siguiente: null, opciones_fuera_bogota: [] };
+}
+function upsertProfileKey(ss, clave, valor, fechaIso) {
+  const sh = ss.getSheetByName('perfil'); if (!sh || sh.getLastRow() < 2) return;
+  const data = sh.getDataRange().getValues();
+  for (let r = 2; r <= data.length; r++) if (String(data[r - 1][0] || '').trim().toLowerCase() === clave.toLowerCase()) { sh.getRange(r, 2, 1, 2).setValues([[valor, fechaIso]]); invalidateCoachContextCache('perfil'); return; }
+  appendByHeaders(sh, { clave, valor, actualizado_en: fechaIso });
+}
+function saveNutritionPlan(ss, nutri, origin) {
+  const sh = ss.getSheetByName('plan_nutricion_diario'), data = sh.getDataRange().getValues();
+  const prev = readActiveNutritionPlan(ss) || {};
+  for (let r = 2; r <= data.length; r++) if (data[r - 1][1] === 'aplicado') sh.getRange(r, 2).setValue('reemplazado');
+  const metaKcal = toNum(nutri.meta_kcal) > 0 ? toNum(nutri.meta_kcal) : (toNum(prev.meta_kcal) > 0 ? toNum(prev.meta_kcal) : 1800), metaProt = toNum(nutri.meta_proteina_g) > 0 ? toNum(nutri.meta_proteina_g) : (toNum(prev.meta_proteina_g) > 0 ? toNum(prev.meta_proteina_g) : 150), metaCarbs = toNum(nutri.meta_carbs_g) > 0 ? toNum(nutri.meta_carbs_g) : (toNum(prev.meta_carbs_g) > 0 ? toNum(prev.meta_carbs_g) : 165), metaGrasa = toNum(nutri.meta_grasa_g) > 0 ? toNum(nutri.meta_grasa_g) : (toNum(prev.meta_grasa_g) > 0 ? toNum(prev.meta_grasa_g) : 55);
+  const payloadJson = {
+    estado_resumen: nutri.estado_resumen || '',
+    plan_casa: nutri.plan_casa || {},
+    semana_actual_inicio: nutri.semana_actual_inicio !== undefined ? nutri.semana_actual_inicio : (prev.semana_actual_inicio || ''),
+    semana_alimenticia: Array.isArray(nutri.semana_alimenticia) ? nutri.semana_alimenticia : (prev.semana_alimenticia || []),
+    lista_mercado: Array.isArray(nutri.lista_mercado) ? nutri.lista_mercado : (prev.lista_mercado || []),
+    semana_siguiente_inicio: nutri.semana_siguiente_inicio !== undefined ? nutri.semana_siguiente_inicio : (prev.semana_siguiente_inicio || ''),
+    semana_siguiente_alimenticia: Array.isArray(nutri.semana_siguiente_alimenticia) ? nutri.semana_siguiente_alimenticia : (prev.semana_siguiente_alimenticia || []),
+    lista_mercado_siguiente: Array.isArray(nutri.lista_mercado_siguiente) ? nutri.lista_mercado_siguiente : (prev.lista_mercado_siguiente || []),
+    meal_prep_siguiente: nutri.meal_prep_siguiente !== undefined ? nutri.meal_prep_siguiente : (prev.meal_prep_siguiente || null),
+    opciones_fuera_bogota: Array.isArray(nutri.opciones_fuera_bogota) ? nutri.opciones_fuera_bogota : (prev.opciones_fuera_bogota || []),
+    coords_ajuste: nutri.coords_ajuste || prev.coords_ajuste || null
+  };
+  appendByHeaders(sh, { fecha: Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'), estado: 'aplicado', meta_kcal: metaKcal, meta_proteina_g: metaProt, meta_carbs_g: metaCarbs, meta_grasa_g: metaGrasa, plan_json: JSON.stringify(payloadJson), criterio_origen: origin || 'adjust_menu' });
+}
+function readActiveNutritionPlan(ss) {
+  const rows = readRows(ss.getSheetByName('plan_nutricion_diario'), 30), active = [...rows].reverse().find(r => r.estado === 'aplicado');
+  if (!active) return null;
+  const p = safeJsonParse(active.plan_json, {}), def = defaultNutritionPlan(totalsZero()).plan_casa, pc = { ...def, ...(p.plan_casa || {}) };
+  Object.keys(def).forEach(k => { if (!pc[k] || /sin planificar|sin recomendaci/i.test(String(pc[k]))) pc[k] = def[k]; });
+  return { meta_kcal: toNum(active.meta_kcal) > 0 ? toNum(active.meta_kcal) : 1800, meta_proteina_g: toNum(active.meta_proteina_g) > 0 ? toNum(active.meta_proteina_g) : 150, meta_carbs_g: toNum(active.meta_carbs_g) > 0 ? toNum(active.meta_carbs_g) : 165, meta_grasa_g: toNum(active.meta_grasa_g) > 0 ? toNum(active.meta_grasa_g) : 55, estado_resumen: p.estado_resumen || '', plan_casa: pc, semana_actual_inicio: p.semana_actual_inicio || '', semana_alimenticia: Array.isArray(p.semana_alimenticia) ? p.semana_alimenticia : [], lista_mercado: Array.isArray(p.lista_mercado) ? p.lista_mercado : [], semana_siguiente_inicio: p.semana_siguiente_inicio || '', semana_siguiente_alimenticia: Array.isArray(p.semana_siguiente_alimenticia) ? p.semana_siguiente_alimenticia : [], lista_mercado_siguiente: Array.isArray(p.lista_mercado_siguiente) ? p.lista_mercado_siguiente : [], meal_prep_siguiente: p.meal_prep_siguiente || null, opciones_fuera_bogota: Array.isArray(p.opciones_fuera_bogota) ? p.opciones_fuera_bogota : [], coords_ajuste: p.coords_ajuste || null };
+}
+function generateWeeklyMenuViaGemini(ss, weekStartIso, avoidMenus) {
+  const weekEndIso = addDaysIso(weekStartIso, 6);
+  const avoidNote = Array.isArray(avoidMenus) && avoidMenus.length ? `EVITA REPETIR EXACTAMENTE este menú previo: ${JSON.stringify(avoidMenus.slice(0, 7)).slice(0, 1200)}` : '';
+  const prompt = `Eres nutriólogo de Coach Guti AI (Andrés, Bogotá, meta 1800 kcal, 150g proteína, lácteos deslactosados). ${AGENT_STANDARDS_RULE}
+Genera el plan alimenticio completo de 7 días (Lunes a Domingo) para la semana del ${weekStartIso} al ${weekEndIso} y su lista de mercado consolidada en gramos/unidades prácticas para Colombia. ${avoidNote}
+MEMORIA_COMPLETA: ${buildCoachContext(ss, 'nutrition')}
+Responde SOLO JSON válido:
+{
+  "semana_alimenticia": [
+    {"dia":"Lunes","desayuno":"...g","pre_entreno":"...g","almuerzo":"...g","snack":"...g","cena":"...g"},
+    {"dia":"Martes","desayuno":"...g","pre_entreno":"...g","almuerzo":"...g","snack":"...g","cena":"...g"},
+    {"dia":"Miércoles","desayuno":"...g","pre_entreno":"...g","almuerzo":"...g","snack":"...g","cena":"...g"},
+    {"dia":"Jueves","desayuno":"...g","pre_entreno":"...g","almuerzo":"...g","snack":"...g","cena":"...g"},
+    {"dia":"Viernes","desayuno":"...g","pre_entreno":"...g","almuerzo":"...g","snack":"...g","cena":"...g"},
+    {"dia":"Sábado","desayuno":"...g","pre_entreno":"...g","almuerzo":"...g","snack":"...g","cena":"...g"},
+    {"dia":"Domingo","desayuno":"...g","pre_entreno":"...g","almuerzo":"...g","snack":"...g","cena":"...g"}
+  ],
+  "lista_mercado": [{"categoria":"Proteínas","item":"Pechuga de pollo","cantidad":"1.5 kg"}]
+}`;
+  return safeJsonParse(callGeminiRaw(prompt), {});
+}
+function generateMealPrepViaGemini(ss, nextWeekStartIso, nextWeekMenu) {
+  const nextWeekEndIso = addDaysIso(nextWeekStartIso, 6);
+  const prompt = `Eres chef nutricionista de Coach Guti AI (Andrés, Bogotá, meta 1800 kcal, 150g proteína, lácteos deslactosados). ${AGENT_STANDARDS_RULE}
+Diseña una guía de MEAL PREP ULTRA-PRÁCTICA Y RÁPIDA para la semana del ${nextWeekStartIso} al ${nextWeekEndIso} basada EXACTAMENTE en este menú de la semana siguiente:
+${JSON.stringify(nextWeekMenu).slice(0, 3500)}
+
+REGLAS OBLIGATORIAS DE ORGANIZACIÓN:
+1. Divide en DOS TANDAS CORTAS:
+   - Tanda 1 (Domingo): deja listo Lunes a Miércoles.
+   - Tanda 2 (Miércoles): deja listo Jueves a Domingo.
+2. Aprovecha en paralelo TODOS los equipos disponibles en casa: Airfryer, Estufa (sartenes y ollas), Horno convencional, Olla a presión / Instant Pot, y Arrocera / vaporera, para terminar cada tanda en 45-60 minutos.
+3. En cada preparación especifica pesos EXACTOS en gramos (crudo y rendimiento por porción cocida), ingredientes, pasos cortos numerados y cómo conservar/recalentar sin que se seque.
+4. Incluye un orden de ejecución en paralelo ("orden_rapido") para saber qué poner primero en cada equipo.
+
+Responde SOLO JSON válido:
+{
+  "resumen": "string breve",
+  "tandas": [
+    {
+      "id": "tanda1",
+      "titulo": "Tanda 1 · Domingo (para Lun–Mié)",
+      "tiempo_total_min": 50,
+      "orden_rapido": ["1) Pon el arroz en la arrocera...", "2) Mientras tanto mete el pollo al airfryer..."],
+      "recetas": [
+        {
+          "nombre": "Pechuga marinada al Airfryer",
+          "equipo": "Airfryer",
+          "tiempo_min": 20,
+          "porciones": "3 porciones (540 g crudo -> ~150 g cocido c/u)",
+          "ingredientes": ["540 g pechuga de pollo cruda", "10 g aceite de oliva", "sal, ajo y paprika"],
+          "pasos": ["Cortar en cubos o filetes uniformes.", "Sazonar y cocinar a 190°C por 16-18 min volteando a la mitad."],
+          "conservacion": "Recipientes herméticos en nevera hasta 3 días; recalentar 90 seg con 1 cda de agua."
+        }
+      ]
+    },
+    {
+      "id": "tanda2",
+      "titulo": "Tanda 2 · Miércoles (para Jue–Dom)",
+      "tiempo_total_min": 50,
+      "orden_rapido": ["..."],
+      "recetas": []
+    }
+  ]
+}`;
+  return safeJsonParse(callGeminiRaw(prompt), {});
+}
+function ensureWeeklyNutritionPlans(ss, nutri, todayIso) {
+  const currWeekStart = mondayOfWeekIso(todayIso);
+  const nextWeekStart = addDaysIso(currWeekStart, 7);
+  const dayOfWeek = Number(Utilities.formatDate(new Date(todayIso + 'T12:00:00Z'), TZ, 'u')); // 1=Lun .. 5=Vie, 6=Sab, 7=Dom
+  let changed = false;
+  let origin = 'auto_week_sync';
+  const out = { ...nutri };
+
+  // 1. Si ya existía semana_alimenticia sin fecha de inicio registrada, asociarla a la semana actual sin sobreescribirla
+  if (!out.semana_actual_inicio && Array.isArray(out.semana_alimenticia) && out.semana_alimenticia.length >= 5) {
+    out.semana_actual_inicio = currWeekStart;
+    changed = true;
+  }
+
+  // 2. Rotación automática cada lunes: si cambió la semana actual
+  if (out.semana_actual_inicio && out.semana_actual_inicio !== currWeekStart) {
+    if (out.semana_siguiente_inicio === currWeekStart && Array.isArray(out.semana_siguiente_alimenticia) && out.semana_siguiente_alimenticia.length >= 5) {
+      out.semana_actual_inicio = currWeekStart;
+      out.semana_alimenticia = out.semana_siguiente_alimenticia;
+      out.lista_mercado = Array.isArray(out.lista_mercado_siguiente) ? out.lista_mercado_siguiente : [];
+      out.semana_siguiente_inicio = '';
+      out.semana_siguiente_alimenticia = [];
+      out.lista_mercado_siguiente = [];
+      out.meal_prep_siguiente = null;
+      changed = true;
+      origin = 'auto_week_rollover';
+    } else {
+      out.semana_actual_inicio = '';
+      out.semana_alimenticia = [];
+      out.lista_mercado = [];
+    }
+  }
+
+  // 3. Si falta la semana actual, generarla automáticamente una sola vez
+  if (!Array.isArray(out.semana_alimenticia) || out.semana_alimenticia.length < 5) {
+    try {
+      const genCurr = generateWeeklyMenuViaGemini(ss, currWeekStart, []);
+      if (Array.isArray(genCurr.semana_alimenticia) && genCurr.semana_alimenticia.length) {
+        out.semana_actual_inicio = currWeekStart;
+        out.semana_alimenticia = genCurr.semana_alimenticia;
+        out.lista_mercado = Array.isArray(genCurr.lista_mercado) ? genCurr.lista_mercado : [];
+        changed = true;
+        origin = 'auto_week_current';
+      }
+    } catch (e) {}
+  }
+
+  // 4. Desde el viernes (Vie=5, Sab=6, Dom=7), generar automáticamente la Semana siguiente + Lista de mercado + Meal Prep
+  if (dayOfWeek >= 5 && (out.semana_siguiente_inicio !== nextWeekStart || !Array.isArray(out.semana_siguiente_alimenticia) || out.semana_siguiente_alimenticia.length < 5)) {
+    try {
+      const genNext = generateWeeklyMenuViaGemini(ss, nextWeekStart, out.semana_alimenticia);
+      if (Array.isArray(genNext.semana_alimenticia) && genNext.semana_alimenticia.length) {
+        out.semana_siguiente_inicio = nextWeekStart;
+        out.semana_siguiente_alimenticia = genNext.semana_alimenticia;
+        out.lista_mercado_siguiente = Array.isArray(genNext.lista_mercado) ? genNext.lista_mercado : [];
+        out.meal_prep_siguiente = null;
+        changed = true;
+        origin = 'auto_week_next_friday';
+      }
+    } catch (e) {}
+  }
+
+  // 5. Si existe la Semana siguiente (Vie–Dom) y falta su Meal Prep, generarlo automáticamente
+  if (dayOfWeek >= 5 && out.semana_siguiente_inicio === nextWeekStart && Array.isArray(out.semana_siguiente_alimenticia) && out.semana_siguiente_alimenticia.length >= 5 && (!out.meal_prep_siguiente || out.meal_prep_siguiente.semana_inicio !== nextWeekStart)) {
+    try {
+      const mp = generateMealPrepViaGemini(ss, nextWeekStart, out.semana_siguiente_alimenticia);
+      if (mp && Array.isArray(mp.tandas) && mp.tandas.length) {
+        out.meal_prep_siguiente = { ...mp, semana_inicio: nextWeekStart, semana_fin: addDaysIso(nextWeekStart, 6) };
+        changed = true;
+        origin = 'auto_meal_prep_next';
+      }
+    } catch (e) {}
+  }
+
+  if (changed) saveNutritionPlan(ss, out, origin);
+  return out;
+}
+function logAgentConversation(ss, agente, accion, entrada, respuesta, aplicado) { appendByHeaders(ss.getSheetByName('conversaciones_agentes'), { fecha_hora: Utilities.formatDate(new Date(), TZ, 'dd/MM/yyyy HH:mm:ss'), agente, accion, resumen_entrada: String(entrada || '').slice(0, 500), resumen_respuesta: String(respuesta || '').slice(0, 1500), ajuste_aplicado: aplicado }); }
+function appendByHeaders(sheet, obj) { const headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0]; sheet.appendRow(headers.map(h => (obj[h] !== undefined ? obj[h] : ''))); invalidateCoachContextCache(sheet.getName()); }
+function handleExamUpload(ss, payload) {
+  const file = getExamsFolder().createFile(Utilities.newBlob(Utilities.base64Decode(payload.fileBase64), payload.mimeType || 'application/pdf', payload.fileName || `examen_${Date.now()}.pdf`));
+  const parsed = safeJsonParse(callGeminiRaw(`Eres médico deportólogo. Analiza el examen de Andrés con su MEMORIA_COMPLETA: ${buildCoachContext(ss, 'training')}. Responde JSON: {"postura":"string","resumen_clinico":"string","hallazgos_clave":"string","recomendaciones_nutricion_entreno":"string"}`, payload.mimeType, payload.fileBase64), {});
+  const todayIso = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+  appendByHeaders(ss.getSheetByName('examenes'), { fecha: todayIso, nombre_archivo: file.getName(), drive_url: file.getUrl(), resumen_clinico: parsed.resumen_clinico || '', hallazgos_clave: parsed.hallazgos_clave || '', recomendaciones_nutricion_entreno: parsed.recomendaciones_nutricion_entreno || '' });
+  if (parsed.recomendaciones_nutricion_entreno) upsertProfileKey(ss, 'criterios_activos', String(parsed.recomendaciones_nutricion_entreno), todayIso);
+  const confirm = buildAgentConfirmation('deportologo', 'si', parsed.postura || 'Examen integrado.', parsed.hallazgos_clave || '');
+  logAgentConversation(ss, 'deportologo', 'exam', file.getName(), `${confirm.postura} | ${confirm.motivo}`, 'si');
+  return jsonResponse({ ok: true, confirmacion_agente: confirm, exam: parsed, driveUrl: file.getUrl(), dashboard: buildDashboard(ss, false) });
+}
+function persistEvent(ss, payload, ai) {
+  const nowObj = new Date(), nowStr = Utilities.formatDate(nowObj, TZ, 'dd/MM/yyyy HH:mm:ss'), todayIso = Utilities.formatDate(nowObj, TZ, 'yyyy-MM-dd'), fuente = payload.imageBase64 ? 'foto_efimera_gemini' : 'texto';
+  if ((payload.mode || 'meal') === 'meal') appendByHeaders(ss.getSheetByName('comidas'), { fecha_hora: nowStr, momento: normalizeMomento(payload.momento), tipo: 'registro', resumen: ai.resumen || payload.note || '', kcal: toNum(ai.kcal), proteina_g: toNum(ai.proteina_g), carbs_g: toNum(ai.carbs_g), grasa_g: toNum(ai.grasa_g), fuente });
+  else { appendByHeaders(ss.getSheetByName('entrenos'), { fecha_hora: nowStr, tipo: ai.tipo || 'fuerza', gimnasio: 'FitForAll Cedritos', ejercicio: ai.ejercicio || payload.note || '', series: ai.series || '', reps: ai.reps || '', carga_texto: ai.carga_texto || '', rpe: ai.rpe || '', dolor_rodilla_0_10: toNum(payload.kneePain), alerta_rodilla: ai.alerta_rodilla || '', fuente }); syncSessionSummary(ss, todayIso, 'FitForAll Cedritos'); }
+}
+function syncSessionSummary(ss, todayIso, gym) {
+  const all = readRows(ss.getSheetByName('entrenos'), 500).filter(r => toIsoDateBogota(r.fecha_hora) === todayIso);
+  const sh = ss.getSheetByName('resumen_entrenos'), data = sh.getDataRange().getValues();
+  if (!all.length) {
+    for (let r = data.length; r >= 2; r--) if (toIsoDateBogota(data[r - 1][0]) === todayIso) sh.deleteRow(r);
+    invalidateCoachContextCache('resumen_entrenos');
+    return;
+  }
+  const bloques = all.length, maxDolor = all.reduce((m, r) => Math.max(m, toNum(r.dolor_rodilla_0_10)), 0), notas = all.map(r => r.ejercicio).filter(Boolean).slice(-4).join(' | ');
+  for (let r = 2; r <= data.length; r++) if (toIsoDateBogota(data[r - 1][0]) === todayIso) { sh.getRange(r, 1, 1, 8).setValues([[todayIso, gym, 'Sesión actualizada', bloques, bloques * 10, bloques * 65, maxDolor, notas]]); invalidateCoachContextCache('resumen_entrenos'); return; }
+  appendByHeaders(sh, { fecha: todayIso, gimnasio: gym, enfoque: 'Sesión registrada', bloques_total: bloques, tiempo_est_min: bloques * 10, kcal_quemadas_est: bloques * 65, dolor_rodilla_max: maxDolor, notas_sesion: notas });
+}
+function extractLoadMeta(s) { const m = String(s || '').trim().match(/(\d+(?:[.,]\d+)?)\s*(lb|lbs|kg|kgs)/i); if (!m || /pendiente|sin_confirmar/i.test(s)) return null; const value = Number(m[1].replace(',', '.')), unit = /lb/i.test(m[2]) ? 'lb' : 'kg'; return isFinite(value) && value > 0 ? { value, unit } : null; }
+function computeNextLoad(meta, dolorMax) { if (!meta) return ''; const step = meta.unit === 'lb' ? 2.5 : 1.25; if (dolorMax >= 4) return `${Math.max(step, Math.round((meta.value * 0.9) / step) * step)} ${meta.unit} (descarga)`; let target = Math.round((meta.value * 1.035) / step) * step; if (target <= meta.value) target = meta.value + step; return `${target} ${meta.unit} (ref. progresión)`; }
+function buildExerciseLoadHistory(ss) {
+  const rows = readAllRows(ss.getSheetByName('entrenos')), byEx = {};
+  rows.forEach(r => {
+    const name = String(r.ejercicio || '').trim(); if (!name) return; const key = name.toLowerCase(), carga = String(r.carga_texto || '').trim(), dolor = toNum(r.dolor_rodilla_0_10), meta = extractLoadMeta(carga);
+    if (!byEx[key]) byEx[key] = { ejercicio: name, ultimo_registro: r.fecha_hora || '', ultima_carga: carga || 'sin_confirmar', mejor_carga: meta ? `${meta.value} ${meta.unit}` : 'sin_confirmar', mejor_val: meta ? meta.value : 0, unidad: meta ? meta.unit : '', series_reps: `${r.series || ''}x${r.reps || ''}`, dolor_rodilla_max: dolor, veces: 1, siguiente_carga_sugerida: computeNextLoad(meta, dolor) };
+    else { byEx[key].veces += 1; byEx[key].ultimo_registro = r.fecha_hora || byEx[key].ultimo_registro; if (carga && !/pendiente/i.test(carga)) byEx[key].ultima_carga = carga; if (meta && meta.value >= byEx[key].mejor_val) { byEx[key].mejor_val = meta.value; byEx[key].unidad = meta.unit; byEx[key].mejor_carga = `${meta.value} ${meta.unit}`; } byEx[key].dolor_rodilla_max = Math.max(byEx[key].dolor_rodilla_max, dolor); byEx[key].siguiente_carga_sugerida = computeNextLoad(meta || (byEx[key].mejor_val > 0 ? { value: byEx[key].mejor_val, unit: byEx[key].unidad } : null), byEx[key].dolor_rodilla_max); }
+  });
+  return Object.values(byEx).map(({ mejor_val, ...rest }) => rest);
+}
+function buildLoadSummaryForDeportologo(ss, loadHistory) {
+  const convs = readRows(ss.getSheetByName('conversaciones_agentes'), 300).filter(r => String(r.accion || '').toLowerCase() === 'workout');
+  return (loadHistory || []).map(item => {
+    const key = String(item.ejercicio || '').toLowerCase(), match = [...convs].reverse().find(c => `${c.resumen_entrada || ''} ${c.resumen_respuesta || ''}`.toLowerCase().includes(key.slice(0, 18)));
+    const m = match && String(match.resumen_respuesta || '').match(/\[tendencia:(progresar|mantener|descargar|rotar)\]/i);
+    const signal = m ? m[1].toLowerCase() : (Number(item.dolor_rodilla_max || 0) >= 4 ? 'descargar' : (item.siguiente_carga_sugerida ? 'progresar' : 'mantener'));
+    return { ...item, senal_progresion_inferida: signal };
+  });
+}
+function getAllConversations(ss, limit) { return readRows(ss.getSheetByName('conversaciones_agentes'), limit || 300).map(r => ({ fecha_hora: r.fecha_hora, agente: r.agente, accion: r.accion, estado: r.ajuste_aplicado, entrada: String(r.resumen_entrada || '').slice(0, 220), respuesta: String(r.resumen_respuesta || '').slice(0, 400) })); }
+function buildDecisionDigest(ss) { return getAllConversations(ss, 200).filter(c => ['modify_week_plan','adjust_menu','exam','checkin','chat_respuesta','progress_photo'].includes(String(c.accion || ''))).slice(-30).map(c => `[${c.fecha_hora} | ${c.agente}/${c.accion}] ${c.entrada} -> ${c.respuesta}`); }
+function buildCrossAgentState(ss, todayIso) {
+  const checkins = readRows(ss.getSheetByName('checkins'), 20), examenes = readRows(ss.getSheetByName('examenes'), 10), fotos = readRows(ss.getSheetByName('progreso_fotos'), 10), planRows = readRows(ss.getSheetByName('plan_diario'), 15), nutriRows = readRows(ss.getSheetByName('plan_nutricion_diario'), 15);
+  const lastFoto = fotos[fotos.length - 1] || null;
+  return { ultimo_checkin: checkins[checkins.length - 1] || null, ultimo_examen: examenes[examenes.length - 1] || null, ultimo_progreso_fotografico: lastFoto ? { fecha: lastFoto.fecha, angulos: lastFoto.angulos, lectura_general: lastFoto.lectura_general, senales_ajuste: lastFoto.senales_ajuste } : null, ultimo_ajuste_semana: [...planRows].reverse().find(r => r.estado === 'aplicado') || null, ultimo_ajuste_nutricion: [...nutriRows].reverse().find(r => r.estado === 'aplicado') || null, actividad_hoy: readRows(ss.getSheetByName('resumen_entrenos'), 30).find(r => r.fecha === todayIso) || null };
+}
+function normalizePlanForToday(plan, todayName) {
+  if (!plan || typeof plan !== 'object') return null;
+  const semana = Array.isArray(plan.semana) ? plan.semana : [];
+  let hoy = plan.hoy && typeof plan.hoy === 'object' ? { ...plan.hoy } : null;
+  if (!hoy && semana.length) { const match = semana.find(d => String(d.dia || '').toLowerCase().includes(todayName.toLowerCase())) || semana[0]; hoy = { dia: match.dia || todayName, enfoque: match.enfoque || 'FitForAll Cedritos', duracion_min: 60, alerta_rodilla: 'Bajo impacto', bloques: Array.isArray(match.bloques) ? match.bloques : [] }; }
+  else if (hoy && !hoy.dia) hoy.dia = todayName;
+  if (hoy && Array.isArray(hoy.bloques)) hoy.bloques = hoy.bloques.filter(b => b && !b.extra_manual);
+  return { hoy, semana };
+}
+function buildDashboard(ss, refreshCoachAi) {
+  const nowObj = new Date(), todayIso = Utilities.formatDate(nowObj, TZ, 'yyyy-MM-dd'), todayName = getSpanishDayNameBogota(nowObj);
+  const allComidas = readRowsWithIndex(ss.getSheetByName('comidas'), 600), allEntrenos = readRowsWithIndex(ss.getSheetByName('entrenos'), 600), resumenEntrenos = readRows(ss.getSheetByName('resumen_entrenos'), 120);
+  const comidasHoy = allComidas.filter(r => toIsoDateBogota(r.fecha_hora) === todayIso), entrenosHoy = allEntrenos.filter(r => toIsoDateBogota(r.fecha_hora) === todayIso);
+  const totalsHoy = comidasHoy.reduce((acc, r) => ({ kcal: acc.kcal + toNum(r.kcal), proteina_g: acc.proteina_g + toNum(r.proteina_g), carbs_g: acc.carbs_g + toNum(r.carbs_g), grasa_g: acc.grasa_g + toNum(r.grasa_g) }), totalsZero());
+  const momentosDone = {}; const momentosTextDone = {};
+  comidasHoy.forEach(r => {
+    const m = normalizeMomento(r.momento);
+    momentosDone[m] = (momentosDone[m] || 0) + toNum(r.kcal);
+    const tx = String(r.resumen || '').trim();
+    if (tx) momentosTextDone[m] = momentosTextDone[m] ? `${momentosTextDone[m]} + ${tx}` : tx;
+  });
+  const planRows = readRows(ss.getSheetByName('plan_diario'), 30), activePlanRow = [...planRows].reverse().find(r => r.estado === 'aplicado') || null;
+  let normalizedActive = activePlanRow ? normalizePlanForToday(safeJsonParse(activePlanRow.rutina_json, null), todayName) : null;
+  const resumenHoy = resumenEntrenos.find(r => r.fecha === todayIso) || null, tiempoHoy = resumenHoy ? toNum(resumenHoy.tiempo_est_min) : entrenosHoy.length * 10, burnHoy = resumenHoy ? toNum(resumenHoy.kcal_quemadas_est) : entrenosHoy.length * 65;
+
+  let nutri = readActiveNutritionPlan(ss) || defaultNutritionPlan(totalsHoy);
+  const planFecha = activePlanRow ? toIsoDateBogota(activePlanRow.fecha) : '';
+  const planIsStale = !normalizedActive || (planFecha && planFecha !== todayIso);
+  if (refreshCoachAi || planIsStale) {
+    try {
+      const dashPrompt = `Eres nutriólogo y deportólogo de Coach Guti AI. ${AGENT_STANDARDS_RULE} ${PROGRESSIVE_LOAD_RULE}
+Hoy es ${todayIso} (${todayName}). CONSUMIDO_HOY: ${JSON.stringify(totalsHoy)}.
+MEMORIA_COMPLETA: ${buildCoachContext(ss, 'all')}
+Responde SOLO JSON válido con exactamente esta estructura:
+{
+  "nutricion": {
+    "meta_kcal": 1800, "meta_proteina_g": 150, "meta_carbs_g": 165, "meta_grasa_g": 55,
+    "estado_resumen": "string",
+    "plan_casa": { "desayuno": "...g", "pre_entreno": "...g", "almuerzo": "...g", "snack": "...g", "cena": "...g" },
+    "semana_alimenticia": [{"dia":"Lunes","desayuno":"","pre_entreno":"","almuerzo":"","snack":"","cena":""}],
+    "lista_mercado": [{"categoria":"Proteínas","item":"","cantidad":""}],
+    "opciones_fuera_bogota": [{"restaurante":"","zona_cercania":"","almuerzo":"","cena":""}]
+  },
+  "plan_sugerido": {
+    "hoy": { "dia": "${todayName}", "enfoque": "string", "duracion_min": 60, "alerta_rodilla": "string", "bloques": [{"ejercicio":"string","maquina_o_equipo":"string","series_reps":"string","carga_sugerida":"string","descanso":"90s"}] },
+    "semana": [{"dia":"Lunes","enfoque":"string","resumen":"string","estado":"pendiente"}]
+  }
+}`;
+      const ai = safeJsonParse(callGeminiRaw(dashPrompt), {});
+      if (ai.nutricion && (refreshCoachAi || !readActiveNutritionPlan(ss))) { nutri = ai.nutricion; saveNutritionPlan(ss, nutri, 'recalculate_coach'); }
+      if (ai.plan_sugerido && ai.plan_sugerido.hoy && Array.isArray(ai.plan_sugerido.hoy.bloques) && ai.plan_sugerido.hoy.bloques.length) {
+        normalizedActive = normalizePlanForToday(ai.plan_sugerido, todayName);
+        const sh = ss.getSheetByName('plan_diario'), data = sh.getDataRange().getValues();
+        for (let r = 2; r <= data.length; r++) if (data[r - 1][1] === 'aplicado') sh.getRange(r, 2).setValue('reemplazado');
+        appendByHeaders(sh, { fecha: todayIso, estado: 'aplicado', rutina_json: JSON.stringify(normalizedActive), motivo_ajuste: refreshCoachAi ? 'Recálculo manual adaptativo' : 'Rotación diaria automática' });
+      }
+    } catch (e) { nutri.estado_resumen = `Consumido hoy: ${Math.round(totalsHoy.kcal)} kcal (IA en espera).`; }
+  }
+
+  nutri = ensureWeeklyNutritionPlans(ss, nutri, todayIso);
+  const metaDia = toNum(nutri.meta_kcal) > 0 ? toNum(nutri.meta_kcal) : 1800, metaBurnDia = 390, metaProt = toNum(nutri.meta_proteina_g) > 0 ? toNum(nutri.meta_proteina_g) : 150, metaCarbs = toNum(nutri.meta_carbs_g) > 0 ? toNum(nutri.meta_carbs_g) : 165, metaGrasa = toNum(nutri.meta_grasa_g) > 0 ? toNum(nutri.meta_grasa_g) : 55;
+  nutri.meta_kcal = metaDia; nutri.meta_proteina_g = metaProt; nutri.meta_carbs_g = metaCarbs; nutri.meta_grasa_g = metaGrasa;
+  const saldoRestante = { kcal: Math.max(0, Math.round(metaDia - totalsHoy.kcal)), proteina_g: Math.max(0, Math.round(metaProt - totalsHoy.proteina_g)), carbs_g: Math.max(0, Math.round(metaCarbs - totalsHoy.carbs_g)), grasa_g: Math.max(0, Math.round(metaGrasa - totalsHoy.grasa_g)) };
+  const dayMap = {}, ensureDay = iso => (dayMap[iso] = dayMap[iso] || { fecha: iso, kcal: 0, proteina_g: 0, carbs_g: 0, grasa_g: 0, tiempo_min: 0, kcal_quemadas: 0 });
+  allComidas.forEach(r => { const iso = toIsoDateBogota(r.fecha_hora), diff = daysBetweenIso(iso, todayIso); if (!iso || diff > 366 || diff < 0) return; const d = ensureDay(iso); d.kcal += toNum(r.kcal); d.proteina_g += toNum(r.proteina_g); d.carbs_g += toNum(r.carbs_g); d.grasa_g += toNum(r.grasa_g); });
+  resumenEntrenos.forEach(r => { const iso = toIsoDateBogota(r.fecha), diff = daysBetweenIso(iso, todayIso); if (!iso || diff > 366 || diff < 0) return; const d = ensureDay(iso); d.tiempo_min += toNum(r.tiempo_est_min); d.kcal_quemadas += toNum(r.kcal_quemadas_est); });
+  const seriesDiarias = Object.keys(dayMap).sort().map(iso => ({ ...dayMap[iso], meta_kcal: metaDia, meta_quemadas: metaBurnDia, cumplimiento_pct: Math.round((dayMap[iso].kcal / metaDia) * 100), cumplimiento_burn_pct: Math.round((dayMap[iso].kcal_quemadas / metaBurnDia) * 100) }));
+  const weekMap = {};
+  seriesDiarias.forEach(row => { const wk = mondayOfWeekIso(row.fecha); weekMap[wk] = weekMap[wk] || { semana_inicio: wk, kcal: 0, meta_acumulada: 0, tiempo_min: 0, kcal_quemadas: 0, meta_burn_acumulada: 0 }; weekMap[wk].kcal += row.kcal; weekMap[wk].meta_acumulada += metaDia; weekMap[wk].tiempo_min += row.tiempo_min; weekMap[wk].kcal_quemadas += row.kcal_quemadas; weekMap[wk].meta_burn_acumulada += metaBurnDia; });
+  const seriesSemanales = Object.keys(weekMap).sort().map(wk => ({ ...weekMap[wk], cumplimiento_pct: weekMap[wk].meta_acumulada > 0 ? Math.round((weekMap[wk].kcal / weekMap[wk].meta_acumulada) * 100) : 0, cumplimiento_burn_pct: weekMap[wk].meta_burn_acumulada > 0 ? Math.round((weekMap[wk].kcal_quemadas / weekMap[wk].meta_burn_acumulada) * 100) : 0 }));
+
+  const allCheckins = readAllRows(ss.getSheetByName('checkins'));
+  const perfilRows = readAllRows(ss.getSheetByName('perfil'));
+  const perfilMap = {};
+  perfilRows.forEach(r => { if (r.clave) perfilMap[String(r.clave).trim().toLowerCase()] = r.valor; });
+  const pesoObjetivoKg = toNum(perfilMap['peso_objetivo_kg']) > 0 ? toNum(perfilMap['peso_objetivo_kg']) : 75;
+  const weightByDate = {};
+  allCheckins.forEach(c => {
+    const iso = toIsoDateBogota(c.fecha);
+    const w = toNum(c.peso_kg);
+    if (iso && w > 0) weightByDate[iso] = { fecha: iso, peso_kg: w };
+  });
+  const seriesPeso = Object.keys(weightByDate).sort().map(iso => weightByDate[iso]);
+  const lastWeightEntry = seriesPeso.length ? seriesPeso[seriesPeso.length - 1] : null;
+  const pesoActualKg = lastWeightEntry ? lastWeightEntry.peso_kg : (toNum(perfilMap['peso_actual_kg']) || null);
+  const pesoActualFecha = lastWeightEntry ? lastWeightEntry.fecha : '';
+  const currWeekStart = mondayOfWeekIso(todayIso);
+  const nextWeekStart = addDaysIso(currWeekStart, 7);
+
+  return {
+    fecha: todayIso, dia_hoy: todayName,
+    semana_actual_inicio: nutri.semana_actual_inicio || currWeekStart,
+    semana_siguiente_inicio: nutri.semana_siguiente_inicio || nextWeekStart,
+    peso_actual_kg: pesoActualKg, peso_actual_fecha: pesoActualFecha, peso_objetivo_kg: pesoObjetivoKg,
+    series_peso: seriesPeso,
+    totales_hoy: totalsHoy, saldo_restante: saldoRestante,
+    momentos_hechos: momentosDone, momentos_texto_hechos: momentosTextDone,
+    cumplimiento_diario_pct: Math.round((totalsHoy.kcal / metaDia) * 100), nutricion: nutri,
+    actividad_hoy: { hizo_ejercicio: entrenosHoy.length > 0 || Boolean(resumenHoy), resumen: entrenosHoy.length ? `${entrenosHoy.length} bloque(s) registrados hoy.` : (resumenHoy ? resumenHoy.notas_sesion : 'Sin entrenos hoy.'), tiempo_estimado_min: tiempoHoy, kcal_estimadas_quemadas: burnHoy },
+    series_diarias: seriesDiarias, series_semanales: seriesSemanales, plan_activo: normalizedActive,
+    conversaciones_recientes: readRows(ss.getSheetByName('conversaciones_agentes'), 30),
+    examenes: readRows(ss.getSheetByName('examenes'), 20), checkins: allCheckins.slice(-30),
+    progreso_fotos: readRows(ss.getSheetByName('progreso_fotos'), 20),
+    historial_comidas: [...allComidas].reverse().slice(0, 80),
+    historial_entrenos: [...allEntrenos].reverse().slice(0, 80)
+  };
+}
+function compactText(val, maxLen) {
+  const s = String(val === undefined || val === null ? '' : val).replace(/[\r\n|]+/g, ' ').replace(/\s+/g, ' ').trim();
+  return maxLen && s.length > maxLen ? s.slice(0, maxLen) + '…' : s;
+}
+
+function filterLastNDays(rows, dateField, todayIso, days) {
+  return (rows || []).filter(r => {
+    const iso = toIsoDateBogota(r[dateField]);
+    if (!iso) return false;
+    const diff = daysBetweenIso(iso, todayIso);
+    return diff >= 0 && diff <= days;
+  });
+}
+
+function refreshMonthlyMemory(ssOpt, includeCurrentMonth) {
+  const ss = (ssOpt && typeof ssOpt.getSheetByName === 'function') ? ssOpt : SpreadsheetApp.openById(SPREADSHEET_ID);
+  ensureSheets(ss);
+  const todayIso = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+  const currentMonth = todayIso.slice(0, 7);
+
+  const checkins = readAllRows(ss.getSheetByName('checkins'));
+  const comidas = readAllRows(ss.getSheetByName('comidas'));
+  const entrenos = readAllRows(ss.getSheetByName('entrenos'));
+  const resumenes = readAllRows(ss.getSheetByName('resumen_entrenos'));
+  const examenes = readAllRows(ss.getSheetByName('examenes'));
+  const fotos = readAllRows(ss.getSheetByName('progreso_fotos'));
+
+  const monthsSet = {};
+  const addMonth = iso => { if (iso && iso.length >= 7) monthsSet[iso.slice(0, 7)] = true; };
+  checkins.forEach(r => addMonth(toIsoDateBogota(r.fecha)));
+  comidas.forEach(r => addMonth(toIsoDateBogota(r.fecha_hora)));
+  entrenos.forEach(r => addMonth(toIsoDateBogota(r.fecha_hora)));
+  resumenes.forEach(r => addMonth(toIsoDateBogota(r.fecha)));
+  examenes.forEach(r => addMonth(toIsoDateBogota(r.fecha)));
+  fotos.forEach(r => addMonth(toIsoDateBogota(r.fecha)));
+
+  const targetMonths = Object.keys(monthsSet).sort().filter(m => includeCurrentMonth ? m <= currentMonth : m < currentMonth);
+  if (!targetMonths.length) return { updated: 0, months: [] };
+
+  const sh = ss.getSheetByName('memoria_mensual');
+  const existingData = sh.getLastRow() >= 2 ? sh.getDataRange().getValues() : [sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0]];
+  const headers = existingData[0];
+  const existingRowByPeriod = {};
+  for (let r = 2; r <= existingData.length; r++) {
+    const p = String(existingData[r - 1][0] || '').trim();
+    if (p) existingRowByPeriod[p] = r;
+  }
+
+  const updatedMonths = [];
+  targetMonths.forEach(periodo => {
+    const mCheckins = checkins.filter(r => toIsoDateBogota(r.fecha).slice(0, 7) === periodo).sort((a, b) => toIsoDateBogota(a.fecha).localeCompare(toIsoDateBogota(b.fecha)));
+    const pesos = mCheckins.map(r => toNum(r.peso_kg)).filter(v => v > 0);
+    const pesoIni = pesos.length ? pesos[0] : '';
+    const pesoFin = pesos.length ? pesos[pesos.length - 1] : '';
+
+    const mComidas = comidas.filter(r => toIsoDateBogota(r.fecha_hora).slice(0, 7) === periodo);
+    const dayTotals = {};
+    mComidas.forEach(r => {
+      const iso = toIsoDateBogota(r.fecha_hora);
+      if (!iso) return;
+      dayTotals[iso] = dayTotals[iso] || { kcal: 0, prot: 0 };
+      dayTotals[iso].kcal += toNum(r.kcal);
+      dayTotals[iso].prot += toNum(r.proteina_g);
+    });
+    const daysLogged = Object.values(dayTotals);
+    const kcalProm = daysLogged.length ? Math.round(daysLogged.reduce((s, d) => s + d.kcal, 0) / daysLogged.length) : '';
+    const protProm = daysLogged.length ? Math.round(daysLogged.reduce((s, d) => s + d.prot, 0) / daysLogged.length) : '';
+    const adherentes = daysLogged.filter(d => d.kcal >= 1500 && d.kcal <= 2000).length;
+    const adherenciaPct = daysLogged.length ? Math.round((adherentes / daysLogged.length) * 100) : '';
+
+    const mEntrenos = entrenos.filter(r => toIsoDateBogota(r.fecha_hora).slice(0, 7) === periodo);
+    const mResumenes = resumenes.filter(r => toIsoDateBogota(r.fecha).slice(0, 7) === periodo);
+    const workoutDays = {};
+    mEntrenos.forEach(r => { const iso = toIsoDateBogota(r.fecha_hora); if (iso) workoutDays[iso] = true; });
+    mResumenes.forEach(r => { const iso = toIsoDateBogota(r.fecha); if (iso) workoutDays[iso] = true; });
+    const sesiones = Object.keys(workoutDays).length;
+
+    const dolorMax = Math.max(
+      0,
+      ...mCheckins.map(r => toNum(r.dolor_rodilla_0_10)),
+      ...mEntrenos.map(r => toNum(r.dolor_rodilla_0_10)),
+      ...mResumenes.map(r => toNum(r.dolor_rodilla_max))
+    );
+
+    const hitos = [];
+    examenes.filter(r => toIsoDateBogota(r.fecha).slice(0, 7) === periodo).forEach(r => hitos.push(`Examen ${r.fecha}: ${compactText(r.hallazgos_clave || r.nombre_archivo, 90)}`));
+    fotos.filter(r => toIsoDateBogota(r.fecha).slice(0, 7) === periodo).forEach(r => hitos.push(`Fotos ${r.fecha}: ${compactText(r.senales_ajuste || r.lectura_general, 90)}`));
+    if (pesoIni && pesoFin && pesoIni !== pesoFin) hitos.push(`Peso ${pesoIni}->${pesoFin} kg`);
+
+    const rowObj = {
+      periodo,
+      peso_inicio_kg: pesoIni,
+      peso_fin_kg: pesoFin,
+      kcal_prom: kcalProm,
+      prot_prom_g: protProm,
+      adherencia_pct: adherenciaPct,
+      sesiones_entreno: sesiones,
+      dolor_rodilla_max: dolorMax,
+      hitos_clave: hitos.join(' ; ') || 'Seguimiento regular',
+      actualizado_en: todayIso
     };
-
-    function escapeHtml(s) { return String(s || '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
-    function showToast(msg) { const el = document.getElementById('toastBar'); if (!el) return; el.textContent = msg; el.classList.add('show'); clearTimeout(window.__toastT); window.__toastT = setTimeout(() => el.classList.remove('show'), 2600); }
-    function todayKey() { return lastDashboard?.fecha || new Date().toISOString().slice(0, 10); }
-    function loadDoneSet() { try { return new Set(JSON.parse(localStorage.getItem('coach_done_' + todayKey()) || '[]')); } catch (_) { return new Set(); } }
-    function saveDoneSet(set) { try { localStorage.setItem('coach_done_' + todayKey(), JSON.stringify([...set])); } catch (_) {} }
-    function normExName(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim(); }
-    function rowIsoDate(fechaHora) { const s = String(fechaHora || '').trim(); const co = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); if (co) return `${co[3]}-${co[2].padStart(2,'0')}-${co[1].padStart(2,'0')}`; const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})/); return iso ? `${iso[1]}-${iso[2]}-${iso[3]}` : ''; }
-    function getTodayWorkoutMatches(ejercicio) { const key = normExName(ejercicio), today = todayKey(), list = Array.isArray(lastDashboard?.historial_entrenos) ? lastDashboard.historial_entrenos : []; return list.filter(w => rowIsoDate(w.fecha_hora) === today && normExName(w.ejercicio) === key); }
-    function normalizeMomentoFront(m) { const s = String(m || '').trim().toLowerCase(); if (['desayuno','pre_entreno','almuerzo','snack','cena'].includes(s)) return s; if (['merienda','onces','media_manana'].includes(s)) return 'snack'; return 'snack'; }
-    function getTodayMealMatches(momentoKey) { const today = todayKey(), list = Array.isArray(lastDashboard?.historial_comidas) ? lastDashboard.historial_comidas : []; return list.filter(m => rowIsoDate(m.fecha_hora) === today && normalizeMomentoFront(m.momento) === momentoKey).sort((a, b) => Number(b.rowIndex || 0) - Number(a.rowIndex || 0)); }
-    let planDisplayCache = [];
-    function editTodayExercise(idx) {
-      const item = planDisplayCache[idx];
-      if (!item) return;
-      if (item.workoutRow) openWorkoutModal(item.block, item.workoutRow);
-      else openWorkoutModal(item.block);
+    const rowArr = headers.map(h => (rowObj[h] !== undefined ? rowObj[h] : ''));
+    if (existingRowByPeriod[periodo]) {
+      sh.getRange(existingRowByPeriod[periodo], 1, 1, headers.length).setValues([rowArr]);
+    } else {
+      sh.appendRow(rowArr);
     }
-    function editTodayMeal(momentoKey) { const matches = getTodayMealMatches(momentoKey); if (matches.length) openEditMealModal(matches[0]); else { openMealForm(); document.getElementById('momento').value = momentoKey; } }
-    async function toggleExerciseDone(idx, checked, checkboxEl) {
-      const item = planDisplayCache[idx];
-      if (!item) return;
-      const label = item.workoutRow ? item.workoutRow.ejercicio : item.block.ejercicio;
-      if (!checked) {
-        const msg = item.isExtra
-          ? `¿Seguro que quieres desmarcar "${label}"?\n\nEsto eliminará este registro de tu historial y del plan de hoy.`
-          : `¿Seguro que quieres desmarcar "${label}"?\n\nEsto eliminará este registro de tu historial y volverá a quedar pendiente.`;
-        if (!confirm(msg)) { if (checkboxEl) checkboxEl.checked = true; return; }
-        if (item.workoutRow && item.workoutRow.rowIndex) {
-          showToast('Eliminando registro...');
-          const res = await postApi({ action: 'delete_workout', rowIndex: Number(item.workoutRow.rowIndex) });
-          if (res && res.ok && res.dashboard) { renderDashboard(res.dashboard); showToast('Registro eliminado'); return; }
-        }
-        if (lastDashboard) renderPlan(lastDashboard.plan_activo);
-        return;
-      }
-      if (checkboxEl) checkboxEl.checked = false;
-      openWorkoutModal(item.block);
+    updatedMonths.push(periodo);
+  });
+
+  invalidateCoachContextCache('memoria_mensual');
+  return { updated: updatedMonths.length, months: updatedMonths };
+}
+
+function ensureClosedMonthsConsolidated(ss, todayIso) {
+  const currentMonth = todayIso.slice(0, 7);
+  const memRows = readAllRows(ss.getSheetByName('memoria_mensual'));
+  const consolidated = {};
+  memRows.forEach(r => { if (r.periodo) consolidated[String(r.periodo).trim()] = true; });
+  const checkDates = [
+    ...readAllRows(ss.getSheetByName('comidas')).map(r => toIsoDateBogota(r.fecha_hora)),
+    ...readAllRows(ss.getSheetByName('entrenos')).map(r => toIsoDateBogota(r.fecha_hora)),
+    ...readAllRows(ss.getSheetByName('checkins')).map(r => toIsoDateBogota(r.fecha))
+  ];
+  const needsConsolidation = checkDates.some(iso => iso && iso.length >= 7 && iso.slice(0, 7) < currentMonth && !consolidated[iso.slice(0, 7)]);
+  if (needsConsolidation) refreshMonthlyMemory(ss, false);
+}
+
+function setupNightlyMemoryTrigger() {
+  const existing = ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'refreshMonthlyMemory');
+  if (!existing) {
+    ScriptApp.newTrigger('refreshMonthlyMemory').timeBased().everyDays(1).atHour(3).create();
+  }
+  return { ok: true, trigger: 'refreshMonthlyMemory', alreadyExisted: existing };
+}
+
+function buildCoachContext(ss, focus) {
+  const focusKey = ['nutrition', 'training'].includes(focus) ? focus : 'all';
+  const cacheKey = `coach_ctx_v2_${focusKey}`;
+  try {
+    const cached = CacheService.getScriptCache().get(cacheKey);
+    if (cached) return cached;
+  } catch (e) {}
+
+  const todayIso = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+  ensureClosedMonthsConsolidated(ss, todayIso);
+
+  // CAPA 1: MEMORIA PERMANENTE (100% desde el Día 1)
+  const perfilCompact = readAllRows(ss.getSheetByName('perfil'))
+    .filter(r => r.clave)
+    .map(r => `${r.clave}=${compactText(r.valor, 180)} (${r.actualizado_en || ''})`);
+
+  const examenesAll = readAllRows(ss.getSheetByName('examenes'))
+    .map(r => `${r.fecha}|${compactText(r.nombre_archivo, 40)}|${compactText(r.hallazgos_clave, 220)}|Rec:${compactText(r.recomendaciones_nutricion_entreno, 200)}`);
+
+  const fotosAll = readAllRows(ss.getSheetByName('progreso_fotos'))
+    .map(r => `${r.fecha}|${compactText(r.angulos, 30)}|${compactText(r.lectura_general, 220)}|Senales:${compactText(r.senales_ajuste, 160)}`);
+
+  const cargasAll = buildExerciseLoadHistory(ss)
+    .map(c => `${c.ejercicio}|x${c.veces}|ult:${c.ultima_carga}(${String(c.ultimo_registro || '').slice(0, 10)})|max:${c.mejor_carga}|dolorMax:${c.dolor_rodilla_max}|sig:${c.siguiente_carga_sugerida || '-'}`);
+
+  // CAPA 2: MEMORIA CONSOLIDADA MENSUAL (100% meses cerrados desde el Día 1)
+  const memoriaMensual = readAllRows(ss.getSheetByName('memoria_mensual'))
+    .map(m => `${m.periodo}|peso:${m.peso_inicio_kg || '-'}->${m.peso_fin_kg || '-'}kg|kcal:${m.kcal_prom || '-'}|prot:${m.prot_prom_g || '-'}g|adh:${m.adherencia_pct || '-'}%|ses:${m.sesiones_entreno || 0}|dolorMax:${m.dolor_rodilla_max || 0}|${compactText(m.hitos_clave, 160)}`);
+
+  // CAPA 3: VENTANA VIVA (Últimos 30 días en detalle compacto pipe-delimited)
+  const checkins30 = filterLastNDays(readAllRows(ss.getSheetByName('checkins')), 'fecha', todayIso, 30)
+    .map(r => `${r.fecha}|${r.peso_kg || '-'}kg|sueno:${r.sueno_h || '-'}h|dolor:${r.dolor_rodilla_0_10 || 0}|${compactText(r.notas, 90)}|aj:${compactText(r.ajuste_coach, 110)}`);
+
+  const resumen30 = filterLastNDays(readAllRows(ss.getSheetByName('resumen_entrenos')), 'fecha', todayIso, 30)
+    .map(r => `${r.fecha}|blq:${r.bloques_total}|${r.tiempo_est_min}m|${r.kcal_quemadas_est}kcal|dolorMax:${r.dolor_rodilla_max}|${compactText(r.notas_sesion, 110)}`);
+
+  const entrenos30 = filterLastNDays(readAllRows(ss.getSheetByName('entrenos')), 'fecha_hora', todayIso, 30)
+    .map(r => `${r.fecha_hora}|${r.ejercicio}|${r.series}x${r.reps}|${compactText(r.carga_texto, 40)}|RPE:${r.rpe || '-'}|dolor:${r.dolor_rodilla_0_10 || 0}`);
+
+  const comidas30 = filterLastNDays(readAllRows(ss.getSheetByName('comidas')), 'fecha_hora', todayIso, 30)
+    .map(r => `${r.fecha_hora}|${r.momento}|${toNum(r.kcal)}k|P${toNum(r.proteina_g)}|C${toNum(r.carbs_g)}|G${toNum(r.grasa_g)}|${compactText(r.resumen, 110)}`);
+
+  const convsRecent = readRows(ss.getSheetByName('conversaciones_agentes'), 45)
+    .map(r => `${r.fecha_hora}|${r.agente}/${r.accion}|ok:${r.ajuste_aplicado}|${compactText(r.resumen_entrada, 90)}=>${compactText(r.resumen_respuesta, 150)}`);
+
+  const ctxObj = {
+    arquitectura_memoria: '3_capas_historia_completa',
+    gimnasio_actual: 'FitForAll Cedritos (Bogotá)',
+    guardrails_minimos: ['Meta 1700-1900 kcal', 'Alta proteína y lácteos deslactosados', 'Alerta dolor rodilla >= 4/10', 'No complacencia en planes futuros; registrar siempre hechos consumados'],
+    estado_cruzado: buildCrossAgentState(ss, todayIso),
+    capa1_permanente_desde_dia1: {
+      perfil: perfilCompact,
+      examenes_todos: examenesAll,
+      progreso_fotos_todas: fotosAll,
+      historial_cargas_completo: cargasAll,
+      decisiones_clave: buildDecisionDigest(ss)
+    },
+    capa2_memoria_mensual_cerrada: memoriaMensual,
+    capa3_ventana_viva_30d: {
+      checkins: checkins30,
+      resumen_entrenos: resumen30,
+      entrenos_detalle: entrenos30,
+      comidas: comidas30,
+      conversaciones_recientes: convsRecent
     }
-    function cleanExerciseQuery(b) { return [b.ejercicio, b.maquina_o_equipo].filter(Boolean).join(' ').replace(/\([^)]*\)/g, ' ').trim() || 'ejercicio gimnasio'; }
-    function buildYoutubeUrl(b) { return `https://www.youtube.com/results?search_query=${encodeURIComponent(cleanExerciseQuery(b) + ' forma correcta')}`; }
+  };
 
-    function renderAgentConfirmation(data) {
-      const c = data && data.confirmacion_agente; if (!c) return;
-      const card = document.getElementById('agentConfirmCard'), title = document.getElementById('agentConfirmTitle'), text = document.getElementById('agentConfirmText');
-      const rejected = c.aplicado !== 'si';
-      card.classList.toggle('rejected', rejected); title.style.color = rejected ? '#fbbf24' : '#34d399';
-      title.textContent = `[${c.agente || 'general'}] ${c.estado_texto || ''}`; text.textContent = `${c.postura || ''}${c.motivo ? ' · ' + c.motivo : ''}`;
-      card.classList.remove('hidden');
+  const ctxStr = JSON.stringify(ctxObj);
+  try {
+    if (Utilities.newBlob(ctxStr).getBytes().length < 95000) {
+      CacheService.getScriptCache().put(cacheKey, ctxStr, CTX_CACHE_TTL_SEC);
     }
-
-    function loadTimersState() { try { return JSON.parse(localStorage.getItem(TIMER_STORAGE_KEY) || '{}'); } catch (_) { return {}; } }
-    function saveTimersState() { try { localStorage.setItem(TIMER_STORAGE_KEY, JSON.stringify(timers)); } catch (_) {} }
-    function unlockAudio() { try { audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx.state === 'suspended') audioCtx.resume(); } catch (_) {} }
-    function playBeep(freq, duration) { try { unlockAudio(); if (!audioCtx) return; const osc = audioCtx.createOscillator(), g = audioCtx.createGain(); osc.type = 'sine'; osc.frequency.setValueAtTime(freq, audioCtx.currentTime); g.gain.setValueAtTime(0.01, audioCtx.currentTime); g.gain.exponentialRampToValueAtTime(0.3, audioCtx.currentTime + 0.02); g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration - 0.02); osc.connect(g); g.connect(audioCtx.destination); osc.start(); osc.stop(audioCtx.currentTime + duration); } catch (_) {} }
-    function parseDurationSec(b) {
-      const txt = `${b.series_reps || ''} ${b.ejercicio || ''}`.toLowerCase();
-      const m = txt.match(/(\d+)\s*(seg|s\b|min)/);
-      if (m) return { sec: Number(m[1]) * (m[2].startsWith('min') ? 60 : 1), isRest: false };
-      const dTxt = String(b.descanso || '').toLowerCase();
-      const dm = dTxt.match(/(\d+)\s*(seg|s\b|min)/);
-      if (dm) return { sec: Number(dm[1]) * (dm[2].startsWith('min') ? 60 : 1), isRest: true };
-      return { sec: 0, isRest: false };
+  } catch (e) {}
+  return ctxStr;
+}
+function callGeminiCoachSafe(payload, context) { try { return { ok: true, ai: callGeminiCoach(payload, context), fallback: false }; } catch (err) { return { ok: false, fallback: true, error: String(err && err.message ? err.message : err), ai: { modo: payload.mode || 'meal', postura: 'Sin confirmación IA.', resumen: payload.note || 'Registrado', kcal: 0, proteina_g: 0, carbs_g: 0, grasa_g: 0, tipo: 'fuerza', ejercicio: payload.note || '', series: '', reps: '', carga_texto: '', rpe: '', alerta_rodilla: '', ajuste_plan: '', flag_recalculo_nutricion: 'no', flag_recalculo_entreno: 'no', nota_vigencia_temporal: '', senal_progresion: 'mantener' } }; } }
+function callGeminiCoach(payload, context) { const raw = callGeminiRaw(`Eres equipo Coach Guti AI. ${AGENT_STANDARDS_RULE} MEMORIA_COMPLETA: ${context} MODO: ${payload.mode || 'meal'} DOLOR: ${toNum(payload.kneePain)}/10 DETALLE: ${payload.note || ''} Responde SOLO JSON válido con modo, postura, resumen, kcal, proteina_g, carbs_g, grasa_g, tipo, ejercicio, series, reps, carga_texto, rpe, alerta_rodilla, ajuste_plan, flag_recalculo_nutricion, flag_recalculo_entreno, nota_vigencia_temporal, senal_progresion.`, payload.mimeType, payload.imageBase64); return safeJsonParse(raw, { resumen: 'Sin respuesta JSON', kcal: 0, proteina_g: 0, carbs_g: 0, grasa_g: 0 }); }
+function callGeminiRaw(prompt, mimeType, base64Data) { const atts = base64Data ? [{ mimeType: mimeType || 'image/jpeg', data: base64Data }] : []; return callGeminiRawMulti(prompt, atts); }
+function callGeminiRawMulti(prompt, attachments) {
+  const models = [GEMINI_MODEL, GEMINI_FALLBACK_MODEL], parts = [{ text: prompt }];
+  (attachments || []).forEach(a => { if (a && a.data) parts.push({ inline_data: { mime_type: a.mimeType || 'image/jpeg', data: a.data } }); });
+  const payload = JSON.stringify({ contents: [{ parts }], generationConfig: { responseMimeType: 'application/json', temperature: 0.25 } });
+  let lastErr = '';
+  for (const model of models) {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(GEMINI_KEY)}`;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const res = UrlFetchApp.fetch(url, { method: 'post', contentType: 'application/json', payload, muteHttpExceptions: true });
+      const code = res.getResponseCode(), text = res.getContentText(); lastErr = text;
+      if (code === 200) { const j = JSON.parse(text); if (j.candidates && j.candidates[0]) return j.candidates[0].content.parts[0].text; }
+      if (code === 503 || code === 429) { Utilities.sleep(500 * (attempt + 1)); continue; }
+      break;
     }
-    function fmtSec(s) { const n = Math.max(0, Math.round(s)); return `${String(Math.floor(n/60)).padStart(2,'0')}:${String(n%60).padStart(2,'0')}`; }
-    function ensureTimer(idx, targetSec) { if (!timers[idx] || (timers[idx].targetSec !== targetSec && !timers[idx].running)) timers[idx] = { targetSec, remaining: targetSec, running: false, endAt: 0 }; return timers[idx]; }
-    function startTimer(idx, targetSec) { unlockAudio(); const t = ensureTimer(idx, targetSec); if (t.running) return; if (t.remaining <= 0) t.remaining = targetSec; t.running = true; t.endAt = Date.now() + t.remaining * 1000; saveTimersState(); syncAllTimersUi(); }
-    function pauseTimer(idx) { const t = timers[idx]; if (!t || !t.running) return; t.remaining = Math.max(0, (t.endAt - Date.now()) / 1000); t.running = false; t.endAt = 0; saveTimersState(); syncAllTimersUi(); }
-    function resetTimer(idx, targetSec) { timers[idx] = { targetSec, remaining: targetSec, running: false, endAt: 0 }; saveTimersState(); syncAllTimersUi(); }
-    function finishTimer(idx) { const t = timers[idx]; if (t) { t.running = false; t.remaining = 0; t.endAt = 0; saveTimersState(); } const b = planBlocksCache[idx]; if (b) openWorkoutModal(b); }
-    function syncAllTimersUi() { const now = Date.now(); Object.keys(timers).forEach(k => { const t = timers[k]; if (t && t.running && t.endAt) { const left = Math.max(0, (t.endAt - now) / 1000); t.remaining = left; if (left > 0 && left <= 5 && Math.floor(left) !== t._lastBeep) { t._lastBeep = Math.floor(left); playBeep(880, 0.12); } if (left <= 0) { playBeep(1200, 0.4); setTimeout(() => playBeep(1200, 0.4), 450); t.running = false; t.endAt = 0; saveTimersState(); } } const el = document.getElementById(`timer-val-${k}`); if (el) el.textContent = fmtSec(t.remaining); }); }
-
-    function createLocalOverlay(el, msg) { if (!el) return; removeLocalOverlay(el); el.style.position = 'relative'; const ov = document.createElement('div'); ov.className = 'loading-overlay'; ov.innerHTML = `<div class="spinner-lg"></div><span>${escapeHtml(msg)}</span>`; el.appendChild(ov); }
-    function removeLocalOverlay(el) { el?.querySelector('.loading-overlay')?.remove(); }
-    function setBtnLoading(btn, on, orig) { if (!btn) return; btn.disabled = on; btn.dataset.orig = btn.dataset.orig || orig || btn.innerHTML; btn.innerHTML = on ? '<span class="local-spinner"></span>' : btn.dataset.orig; }
-
-    function showTab(name, btn) { ['resumen','plan','menu','memoria','chat'].forEach(t => document.getElementById('tab-' + t).classList.toggle('hidden', t !== name)); document.querySelectorAll('.tab').forEach(b => b.classList.remove('active')); if (btn) btn.classList.add('active'); if (name === 'memoria' && lastDashboard) renderCharts(); if (name === 'chat' && idToken) loadChatHistory(); }
-
-    function openSearchPopup(_t, idx) { const b = planBlocksCache[idx]; if (!b) return; const url = `https://www.google.com/search?tbm=isch&igu=1&q=${encodeURIComponent(cleanExerciseQuery(b) + ' tecnica')}`; document.getElementById('popupTitle').textContent = b.ejercicio; document.getElementById('popupFrame').src = url; document.getElementById('popupFallbackLink').href = url; document.getElementById('searchPopup').classList.remove('hidden'); }
-    function closeSearchPopup() { document.getElementById('searchPopup').classList.add('hidden'); document.getElementById('popupFrame').src = 'about:blank'; }
-    function openMealPopup(key) {
-      const info = mealSlotsStore[key]; if (!info) return;
-      currentMealSlot = key;
-      const matches = getTodayMealMatches(key);
-      document.getElementById('mealPopupTitle').textContent = info.label;
-      document.getElementById('mealPopupStatus').innerHTML = info.doneKcal > 0 ? `<span class="slot-badge done">✓ ${info.doneKcal} kcal (${matches.length} reg.)</span>` : '<span class="slot-badge pending">Pendiente (sugerencia)</span>';
-      document.getElementById('mealPopupText').textContent = matches.length ? '' : info.text;
-      document.getElementById('mealPopupEntries').innerHTML = matches.map(m => `<div class="ex-card" style="margin:0;padding:10px;"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;"><strong>${Math.round(m.kcal||0)} kcal · P ${m.proteina_g||0}g · C ${m.carbs_g||0}g · G ${m.grasa_g||0}g</strong><div style="display:flex;gap:4px;"><button class="btn-t" onclick='closeMealPopup();openEditMealModal(${JSON.stringify(m).replace(/'/g,"&#39;")})'>✎</button><button class="btn-t" style="color:#f87171;" onclick="closeMealPopup();deleteHistoryItem('meal',${m.rowIndex})">🗑</button></div></div><div style="font-size:.78rem;color:#cbd5e1;margin-top:4px;">${escapeHtml(m.resumen)}</div></div>`).join('');
-      document.getElementById('mealPopup').classList.remove('hidden');
-    }
-    function closeMealPopup() { document.getElementById('mealPopup').classList.add('hidden'); }
-    function registerFromMealPopup() { const s = currentMealSlot; closeMealPopup(); openMealForm(); if (s) document.getElementById('momento').value = s; }
-    function openMealForm() { showTab('resumen', document.querySelectorAll('.tab')[0]); const m = document.getElementById('modalForm'); m.classList.remove('hidden'); m.scrollIntoView({ behavior: 'smooth' }); }
-    function openModifyModal() { document.getElementById('modifyBox').classList.toggle('hidden'); }
-    function toggleWeek() { const el = document.getElementById('planWeekCards'), h = el.classList.toggle('hidden'); document.getElementById('toggleWeekBtn').textContent = h ? 'Ver resto de la semana' : 'Ocultar resto de la semana'; }
-
-    function openWorkoutModal(block, rowToEdit = null) {
-      document.getElementById('woRowIndex').value = rowToEdit ? rowToEdit.rowIndex : '';
-      document.getElementById('woModalTitle').textContent = rowToEdit ? 'Editar Ejercicio' : 'Confirmar y Registrar Ejercicio';
-      document.getElementById('woName').value = rowToEdit ? (rowToEdit.ejercicio || '') : (block?.ejercicio || '');
-      const sr = String(block?.series_reps || '').match(/(\d+)\s*[xX×]\s*([\d\-]+)/);
-      document.getElementById('woSets').value = rowToEdit ? (rowToEdit.series || 3) : (sr ? sr[1] : 3);
-      document.getElementById('woReps').value = rowToEdit ? (rowToEdit.reps || '') : (sr ? sr[2] : '10-12');
-      const loadStr = (rowToEdit ? String(rowToEdit.carga_texto || '') : String(block?.carga_sugerida || '')).trim();
-      const lm = loadStr.match(/^(\d+(?:[.,]\d+)?)\s*(lb|lbs|kg|kgs)$/i);
-      if (lm) {
-        document.getElementById('woLoadVal').value = lm[1].replace(',', '.');
-        document.getElementById('woLoadUnit').value = /kg/i.test(lm[2]) ? 'kg' : 'lb';
-      } else {
-        document.getElementById('woLoadVal').value = loadStr;
-        document.getElementById('woLoadUnit').value = loadStr ? '' : 'lb';
-      }
-      document.getElementById('woRpe').value = rowToEdit ? (rowToEdit.rpe || 7) : 7;
-      document.getElementById('woPain').value = rowToEdit ? (rowToEdit.dolor_rodilla_0_10 || 0) : 0;
-      woFilesQueue = []; woPhotoAnalyzed = false; renderQueue('wo');
-      const hintEl = document.getElementById('woAiHint'); if (hintEl) { hintEl.style.display = 'none'; hintEl.textContent = ''; }
-      document.getElementById('workoutPopup').classList.remove('hidden');
-    }
-    function closeWorkoutModal() { document.getElementById('workoutPopup').classList.add('hidden'); }
-    async function analyzeWorkoutPhoto(btn) {
-      if (!woFilesQueue.length) { showToast('Adjunta al menos una foto de la máquina o el peso'); return; }
-      setBtnLoading(btn, true);
-      try {
-        const attachments = await filesToTransientAttachments(woFilesQueue);
-        const val = document.getElementById('woLoadVal').value.trim();
-        const unit = document.getElementById('woLoadUnit').value;
-        const d = await postApi({
-          action: 'analyze_workout_photo',
-          attachments,
-          ejercicio: document.getElementById('woName').value.trim(),
-          series: document.getElementById('woSets').value,
-          reps: document.getElementById('woReps').value.trim(),
-          carga_texto: unit ? `${val} ${unit}`.trim() : val,
-          kneePain: Number(document.getElementById('woPain').value || 0)
-        });
-        if (d.ok && d.analisis) {
-          const a = d.analisis;
-          if (a.ejercicio) document.getElementById('woName').value = a.ejercicio;
-          if (a.series) document.getElementById('woSets').value = a.series;
-          if (a.reps) document.getElementById('woReps').value = a.reps;
-          const loadStr = String(a.carga_texto || (a.carga_valor ? `${a.carga_valor} ${a.carga_unidad || ''}` : '')).trim();
-          const lm = loadStr.match(/^(\d+(?:[.,]\d+)?)\s*(lb|lbs|kg|kgs)$/i);
-          if (lm) {
-            document.getElementById('woLoadVal').value = lm[1].replace(',', '.');
-            document.getElementById('woLoadUnit').value = /kg/i.test(lm[2]) ? 'kg' : 'lb';
-          } else if (loadStr) {
-            document.getElementById('woLoadVal').value = loadStr;
-            document.getElementById('woLoadUnit').value = '';
-          }
-          if (a.rpe_sugerido) document.getElementById('woRpe').value = a.rpe_sugerido;
-          woPhotoAnalyzed = true;
-          const hintEl = document.getElementById('woAiHint');
-          if (hintEl) {
-            const parts = [a.observacion_tecnica, a.alerta_rodilla ? `⚠️ ${a.alerta_rodilla}` : ''].filter(Boolean);
-            hintEl.textContent = parts.length ? `✦ ${parts.join(' · ')}` : '✦ Foto corroborada (imagen no guardada). Revisa los campos y confirma.';
-            hintEl.style.display = 'block';
-          }
-          showToast('Foto analizada (no guardada)');
-        }
-      } finally { setBtnLoading(btn, false); }
-    }
-    async function submitWorkoutModal(btn) {
-      setBtnLoading(btn, true);
-      try {
-        const rowIndex = document.getElementById('woRowIndex').value;
-        const ejercicio = document.getElementById('woName').value.trim();
-        const series = document.getElementById('woSets').value;
-        const reps = document.getElementById('woReps').value.trim();
-        const val = document.getElementById('woLoadVal').value.trim();
-        const unit = document.getElementById('woLoadUnit').value;
-        const rpe = document.getElementById('woRpe').value;
-        const pain = Number(document.getElementById('woPain').value || 0);
-        const cargaFinal = unit ? `${val} ${unit}`.trim() : val;
-        const attachments = (!rowIndex && woFilesQueue.length && !woPhotoAnalyzed) ? await filesToTransientAttachments(woFilesQueue) : [];
-        const fuente = (woPhotoAnalyzed || attachments.length) ? 'foto_efimera_gemini' : 'modal_estructurado';
-        const payload = rowIndex
-          ? { action: 'update_workout', rowIndex: Number(rowIndex), ejercicio, series, reps, carga_texto: cargaFinal, rpe, dolor_rodilla_0_10: pain }
-          : { action: 'workout_structured', ejercicio, series, reps, carga_valor: val, carga_unidad: unit, carga_texto: cargaFinal, rpe, kneePain: pain, attachments, fuente };
-        const d = await postApi(payload);
-        if (d.ok && d.dashboard) {
-          closeWorkoutModal();
-          document.getElementById('woName').value = '';
-          document.getElementById('woLoadVal').value = '';
-          woFilesQueue = []; woPhotoAnalyzed = false; renderQueue('wo');
-          renderDashboard(d.dashboard);
-          showToast(rowIndex ? 'Ejercicio actualizado' : 'Serie registrada');
-        }
-      } finally { setBtnLoading(btn, false); }
-    }
-
-    function openEditMealModal(row) { document.getElementById('emRowIndex').value = row.rowIndex; document.getElementById('emMomento').value = row.momento || 'snack'; document.getElementById('emResumen').value = row.resumen || ''; document.getElementById('emKcal').value = row.kcal || 0; document.getElementById('emProt').value = row.proteina_g || 0; document.getElementById('emCarb').value = row.carbs_g || 0; document.getElementById('emFat').value = row.grasa_g || 0; document.getElementById('editMealPopup').classList.remove('hidden'); }
-    function closeEditMealModal() { document.getElementById('editMealPopup').classList.add('hidden'); }
-    async function submitEditMeal(btn) { setBtnLoading(btn, true); try { const d = await postApi({ action: 'update_meal', rowIndex: Number(document.getElementById('emRowIndex').value), momento: document.getElementById('emMomento').value, resumen: document.getElementById('emResumen').value.trim(), kcal: Number(document.getElementById('emKcal').value || 0), proteina_g: Number(document.getElementById('emProt').value || 0), carbs_g: Number(document.getElementById('emCarb').value || 0), grasa_g: Number(document.getElementById('emFat').value || 0) }); if (d.ok && d.dashboard) { closeEditMealModal(); renderDashboard(d.dashboard); showToast('Comida actualizada'); } } finally { setBtnLoading(btn, false); } }
-    async function deleteHistoryItem(kind, rowIndex) { if (!confirm('¿Eliminar este registro?')) return; showToast('Eliminando...'); const d = await postApi({ action: kind === 'meal' ? 'delete_meal' : 'delete_workout', rowIndex }); if (d.ok && d.dashboard) { renderDashboard(d.dashboard); showToast('Registro eliminado'); } }
-
-    function getQueueByName(name) { if (name === 'photo') return { q: photoFilesQueue, outId: 'photoQueue' }; if (name === 'exam') return { q: examFilesQueue, outId: 'examQueue' }; if (name === 'prog') return { q: progFilesQueue, outId: 'progQueue' }; if (name === 'wo') return { q: woFilesQueue, outId: 'woPhotoQueue' }; return { q: chatFilesQueue, outId: 'chatQueue' }; }
-    function renderQueue(name) { const { q, outId } = getQueueByName(name); document.getElementById(outId).innerHTML = q.map((f, i) => `<span class="file-chip">${escapeHtml(f.name)} <button type="button" onclick="removeFile('${name}',${i})">×</button></span>`).join(''); }
-    function bindMultiInput(id, name) { const inp = document.getElementById(id); if (!inp) return; inp.addEventListener('change', () => { const { q } = getQueueByName(name); Array.from(inp.files || []).forEach(f => q.push(f)); inp.value = ''; renderQueue(name); }); }
-    function removeFile(name, i) { const { q } = getQueueByName(name); q.splice(i, 1); renderQueue(name); }
-    function readFileB64(f) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result || '').split(',')[1] || ''); r.onerror = rej; r.readAsDataURL(f); }); }
-    async function compressImage(f) { if (!f || !String(f.type || '').startsWith('image/')) return null; const bm = await createImageBitmap(f), sc = Math.min(1, 1024/Math.max(bm.width, bm.height)), c = Object.assign(document.createElement('canvas'), { width: Math.round(bm.width*sc), height: Math.round(bm.height*sc) }); c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height); return { name: f.name, mimeType: 'image/jpeg', data: c.toDataURL('image/jpeg', .72).split(',')[1] }; }
-    async function filesToTransientAttachments(files) { const out = []; for (const f of (files || [])) { if (String(f.type || '').startsWith('image/')) { const comp = await compressImage(f); if (comp) out.push(comp); } else out.push({ name: f.name, mimeType: f.type || 'application/pdf', data: await readFileB64(f) }); } return out; }
-
-    async function postApi(payload) { if (!idToken) { pendingAction = () => postApi(payload); setAuthenticatedUi(false); return { ok: false }; } const res = await fetch(WEB_APP_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ ...payload, idToken }) }); const data = await res.json(); if (data.code === 'UNAUTHORIZED') { signOutApp(); return data; } renderAgentConfirmation(data); if (!data.ok) alert(data.error || 'Error en backend.'); return data; }
-
-    async function loadDashboardSilent() { const d = await postApi({ action: 'dashboard' }); if (d.ok) renderDashboard(d.dashboard); }
-    async function refreshDashboardWithLoader(btn) { setBtnLoading(btn, true, '↻'); try { await loadDashboardSilent(); } finally { setBtnLoading(btn, false); } }
-    async function recalculateCoachWithLoader(btn) { setBtnLoading(btn, true, '✦'); try { const d = await postApi({ action: 'recalculate_coach' }); if (d.ok && d.dashboard) renderDashboard(d.dashboard); } finally { setBtnLoading(btn, false); } }
-    function getCoordsOptional() {
-      return new Promise(resolve => {
-        if (!navigator.geolocation) return resolve(null);
-        navigator.geolocation.getCurrentPosition(
-          pos => resolve({ lat: Number(pos.coords.latitude.toFixed(5)), lon: Number(pos.coords.longitude.toFixed(5)) }),
-          () => resolve(null),
-          { enableHighAccuracy: false, timeout: 4000, maximumAge: 300000 }
-        );
-      });
-    }
-    async function adjustMenuWithLoader(scope, btn) {
-      const c = scope === 'home' ? document.getElementById('card-adjust-home') : null;
-      if (c) createLocalOverlay(c, 'Consultando nutriólogo...'); else setBtnLoading(btn, true);
-      try {
-        const coords = scope === 'outside' ? await getCoordsOptional() : null;
-        const d = await postApi({ action: 'adjust_menu', scope, coords, criteria: document.getElementById('homeCriteria').value.trim(), currentNutri: lastDashboard?.nutricion || {} });
-        if (d.ok && d.dashboard) {
-          if (scope === 'home') document.getElementById('homeCriteria').value = '';
-          renderDashboard(d.dashboard);
-          showToast(scope === 'outside' ? 'Opciones de domicilio actualizadas' : 'Menú actualizado');
-        }
-      } finally { if (c) removeLocalOverlay(c); else setBtnLoading(btn, false); }
-    }
-
-    async function submitMealEventWithLoader(btn) {
-      setBtnLoading(btn, true);
-      try {
-        const attachments = await filesToTransientAttachments(photoFilesQueue);
-        const d = await postApi({ action: 'meal_batch', momento: document.getElementById('momento').value, note: document.getElementById('note').value.trim(), fecha_hora: document.getElementById('mealDateOpt').value || '', attachments });
-        showToast('Comida registrada y pendientes recalculados');
-        photoFilesQueue = []; renderQueue('photo'); document.getElementById('note').value = ''; document.getElementById('mealDateOpt').value = ''; document.getElementById('modalForm').classList.add('hidden');
-        if (d.dashboard) renderDashboard(d.dashboard);
-      } finally { setBtnLoading(btn, false); }
-    }
-
-    async function submitProgressPhotosWithLoader(btn) { if (!progFilesQueue.length) { alert('Selecciona al menos una foto de progreso.'); return; } const c = document.getElementById('card-progress-photos'); createLocalOverlay(c, 'Guardando en Drive y evaluando con la junta...'); setBtnLoading(btn, true); try { const attachments = await filesToTransientAttachments(progFilesQueue); const d = await postApi({ action: 'progress_photos', angulos: document.getElementById('progAngles').value, notas: document.getElementById('progNote').value.trim(), attachments }); if (d.ok) { progFilesQueue = []; renderQueue('prog'); document.getElementById('progNote').value = ''; if (d.dashboard) renderDashboard(d.dashboard); } } finally { removeLocalOverlay(c); setBtnLoading(btn, false); } }
-    async function submitCheckinWithLoader() { const c = document.getElementById('card-checkin'); createLocalOverlay(c, 'Guardando...'); try { const d = await postApi({ action: 'checkin', weightKg: Number(document.getElementById('ciWeight').value || 0), sleepHours: Number(document.getElementById('ciSleep').value || 0), kneePain: Number(document.getElementById('ciKnee').value || 0), note: document.getElementById('ciNote').value.trim() }); if (d.dashboard) { document.getElementById('ciNote').value = ''; renderDashboard(d.dashboard); } } finally { removeLocalOverlay(c); } }
-    async function submitExamWithLoader() { if (!examFilesQueue.length) return; const c = document.getElementById('card-exams'); createLocalOverlay(c, 'Analizando...'); try { let latest = null; for (const f of examFilesQueue) { const d = await postApi({ action: 'exam', fileName: f.name, mimeType: f.type || 'application/pdf', fileBase64: await readFileB64(f) }); if (d.dashboard) latest = d.dashboard; } examFilesQueue = []; renderQueue('exam'); if (latest) renderDashboard(latest); } finally { removeLocalOverlay(c); } }
-    async function submitModifyWeekPlanWithLoader(btn) { setBtnLoading(btn, true); try { const d = await postApi({ action: 'modify_week_plan', adjustment: document.getElementById('modAdjustment').value.trim(), reason: document.getElementById('modReason').value.trim() }); if (d.ok && d.dashboard) { document.getElementById('modAdjustment').value = ''; document.getElementById('modReason').value = ''; document.getElementById('modifyBox').classList.add('hidden'); renderDashboard(d.dashboard); } } finally { setBtnLoading(btn, false); } }
-
-    async function loadChatHistory() { const d = await postApi({ action: 'chat_history' }); if (d.ok) renderChatFeed(d.messages || []); }
-    async function sendChatBoard(btn) { const inp = document.getElementById('chatInput'), msg = inp.value.trim(); if (!msg && !chatFilesQueue.length) return; const c = document.getElementById('card-chat'); createLocalOverlay(c, 'Leyendo archivos y debatiendo...'); setBtnLoading(btn, true); try { const attachments = await filesToTransientAttachments(chatFilesQueue); const d = await postApi({ action: 'chat_board', message: msg, attachments }); if (d.ok) { inp.value = ''; chatFilesQueue = []; renderQueue('chat'); renderChatFeed(d.messages || []); if (d.dashboard) renderDashboard(d.dashboard); } } finally { removeLocalOverlay(c); setBtnLoading(btn, false); } }
-    function renderChatFeed(msgs) { const el = document.getElementById('chatFeed'); el.innerHTML = msgs.map(m => { const isUser = m.agente === 'usuario', isGen = m.agente === 'general'; return `<div class="chat-msg ${isUser ? 'user' : (isGen ? 'general' : 'board')}"><div class="chat-agent">${escapeHtml(m.agente)} · ${escapeHtml(m.fecha_hora || '')}</div><div>${escapeHtml(m.respuesta || m.entrada || '')}</div></div>`; }).join(''); el.scrollTop = el.scrollHeight; }
-
-    const MONTHS_ES = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
-    function formatDateEs(iso, includeYear) {
-      if (!iso || !/^\d{4}-\d{2}-\d{2}/.test(iso)) return '';
-      const [y, m, d] = iso.slice(0, 10).split('-').map(Number);
-      return `${d} ${MONTHS_ES[(m || 1) - 1] || ''}${includeYear ? ' ' + y : ''}`;
-    }
-    function addDaysIsoClient(iso, delta) {
-      if (!iso) return '';
-      const dt = new Date(iso + 'T12:00:00Z');
-      dt.setUTCDate(dt.getUTCDate() + Number(delta || 0));
-      return dt.toISOString().slice(0, 10);
-    }
-    function mondayOfWeekClient(iso) {
-      if (!iso) return '';
-      const dt = new Date(iso + 'T12:00:00Z');
-      const day = dt.getUTCDay();
-      dt.setUTCDate(dt.getUTCDate() + (day === 0 ? -6 : 1 - day));
-      return dt.toISOString().slice(0, 10);
-    }
-    function dayNameToOffset(name) {
-      const n = String(name || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-      if (n.startsWith('lun')) return 0;
-      if (n.startsWith('mar')) return 1;
-      if (n.startsWith('mie')) return 2;
-      if (n.startsWith('jue')) return 3;
-      if (n.startsWith('vie')) return 4;
-      if (n.startsWith('sab')) return 5;
-      if (n.startsWith('dom')) return 6;
-      return -1;
-    }
-
-    function setChartTab(tab, btn) {
-      chartTab = tab;
-      document.querySelectorAll('[data-chart-tab]').forEach(b => b.classList.toggle('btn-ai', b.getAttribute('data-chart-tab') === tab));
-      document.getElementById('chartNutriWrap').classList.toggle('hidden', tab !== 'nutri');
-      document.getElementById('chartActWrap').classList.toggle('hidden', tab !== 'act');
-      document.getElementById('chartPesoWrap').classList.toggle('hidden', tab !== 'peso');
-      document.getElementById('chartMetricControls').classList.toggle('hidden', tab === 'peso');
-      renderCharts();
-    }
-    function setMetricMode(m, btn) { metricMode = m; document.getElementById('btnMetricAbs').classList.toggle('btn-ai', m === 'abs'); document.getElementById('btnMetricPct').classList.toggle('btn-ai', m === 'pct'); renderCharts(); }
-    function setGranularity(g, btn) { granularity = g; document.querySelectorAll('[data-gran]').forEach(b => b.classList.toggle('btn-ai', b === btn)); renderCharts(); }
-    function setRange(r, btn) { rangeCode = r; document.querySelectorAll('[data-range]').forEach(b => b.classList.toggle('btn-ai', b === btn)); renderCharts(); }
-    function rangeDays(r) { return { '1W':7,'2W':14,'1M':30,'3M':90,'6M':180,'1Y':365,'ALL':36500 }[r] || 7; }
-    function drawChart(canvasId, items, valKey, pctKey, goalKey, color) {
-      const cv = document.getElementById(canvasId); if (!cv) return;
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
-      const cssW = Math.max(300, cv.clientWidth || 340), cssH = 190;
-      cv.width = Math.round(cssW * dpr); cv.height = Math.round(cssH * dpr);
-      const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, cssW, cssH);
-      if (!items.length) { ctx.fillStyle = '#94a3b8'; ctx.font = '12px sans-serif'; ctx.fillText('Sin datos en el rango.', 16, 95); return; }
-      const vals = items.map(x => metricMode === 'pct' ? Number(x[pctKey] || 0) : Number(x[valKey] || 0));
-      const goals = items.map(x => metricMode === 'pct' ? 100 : Number(x[goalKey] || 0));
-      const maxV = Math.max(1, ...vals, ...goals), pad = 22, w = cssW - pad * 2, h = cssH - pad * 2;
-      const stepW = w / items.length, bw = Math.max(8, Math.min(36, stepW - 6));
-      const gy = pad + h - (goals[0] / maxV) * (h - 20);
-      ctx.strokeStyle = 'rgba(245,158,11,.65)'; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(pad, gy); ctx.lineTo(cssW - pad, gy); ctx.stroke(); ctx.setLineDash([]);
-      items.forEach((it, i) => {
-        const v = vals[i], bh = (v / maxV) * (h - 20), x = pad + i * stepW + (stepW - bw) / 2, y = pad + h - bh;
-        ctx.fillStyle = color; ctx.fillRect(x, y, bw, bh);
-        ctx.fillStyle = '#e2e8f0'; ctx.font = '10px sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText(metricMode === 'pct' ? `${Math.round(v)}%` : `${Math.round(v)}`, x + bw / 2, Math.max(12, y - 4));
-        ctx.fillStyle = '#94a3b8'; ctx.fillText((it.fecha || it.semana_inicio || '').slice(5), x + bw / 2, cssH - 6);
-      });
-    }
-    function drawWeightChart(items, goalKg) {
-      const cv = document.getElementById('chartPeso'), lbl = document.getElementById('pesoSummaryLabel');
-      if (!cv) return;
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
-      const cssW = Math.max(300, cv.clientWidth || 340), cssH = 200;
-      cv.width = Math.round(cssW * dpr); cv.height = Math.round(cssH * dpr);
-      const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, cssW, cssH);
-      if (!items.length) {
-        if (lbl) lbl.textContent = `Sin registros de peso en este rango · Meta: ${goalKg} kg`;
-        ctx.fillStyle = '#94a3b8'; ctx.font = '12px sans-serif'; ctx.fillText('Registra tu peso en Check-in para ver la curva.', 16, 100);
-        return;
-      }
-      const first = items[0], last = items[items.length - 1];
-      const delta = Number((last.peso_kg - first.peso_kg).toFixed(1));
-      const deltaTxt = items.length > 1 ? ` · Cambio: ${delta > 0 ? '+' : ''}${delta} kg` : '';
-      if (lbl) lbl.textContent = `Último: ${last.peso_kg} kg (${formatDateEs(last.fecha, false)}) · Meta: ${goalKg} kg${deltaTxt}`;
-
-      const vals = items.map(x => Number(x.peso_kg));
-      const minV = Math.min(...vals, goalKg) - 1.5;
-      const maxV = Math.max(...vals, goalKg) + 1.5;
-      const span = Math.max(1, maxV - minV);
-      const padL = 34, padR = 24, padT = 24, padB = 26;
-      const w = cssW - padL - padR, h = cssH - padT - padB;
-      const yOf = v => padT + h - ((v - minV) / span) * h;
-      const xOf = i => items.length === 1 ? padL + w / 2 : padL + (i / (items.length - 1)) * w;
-
-      const gy = yOf(goalKg);
-      ctx.strokeStyle = 'rgba(245,158,11,.75)'; ctx.setLineDash([4, 4]);
-      ctx.beginPath(); ctx.moveTo(padL, gy); ctx.lineTo(cssW - padR, gy); ctx.stroke(); ctx.setLineDash([]);
-      ctx.fillStyle = '#fbbf24'; ctx.font = '10px sans-serif'; ctx.textAlign = 'left';
-      ctx.fillText(`Meta ${goalKg} kg`, padL + 4, Math.max(12, gy - 5));
-
-      if (items.length > 1) {
-        ctx.strokeStyle = '#c084fc'; ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        items.forEach((it, i) => { const x = xOf(i), y = yOf(it.peso_kg); if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
-        ctx.stroke();
-        ctx.lineWidth = 1;
-      }
-
-      items.forEach((it, i) => {
-        const x = xOf(i), y = yOf(it.peso_kg), isLast = i === items.length - 1;
-        ctx.beginPath(); ctx.arc(x, y, isLast ? 5.5 : 4, 0, Math.PI * 2);
-        ctx.fillStyle = isLast ? '#10b981' : '#c084fc'; ctx.fill();
-        ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.lineWidth = 1;
-        ctx.fillStyle = isLast ? '#34d399' : '#e2e8f0'; ctx.font = isLast ? 'bold 11px sans-serif' : '10px sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText(`${it.peso_kg} kg`, x, Math.max(14, y - 9));
-        ctx.fillStyle = '#94a3b8'; ctx.font = '10px sans-serif';
-        ctx.fillText(formatDateEs(it.fecha, false), x, cssH - 8);
-      });
-    }
-    function renderCharts() {
-      if (!lastDashboard) return;
-      const cut = rangeCode === 'ALL' ? '2000-01-01' : new Date(Date.now() - rangeDays(rangeCode)*86400000).toISOString().slice(0, 10);
-      const src = granularity === 'diario' ? (lastDashboard.series_diarias || []).filter(r => r.fecha >= cut) : (lastDashboard.series_semanales || []).filter(r => r.semana_inicio >= cut);
-      if (chartTab === 'nutri') drawChart('chartNutri', src, 'kcal', 'cumplimiento_pct', 'meta_kcal', '#10b981');
-      else if (chartTab === 'act') drawChart('chartAct', src, 'kcal_quemadas', 'cumplimiento_burn_pct', 'meta_quemadas', '#38bdf8');
-      else {
-        const pesoAll = Array.isArray(lastDashboard.series_peso) ? lastDashboard.series_peso : [];
-        const pesoFiltered = pesoAll.filter(p => p.fecha >= cut);
-        drawWeightChart(pesoFiltered.length ? pesoFiltered : pesoAll, Number(lastDashboard.peso_objetivo_kg || 75));
-      }
-    }
-
-    function renderPlan(plan) {
-      const todayEl = document.getElementById('planTodayCards'), weekEl = document.getElementById('planWeekCards'), badge = document.getElementById('planProgressBadge');
-      const order = ['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'], todayName = lastDashboard?.dia_hoy || order[(new Date().getDay()+6)%7];
-      if (!plan?.hoy) { todayEl.innerHTML = 'Sin plan activo.'; return; }
-      const h = plan.hoy;
-      const baseBloques = (h.bloques || []).filter(b => b && !b.extra_manual);
-      const todayIso = todayKey();
-      const todayWorkouts = (Array.isArray(lastDashboard?.historial_entrenos) ? lastDashboard.historial_entrenos : [])
-        .filter(w => rowIsoDate(w.fecha_hora) === todayIso)
-        .sort((a, b) => Number(a.rowIndex || 0) - Number(b.rowIndex || 0));
-
-      const usedRows = new Set();
-      const displayItems = [];
-
-      baseBloques.forEach(b => {
-        const key = normExName(b.ejercicio);
-        const matches = todayWorkouts.filter(w => !usedRows.has(w.rowIndex) && normExName(w.ejercicio) === key);
-        if (!matches.length) {
-          displayItems.push({ block: b, workoutRow: null, isExtra: false });
-        } else {
-          matches.forEach((w, mIdx) => {
-            usedRows.add(w.rowIndex);
-            displayItems.push({ block: b, workoutRow: w, isExtra: mIdx > 0 });
-          });
-        }
-      });
-
-      todayWorkouts.forEach(w => {
-        if (usedRows.has(w.rowIndex)) return;
-        usedRows.add(w.rowIndex);
-        displayItems.push({
-          block: { ejercicio: w.ejercicio, maquina_o_equipo: w.gimnasio || '', series_reps: `${w.series || ''}x${w.reps || ''}`, carga_sugerida: w.carga_texto || '' },
-          workoutRow: w,
-          isExtra: true
-        });
-      });
-
-      planDisplayCache = displayItems;
-      planBlocksCache = displayItems.map(it => it.block);
-      const doneCount = displayItems.filter(it => Boolean(it.workoutRow)).length;
-      const totalCount = displayItems.length;
-      badge.textContent = `${doneCount}/${totalCount}`;
-      badge.className = (totalCount > 0 && doneCount >= totalCount) ? 'slot-badge done' : 'slot-badge pending';
-      const todayShortDate = formatDateEs(todayIso, false);
-      document.getElementById('planDayTitle').textContent = `${todayName} ${todayShortDate} · ${h.enfoque || ''}`;
-      document.getElementById('planDayMeta').textContent = `${h.duracion_min || 60} min · ${h.alerta_rodilla || ''}`;
-      const focusEl = document.getElementById('todayFocusLabel');
-      if (focusEl) {
-        const isFullyDone = totalCount > 0 && doneCount >= totalCount;
-        const stHtml = isFullyDone
-          ? `<span style="color:#34d399;font-weight:700;">✓ Cumplido (${doneCount}/${totalCount})</span>`
-          : `<span style="color:#fbbf24;font-weight:700;">Pendiente (${doneCount}/${totalCount})</span>`;
-        focusEl.innerHTML = `${escapeHtml(h.enfoque || 'Entreno del día')} · ${stHtml}`;
-      }
-
-      todayEl.innerHTML = displayItems.map((item, idx) => {
-        const b = item.block, w = item.workoutRow, isDone = Boolean(w);
-        const titleText = w ? w.ejercicio : b.ejercicio;
-        const srText = w ? `${w.series || ''}x${w.reps || ''}` : (b.series_reps || '');
-        const loadText = w
-          ? [w.carga_texto || 'Sin carga', w.rpe !== '' && w.rpe !== undefined ? `RPE ${w.rpe}` : '', `Dolor ${w.dolor_rodilla_0_10 || 0}/10`].filter(Boolean).join(' · ')
-          : (b.carga_sugerida || '');
-        const td = parseDurationSec(b), sec = td.sec, t = sec > 0 ? ensureTimer(idx, sec) : null;
-        return `<div class="ex-card ${isDone?'done':''}"><div style="display:flex;justify-content:space-between;gap:8px;"><div><strong>${escapeHtml(titleText)}</strong>${item.isExtra ? '<span class="slot-badge done" style="margin-left:6px;">✓ Extra</span>' : ''}<div style="font-size:.76rem;color:var(--muted);">${escapeHtml(srText)}</div><span class="ex-load-badge">${escapeHtml(loadText)}</span></div><label><input type="checkbox" ${isDone?'checked':''} onchange="toggleExerciseDone(${idx},this.checked,this)" /></label></div>${sec>0?`<div class="timer-bar"><span style="font-size:.72rem;color:var(--muted);">${td.isRest ? '⏱ Descanso' : '⏱ Tiempo'}</span><span class="timer-clock" id="timer-val-${idx}">${fmtSec(t.remaining)}</span><div style="display:flex;gap:4px;"><button class="btn-t start" onclick="startTimer(${idx},${sec})">▶</button><button class="btn-t" onclick="pauseTimer(${idx})">❚❚</button><button class="btn-t" onclick="resetTimer(${idx},${sec})">↺</button>${td.isRest ? '' : `<button class="btn-t" onclick="finishTimer(${idx})">✓</button>`}</div></div>`:''}<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;"><button class="btn-action" onclick="openSearchPopup('google',${idx})">Imágenes</button><a class="btn-action" href="${buildYoutubeUrl(b)}" target="_blank" rel="noopener noreferrer">YouTube</a><button class="btn-action btn-ai" onclick="openWorkoutModal(planBlocksCache[${idx}])">${isDone ? '+ Otra serie' : 'Registrar'}</button>${isDone ? `<button class="btn-action" title="Editar registro" onclick="editTodayExercise(${idx})">✎ Editar</button>` : ''}</div></div>`;
-      }).join('');
-
-      const weekStartIso = mondayOfWeekClient(todayIso);
-      weekEl.innerHTML = (plan.semana || []).map((s, sIdx) => {
-        const off = dayNameToOffset(s.dia);
-        const dayIso = weekStartIso ? addDaysIsoClient(weekStartIso, off >= 0 ? off : sIdx) : '';
-        const dateTag = dayIso ? ` ${formatDateEs(dayIso, false)}` : '';
-        const sum = String(s.resumen || ''), st = String(s.estado || '').toLowerCase(), isDone = st === 'completado' || /^completad[oa]/i.test(sum.trim()), isMissed = st === 'no_cumplido' || /^no\s+cumplid[oa]/i.test(sum.trim()), tag = isDone ? '<span class="slot-badge done" style="margin-left:6px;">✓ Cumplido</span>' : (isMissed ? '<span class="slot-badge pending" style="margin-left:6px;color:#fbbf24;">No cumplido</span>' : '');
-        return `<div class="ex-card ${isDone ? 'done' : ''}"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;"><div><strong>${escapeHtml(s.dia)}${escapeHtml(dateTag)}</strong>: ${escapeHtml(s.enfoque || '')}</div>${tag}</div><div style="color:var(--muted);font-size:.78rem;margin-top:4px;">${escapeHtml(sum)}</div></div>`;
-      }).join('');
-    }
-
-    function groceryStorageKey(weekStart) { return `coach_grocery_checked_${weekStart || menuWeekTab}`; }
-    function loadGroceryChecks(weekStart) { try { return JSON.parse(localStorage.getItem(groceryStorageKey(weekStart)) || '{}'); } catch (_) { return {}; } }
-    function toggleGroceryCheck(weekStart, key, checked) { const m = loadGroceryChecks(weekStart); if (checked) m[key] = true; else delete m[key]; localStorage.setItem(groceryStorageKey(weekStart), JSON.stringify(m)); if (lastDashboard?.nutricion) renderWeeklyMenuAndGroceries(lastDashboard.nutricion); }
-    function clearGroceryChecks() {
-      const n = lastDashboard?.nutricion || {};
-      const ws = menuWeekTab === 'next' ? (n.semana_siguiente_inicio || lastDashboard?.semana_siguiente_inicio || 'next') : (n.semana_actual_inicio || lastDashboard?.semana_actual_inicio || 'current');
-      localStorage.removeItem(groceryStorageKey(ws));
-      if (lastDashboard?.nutricion) renderWeeklyMenuAndGroceries(lastDashboard.nutricion);
-      showToast('Lista desmarcada');
-    }
-    function setMenuWeekTab(tab) {
-      menuWeekTab = tab;
-      document.getElementById('btnMenuCurrWeek')?.classList.toggle('btn-ai', tab === 'current');
-      document.getElementById('btnMenuNextWeek')?.classList.toggle('btn-ai', tab === 'next');
-      if (lastDashboard?.nutricion) renderWeeklyMenuAndGroceries(lastDashboard.nutricion);
-    }
-    function renderWeeklyMenuAndGroceries(n) {
-      const wBox = document.getElementById('weeklyMealPlanBox'), gBox = document.getElementById('groceryListBox'), gBadge = document.getElementById('groceryCountBadge');
-      const rangeLbl = document.getElementById('menuWeekRangeLabel'), gTitle = document.getElementById('groceryTitle');
-      const isNext = menuWeekTab === 'next';
-      const currStart = n.semana_actual_inicio || lastDashboard?.semana_actual_inicio || mondayOfWeekClient(todayKey());
-      const nextStart = n.semana_siguiente_inicio || lastDashboard?.semana_siguiente_inicio || addDaysIsoClient(currStart, 7);
-      const activeStart = isNext ? nextStart : currStart;
-      const activeEnd = activeStart ? addDaysIsoClient(activeStart, 6) : '';
-      const sem = isNext ? (Array.isArray(n.semana_siguiente_alimenticia) ? n.semana_siguiente_alimenticia : []) : (Array.isArray(n.semana_alimenticia) ? n.semana_alimenticia : []);
-      const list = isNext ? (Array.isArray(n.lista_mercado_siguiente) ? n.lista_mercado_siguiente : []) : (Array.isArray(n.lista_mercado) ? n.lista_mercado : []);
-
-      const btnCurr = document.getElementById('btnMenuCurrWeek'), btnNext = document.getElementById('btnMenuNextWeek');
-      if (btnCurr && currStart) btnCurr.textContent = `Semana actual (${formatDateEs(currStart, false)} – ${formatDateEs(addDaysIsoClient(currStart, 6), false)})`;
-      if (btnNext && nextStart) btnNext.textContent = `Semana siguiente (${formatDateEs(nextStart, false)} – ${formatDateEs(addDaysIsoClient(nextStart, 6), false)}) · Mercado`;
-      if (rangeLbl) rangeLbl.textContent = isNext
-        ? `Semana siguiente (${formatDateEs(activeStart, false)} – ${formatDateEs(activeEnd, false)}) · Se genera automáticamente cada viernes`
-        : `Semana actual (${formatDateEs(activeStart, false)} – ${formatDateEs(activeEnd, false)}) · Rota automáticamente el lunes`;
-      if (gTitle) gTitle.textContent = isNext ? 'Lista del Mercado (Semana siguiente)' : 'Lista del Mercado (Semana actual)';
-
-      if (!sem.length) {
-        wBox.innerHTML = isNext
-          ? '<div class="ex-card" style="color:var(--muted);font-size:.82rem;">La semana siguiente y su lista de mercado se generan automáticamente a partir del <b>viernes</b> para que puedas mercar el fin de semana.</div>'
-          : '<div style="color:var(--muted);font-size:.8rem;">Se generará automáticamente al actualizar el tablero.</div>';
-      } else {
-        wBox.innerHTML = sem.map((d, idx) => {
-          const off = dayNameToOffset(d.dia);
-          const dayIso = activeStart ? addDaysIsoClient(activeStart, off >= 0 ? off : idx) : '';
-          const dTag = dayIso ? ` ${formatDateEs(dayIso, false)}` : '';
-          return `<div class="ex-card"><strong>${escapeHtml(d.dia || '')}${escapeHtml(dTag)}</strong><div style="font-size:.76rem;color:#cbd5e1;margin-top:4px;"><div><b>Desayuno:</b> ${escapeHtml(d.desayuno || '')}</div><div><b>Pre-entreno:</b> ${escapeHtml(d.pre_entreno || '')}</div><div><b>Almuerzo:</b> ${escapeHtml(d.almuerzo || '')}</div><div><b>Snack:</b> ${escapeHtml(d.snack || '')}</div><div><b>Cena:</b> ${escapeHtml(d.cena || '')}</div></div></div>`;
-        }).join('');
-      }
-
-      const checks = loadGroceryChecks(activeStart);
-      const checkedCount = list.filter(i => checks[normExName(i.item || '')]).length;
-      gBadge.textContent = `${checkedCount}/${list.length} items`; gBadge.className = list.length ? 'slot-badge done' : 'slot-badge pending';
-      gBox.innerHTML = list.length
-        ? list.map(i => { const k = normExName(i.item || ''), ck = Boolean(checks[k]), wsEsc = String(activeStart || '').replace(/'/g, "\\'"); return `<div class="slot-card ${ck ? 'done grocery-done' : ''}" onclick="toggleGroceryCheck('${wsEsc}','${k.replace(/'/g,"\\'")}',${!ck})"><div style="display:flex;align-items:center;gap:10px;"><input type="checkbox" style="width:18px;height:18px;accent-color:var(--accent);" ${ck?'checked':''} onclick="event.stopPropagation();toggleGroceryCheck('${wsEsc}','${k.replace(/'/g,"\\'")}',this.checked)" /><div><strong>${escapeHtml(i.item || '')}</strong><div style="font-size:.72rem;color:var(--muted);">${escapeHtml(i.categoria || 'Mercado')}</div></div></div><span class="slot-badge done">${escapeHtml(i.cantidad || '')}</span></div>`; }).join('')
-        : `<div style="color:var(--muted);font-size:.8rem;">${isNext ? 'Disponible automáticamente desde el viernes.' : 'Sin lista generada todavía.'}</div>`;
-    }
-    function renderHistories(meals, workouts) { const mBox = document.getElementById('mealHistoryBox'), wBox = document.getElementById('workoutHistoryBox'); mBox.innerHTML = (meals || []).length ? meals.map(m => `<div class="ex-card" style="padding:10px;"><div style="display:flex;justify-content:space-between;gap:6px;"><strong>${escapeHtml(m.fecha_hora)} · ${escapeHtml(m.momento)}</strong><div style="display:flex;gap:4px;"><button class="btn-t" onclick='openEditMealModal(${JSON.stringify(m).replace(/'/g,"&#39;")})'>✎</button><button class="btn-t" style="color:#f87171;" onclick="deleteHistoryItem('meal',${m.rowIndex})">🗑</button></div></div><div style="font-size:.76rem;color:#cbd5e1;margin-top:3px;">${escapeHtml(m.resumen)}</div><div style="font-size:.72rem;color:#34d399;">${Math.round(m.kcal||0)} kcal · P ${m.proteina_g||0}g · C ${m.carbs_g||0}g · G ${m.grasa_g||0}g</div></div>`).join('') : '<div style="color:var(--muted);font-size:.8rem;">Sin comidas registradas.</div>'; wBox.innerHTML = (workouts || []).length ? workouts.map(w => `<div class="ex-card" style="padding:10px;"><div style="display:flex;justify-content:space-between;gap:6px;"><strong>${escapeHtml(w.fecha_hora)} · ${escapeHtml(w.ejercicio)}</strong><div style="display:flex;gap:4px;"><button class="btn-t" onclick='openWorkoutModal(null,${JSON.stringify(w).replace(/'/g,"&#39;")})'>✎</button><button class="btn-t" style="color:#f87171;" onclick="deleteHistoryItem('workout',${w.rowIndex})">🗑</button></div></div><div style="font-size:.74rem;color:#38bdf8;">${escapeHtml(w.series)}x${escapeHtml(w.reps)} · ${escapeHtml(w.carga_texto)} · RPE ${escapeHtml(w.rpe)} · Dolor ${w.dolor_rodilla_0_10||0}/10</div></div>`).join('') : '<div style="color:var(--muted);font-size:.8rem;">Sin ejercicios registrados.</div>'; }
-    function renderProgressPhotos(list) { const el = document.getElementById('progList'), badge = document.getElementById('progPhotoBadge'); if (!el) return; const items = Array.isArray(list) ? [...list].reverse() : []; if (!items.length) { if (badge) badge.textContent = 'Sin fotos'; el.innerHTML = '<div style="font-size:.78rem;color:var(--muted);">Sin registros fotográficos aún.</div>'; return; } if (badge) { badge.className = 'slot-badge done'; badge.textContent = `${items.length} reg.`; } el.innerHTML = items.map(p => { const urls = String(p.drive_urls || '').split('|').map(u => u.trim()).filter(Boolean), links = urls.map((u, i) => `<a class="btn-action" style="padding:3px 8px;font-size:.7rem;" href="${escapeHtml(u)}" target="_blank" rel="noopener noreferrer">Foto ${i + 1} ↗</a>`).join(' '); return `<div class="ex-card" style="margin-bottom:8px;"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;"><strong>${escapeHtml(p.fecha || '')} · ${escapeHtml(p.angulos || '')}</strong><div style="display:flex;gap:4px;">${links}</div></div><div style="font-size:.76rem;color:#cbd5e1;margin-top:6px;"><div><strong style="color:#34d399;">Nutriólogo:</strong> ${escapeHtml(p.lectura_nutriologo || '')}</div><div><strong style="color:#38bdf8;">Entrenador:</strong> ${escapeHtml(p.lectura_entrenador || '')}</div><div><strong style="color:#fbbf24;">Deportólogo:</strong> ${escapeHtml(p.lectura_deportologo || '')}</div><div><strong style="color:#c084fc;">Coach:</strong> ${escapeHtml(p.lectura_coach || '')}</div><div style="margin-top:4px;"><strong style="color:#10b981;">General:</strong> ${escapeHtml(p.lectura_general || '')}</div></div></div>`; }).join(''); }
-
-    function renderDashboard(d) {
-      if (!d) return; lastDashboard = d;
-      const pesoHdr = d.peso_actual_kg ? ` · ${d.peso_actual_kg} kg` : '';
-      document.getElementById('todayLabel').textContent = `${d.dia_hoy || 'Hoy'} ${formatDateEs(d.fecha || todayKey(), true)}${pesoHdr}`;
-      const t = d.totales_hoy || {}, n = d.nutricion || {}, s = d.saldo_restante || {};
-      const metaKcal = Number(n.meta_kcal) > 0 ? Number(n.meta_kcal) : 1800, metaProt = Number(n.meta_proteina_g) > 0 ? Number(n.meta_proteina_g) : 150, metaCarb = Number(n.meta_carbs_g) > 0 ? Number(n.meta_carbs_g) : 165, metaFat = Number(n.meta_grasa_g) > 0 ? Number(n.meta_grasa_g) : 55;
-      document.getElementById('m-kcal-val').textContent = Math.round(t.kcal || 0);
-      const ring = document.getElementById('kcal-ring'); if (ring) ring.style.strokeDashoffset = 264 * (1 - Math.min(1, (t.kcal || 0)/metaKcal));
-      const bar = (idT, idB, v, g) => { const val = Number(v) || 0, goal = Number(g) > 0 ? Number(g) : 1, pct = Math.min(100, Math.round((val / goal) * 100)); document.getElementById(idT).textContent = `${Math.round(val)}/${Math.round(goal)}g (${pct}%)`; document.getElementById(idB).style.width = `${pct}%`; };
-      bar('m-prot-text','m-prot-bar',t.proteina_g,metaProt); bar('m-carb-text','m-carb-bar',t.carbs_g,metaCarb); bar('m-fat-text','m-fat-bar',t.grasa_g,metaFat);
-      document.getElementById('saldoBox').textContent = `Saldo: ${s.kcal || 0} kcal · ${s.proteina_g || 0}g prot`;
-      document.getElementById('nutriSummary').textContent = n.estado_resumen || '';
-      const pc = n.plan_casa || {}, mh = d.momentos_hechos || {}, mtd = d.momentos_texto_hechos || {}, labels = { desayuno:'Desayuno', pre_entreno:'Pre-entreno', almuerzo:'Almuerzo', snack:'Snack', cena:'Cena' };
-      document.getElementById('nutriCasaBox').innerHTML = Object.keys(labels).map(k => {
-        const dk = mh[k] ? Math.round(mh[k]) : 0;
-        const tx = dk > 0 ? String(mtd[k] || pc[k] || 'Registrado') : String(pc[k] || 'Pendiente de ajuste en gramos.');
-        mealSlotsStore[k] = { label: labels[k], text: tx, doneKcal: dk };
-        const hasMealRow = dk > 0 && getTodayMealMatches(k).length > 0;
-        return `<div class="slot-card ${dk>0?'done':''}" onclick="openMealPopup('${k}')"><div style="min-width:0;flex:1;"><div style="font-size:.72rem;font-weight:700;color:var(--muted);">${labels[k]}</div><div class="slot-title">${escapeHtml(tx)}</div></div><div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">${hasMealRow ? `<button class="btn-t" title="Editar registro" onclick="event.stopPropagation();editTodayMeal('${k}')">✎</button>` : ''}<span class="slot-badge ${dk>0?'done':'pending'}">${dk>0?`✓ ${dk} kcal`:'Pendiente'}</span></div></div>`;
-      }).join('');
-      const fuera = Array.isArray(n.opciones_fuera_bogota) ? n.opciones_fuera_bogota : [];
-      document.getElementById('nutriFueraBox').innerHTML = fuera.length
-        ? `<div style="margin-top:12px;"><div style="font-size:.74rem;font-weight:800;color:#fbbf24;text-transform:uppercase;margin-bottom:6px;">Opciones recomendadas a domicilio</div>${fuera.map(o => `<div class="ex-card" style="padding:10px;margin-bottom:8px;"><strong>${escapeHtml(o.restaurante || 'Opción')}</strong>${o.zona_cercania ? ` <span style="font-size:.72rem;color:var(--muted);">· ${escapeHtml(o.zona_cercania)}</span>` : ''}<div style="font-size:.76rem;color:#cbd5e1;margin-top:4px;">${['desayuno','almuerzo','snack','cena'].filter(k => o[k]).map(k => `<div><b>${k}:</b> ${escapeHtml(o[k])}</div>`).join('')}</div></div>`).join('')}</div>`
-        : '';
-      const act = d.actividad_hoy || {};
-      document.getElementById('actBadge').textContent = act.hizo_ejercicio ? 'Completado' : 'Pendiente';
-      document.getElementById('actResumen').textContent = act.resumen || '--';
-      document.getElementById('actPlanHoy').textContent = `${act.tiempo_estimado_min || 0} min · ${act.kcal_estimadas_quemadas || 0} kcal`;
-      renderPlan(d.plan_activo); renderWeeklyMenuAndGroceries(n); renderCharts();
-      renderHistories(d.historial_comidas, d.historial_entrenos);
-      renderProgressPhotos(d.progreso_fotos);
-      document.getElementById('examList').textContent = (d.examenes || []).map(x => `${x.fecha} — ${x.nombre_archivo}\n${x.hallazgos_clave}`).join('\n\n') || 'Sin exámenes.';
-      document.getElementById('convList').textContent = (d.conversaciones_recientes || []).map(c => `${c.fecha_hora} [${c.agente}/${c.accion}] ${c.resumen_respuesta}`).join('\n') || 'Sin registros.';
-    }
-  </script>
-</body>
-</html>
+  }
+  throw new Error(lastErr);
+}
+function mapRowByHeaders(headers, row, rowIndex) {
+  const obj = rowIndex ? { rowIndex } : {};
+  headers.forEach((h, i) => {
+    const cell = row[i];
+    if (h === 'fecha_hora') obj[h] = toCoDateTimeBogota(cell);
+    else if (h === 'fecha' || h === 'actualizado_en') obj[h] = toIsoDateBogota(cell) || String(cell || '');
+    else if (cell instanceof Date) obj[h] = (h === 'rpe' ? '' : toCoDateTimeBogota(cell));
+    else obj[h] = cell;
+  });
+  return obj;
+}
+function readAllRows(sheet) {
+  const data = getSheetMatrixCached(sheet);
+  if (data.length < 2) return [];
+  const headers = data[0];
+  return data.slice(1).map(row => mapRowByHeaders(headers, row, 0));
+}
+function readRows(sheet, limit) {
+  const data = getSheetMatrixCached(sheet);
+  if (data.length < 2) return [];
+  const headers = data[0];
+  const body = limit && limit > 0 ? data.slice(1).slice(-limit) : data.slice(1);
+  return body.map(row => mapRowByHeaders(headers, row, 0));
+}
+function readRowsWithIndex(sheet, limit) {
+  const data = getSheetMatrixCached(sheet);
+  if (data.length < 2) return [];
+  const headers = data[0];
+  const rows = data.slice(1).map((row, idx) => mapRowByHeaders(headers, row, idx + 2));
+  return limit && limit > 0 ? rows.slice(-limit) : rows;
+}
+function safeJsonParse(str, fallback) { try { return typeof str === 'string' ? JSON.parse(str) : str; } catch (e) { return fallback; } }
+function jsonResponse(obj) { return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON); }
