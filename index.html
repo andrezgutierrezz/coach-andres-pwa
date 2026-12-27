@@ -353,10 +353,17 @@
   </div>
 
   <div id="workoutPopup" class="popup-backdrop hidden" onclick="if (event.target === this) closeWorkoutModal()">
-    <div class="popup-box">
+    <div class="popup-box" style="height:auto;max-height:88vh;">
       <div class="popup-head"><strong id="woModalTitle">Registrar Ejercicio</strong><button class="btn-action" onclick="closeWorkoutModal()">×</button></div>
-      <div class="popup-body">
+      <div class="popup-body" style="overflow:auto;">
         <input type="hidden" id="woRowIndex" value="" />
+        <div style="background:var(--card-inner);border:1px solid var(--border);border-radius:10px;padding:10px;margin-bottom:10px;">
+          <label style="margin-top:0;">📷 Foto de máquina / discos / pantalla (análisis efímero, no se guarda)</label>
+          <input id="woPhoto" type="file" accept="image/*" multiple style="margin-top:4px;" />
+          <div id="woPhotoQueue" class="file-chips"></div>
+          <button type="button" class="btn-action btn-ai full-width" style="margin-top:8px;" onclick="analyzeWorkoutPhoto(this)"><span>✦ Analizar foto y completar campos</span></button>
+          <div id="woAiHint" style="display:none;margin-top:8px;font-size:.78rem;color:var(--accent);line-height:1.35;"></div>
+        </div>
         <label>Ejercicio</label><input id="woName" type="text" placeholder="Ej: Press inclinado en máquina" />
         <div class="row-2">
           <div><label>Series</label><input id="woSets" type="number" min="1" value="3" /></div>
@@ -425,7 +432,7 @@
     const SESSION_STORAGE_KEY = 'coach_guti_session_v1';
     const TIMER_STORAGE_KEY = 'coach_timers_v2';
     let idToken = '', pendingAction = null, lastDashboard = null, currentMealSlot = null;
-    let planBlocksCache = [], photoFilesQueue = [], examFilesQueue = [], chatFilesQueue = [], progFilesQueue = [], granularity = 'diario', rangeCode = '1W', metricMode = 'abs';
+    let planBlocksCache = [], photoFilesQueue = [], examFilesQueue = [], chatFilesQueue = [], progFilesQueue = [], woFilesQueue = [], woPhotoAnalyzed = false, granularity = 'diario', rangeCode = '1W', metricMode = 'abs';
     let audioCtx = null;
     const timers = loadTimersState(), mealSlotsStore = {};
 
@@ -437,7 +444,7 @@
     function handleCredentialResponse(resp) { const credential = resp.credential || ''; if (!credential) return; const s = writeStoredSession(credential); idToken = s?.idToken || credential; setAuthenticatedUi(true); showTab('resumen', document.querySelectorAll('.tab')[0]); if (pendingAction) { const fn = pendingAction; pendingAction = null; fn(); } else loadDashboardSilent(); }
 
     window.onload = () => {
-      bindMultiInput('photo', 'photo'); bindMultiInput('examFile', 'exam'); bindMultiInput('chatFile', 'chat'); bindMultiInput('progFile', 'prog');
+      bindMultiInput('photo', 'photo'); bindMultiInput('examFile', 'exam'); bindMultiInput('chatFile', 'chat'); bindMultiInput('progFile', 'prog'); bindMultiInput('woPhoto', 'wo');
       document.addEventListener('visibilitychange', () => { if (!document.hidden) syncAllTimersUi(); });
       window.addEventListener('pageshow', syncAllTimersUi);
       setInterval(syncAllTimersUi, 1000);
@@ -559,9 +566,53 @@
       }
       document.getElementById('woRpe').value = rowToEdit ? (rowToEdit.rpe || 7) : 7;
       document.getElementById('woPain').value = rowToEdit ? (rowToEdit.dolor_rodilla_0_10 || 0) : 0;
+      woFilesQueue = []; woPhotoAnalyzed = false; renderQueue('wo');
+      const hintEl = document.getElementById('woAiHint'); if (hintEl) { hintEl.style.display = 'none'; hintEl.textContent = ''; }
       document.getElementById('workoutPopup').classList.remove('hidden');
     }
     function closeWorkoutModal() { document.getElementById('workoutPopup').classList.add('hidden'); }
+    async function analyzeWorkoutPhoto(btn) {
+      if (!woFilesQueue.length) { showToast('Adjunta al menos una foto de la máquina o el peso'); return; }
+      setBtnLoading(btn, true);
+      try {
+        const attachments = await filesToTransientAttachments(woFilesQueue);
+        const val = document.getElementById('woLoadVal').value.trim();
+        const unit = document.getElementById('woLoadUnit').value;
+        const d = await postApi({
+          action: 'analyze_workout_photo',
+          attachments,
+          ejercicio: document.getElementById('woName').value.trim(),
+          series: document.getElementById('woSets').value,
+          reps: document.getElementById('woReps').value.trim(),
+          carga_texto: unit ? `${val} ${unit}`.trim() : val,
+          kneePain: Number(document.getElementById('woPain').value || 0)
+        });
+        if (d.ok && d.analisis) {
+          const a = d.analisis;
+          if (a.ejercicio) document.getElementById('woName').value = a.ejercicio;
+          if (a.series) document.getElementById('woSets').value = a.series;
+          if (a.reps) document.getElementById('woReps').value = a.reps;
+          const loadStr = String(a.carga_texto || (a.carga_valor ? `${a.carga_valor} ${a.carga_unidad || ''}` : '')).trim();
+          const lm = loadStr.match(/^(\d+(?:[.,]\d+)?)\s*(lb|lbs|kg|kgs)$/i);
+          if (lm) {
+            document.getElementById('woLoadVal').value = lm[1].replace(',', '.');
+            document.getElementById('woLoadUnit').value = /kg/i.test(lm[2]) ? 'kg' : 'lb';
+          } else if (loadStr) {
+            document.getElementById('woLoadVal').value = loadStr;
+            document.getElementById('woLoadUnit').value = '';
+          }
+          if (a.rpe_sugerido) document.getElementById('woRpe').value = a.rpe_sugerido;
+          woPhotoAnalyzed = true;
+          const hintEl = document.getElementById('woAiHint');
+          if (hintEl) {
+            const parts = [a.observacion_tecnica, a.alerta_rodilla ? `⚠️ ${a.alerta_rodilla}` : ''].filter(Boolean);
+            hintEl.textContent = parts.length ? `✦ ${parts.join(' · ')}` : '✦ Foto corroborada (imagen no guardada). Revisa los campos y confirma.';
+            hintEl.style.display = 'block';
+          }
+          showToast('Foto analizada (no guardada)');
+        }
+      } finally { setBtnLoading(btn, false); }
+    }
     async function submitWorkoutModal(btn) {
       setBtnLoading(btn, true);
       try {
@@ -574,14 +625,17 @@
         const rpe = document.getElementById('woRpe').value;
         const pain = Number(document.getElementById('woPain').value || 0);
         const cargaFinal = unit ? `${val} ${unit}`.trim() : val;
+        const attachments = (!rowIndex && woFilesQueue.length && !woPhotoAnalyzed) ? await filesToTransientAttachments(woFilesQueue) : [];
+        const fuente = (woPhotoAnalyzed || attachments.length) ? 'foto_efimera_gemini' : 'modal_estructurado';
         const payload = rowIndex
           ? { action: 'update_workout', rowIndex: Number(rowIndex), ejercicio, series, reps, carga_texto: cargaFinal, rpe, dolor_rodilla_0_10: pain }
-          : { action: 'workout_structured', ejercicio, series, reps, carga_valor: val, carga_unidad: unit, carga_texto: cargaFinal, rpe, kneePain: pain };
+          : { action: 'workout_structured', ejercicio, series, reps, carga_valor: val, carga_unidad: unit, carga_texto: cargaFinal, rpe, kneePain: pain, attachments, fuente };
         const d = await postApi(payload);
         if (d.ok && d.dashboard) {
           closeWorkoutModal();
           document.getElementById('woName').value = '';
           document.getElementById('woLoadVal').value = '';
+          woFilesQueue = []; woPhotoAnalyzed = false; renderQueue('wo');
           renderDashboard(d.dashboard);
           showToast(rowIndex ? 'Ejercicio actualizado' : 'Serie registrada');
         }
@@ -593,7 +647,7 @@
     async function submitEditMeal(btn) { setBtnLoading(btn, true); try { const d = await postApi({ action: 'update_meal', rowIndex: Number(document.getElementById('emRowIndex').value), momento: document.getElementById('emMomento').value, resumen: document.getElementById('emResumen').value.trim(), kcal: Number(document.getElementById('emKcal').value || 0), proteina_g: Number(document.getElementById('emProt').value || 0), carbs_g: Number(document.getElementById('emCarb').value || 0), grasa_g: Number(document.getElementById('emFat').value || 0) }); if (d.ok && d.dashboard) { closeEditMealModal(); renderDashboard(d.dashboard); showToast('Comida actualizada'); } } finally { setBtnLoading(btn, false); } }
     async function deleteHistoryItem(kind, rowIndex) { if (!confirm('¿Eliminar este registro?')) return; showToast('Eliminando...'); const d = await postApi({ action: kind === 'meal' ? 'delete_meal' : 'delete_workout', rowIndex }); if (d.ok && d.dashboard) { renderDashboard(d.dashboard); showToast('Registro eliminado'); } }
 
-    function getQueueByName(name) { if (name === 'photo') return { q: photoFilesQueue, outId: 'photoQueue' }; if (name === 'exam') return { q: examFilesQueue, outId: 'examQueue' }; if (name === 'prog') return { q: progFilesQueue, outId: 'progQueue' }; return { q: chatFilesQueue, outId: 'chatQueue' }; }
+    function getQueueByName(name) { if (name === 'photo') return { q: photoFilesQueue, outId: 'photoQueue' }; if (name === 'exam') return { q: examFilesQueue, outId: 'examQueue' }; if (name === 'prog') return { q: progFilesQueue, outId: 'progQueue' }; if (name === 'wo') return { q: woFilesQueue, outId: 'woPhotoQueue' }; return { q: chatFilesQueue, outId: 'chatQueue' }; }
     function renderQueue(name) { const { q, outId } = getQueueByName(name); document.getElementById(outId).innerHTML = q.map((f, i) => `<span class="file-chip">${escapeHtml(f.name)} <button type="button" onclick="removeFile('${name}',${i})">×</button></span>`).join(''); }
     function bindMultiInput(id, name) { const inp = document.getElementById(id); if (!inp) return; inp.addEventListener('change', () => { const { q } = getQueueByName(name); Array.from(inp.files || []).forEach(f => q.push(f)); inp.value = ''; renderQueue(name); }); }
     function removeFile(name, i) { const { q } = getQueueByName(name); q.splice(i, 1); renderQueue(name); }
