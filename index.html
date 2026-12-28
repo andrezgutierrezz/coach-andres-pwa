@@ -192,6 +192,14 @@
     .sm-recipe-sec { background:rgba(15,23,42,.7); border:1px solid rgba(148,163,184,.18); border-radius:10px; padding:9px 11px; margin-top:8px; font-size:.78rem; line-height:1.45; }
     .sm-recipe-sec ul, .sm-recipe-sec ol { margin:6px 0 0; padding-left:18px; }
     .sm-recipe-sec li { margin-bottom:4px; }
+    .meal-eval-btn { width:30px; height:30px; border-radius:9px; border:1px solid rgba(52,211,153,.35); background:rgba(16,185,129,.12); color:#6ee7b7; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; flex-shrink:0; transition:background .15s, border-color .15s; }
+    .meal-eval-btn:hover { background:rgba(16,185,129,.24); border-color:#34d399; }
+    .eval-verdict { border-radius:12px; padding:10px 12px; margin-bottom:10px; font-size:.82rem; line-height:1.4; }
+    .eval-verdict.verde { background:rgba(16,185,129,.14); border:1px solid rgba(16,185,129,.42); color:#a7f3d0; }
+    .eval-verdict.amarillo { background:rgba(245,158,11,.14); border:1px solid rgba(245,158,11,.45); color:#fde68a; }
+    .eval-verdict.rojo { background:rgba(239,68,68,.14); border:1px solid rgba(239,68,68,.45); color:#fecaca; }
+    .eval-proj-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:8px 0; }
+    .eval-proj-box { background:rgba(15,23,42,.85); border:1px solid rgba(148,163,184,.2); border-radius:10px; padding:8px 10px; font-size:.75rem; }
   </style>
 </head>
 <body>
@@ -594,6 +602,7 @@
         <div id="mealPopupRecipeBox"></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">
           <button id="btnMealPopupReg" class="btn-action btn-accent" style="flex:1;" onclick="registerFromMealPopup()">+ Registrar comida en este momento</button>
+          <button id="btnMealPopupEval" class="btn-action" style="border-color:rgba(52,211,153,.4);color:#6ee7b7;" onclick="const k=currentMealSlot;closeMealPopup();openEvalMealModal(k);">🔍 Evaluar alimento</button>
           <button id="btnMealPopupSwap" class="btn-action btn-ai hidden" onclick="const k=currentMealSlot;closeMealPopup();openSuggestMealModal(k);">✨ Ver 4 alternativas</button>
         </div>
       </div>
@@ -641,6 +650,42 @@
               <button type="button" class="btn-action" onclick="backToMealOptionsList()">← Volver</button>
               <button type="button" class="btn-action" onclick="closeSuggestMealModal()">Cancelar</button>
             </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="evalMealPopup" class="popup-backdrop hidden" onclick="if (event.target === this) closeEvalMealModal()">
+    <div class="popup-box" style="height:auto;max-height:92vh;max-width:540px;">
+      <div class="popup-head">
+        <div>
+          <strong id="emEvalTitle">🔍 Evaluar alimento</strong>
+          <div id="emEvalSub" style="font-size:.72rem;color:#6ee7b7;">Análisis efímero (no guarda fotos ni registra hasta que decidas)</div>
+        </div>
+        <button class="btn-action" onclick="closeEvalMealModal()">×</button>
+      </div>
+      <div class="popup-body" style="overflow:auto;">
+        <div id="emEvalSaldo" style="font-size:.74rem;color:#34d399;margin-bottom:8px;"></div>
+        <label style="margin-top:0;">Describe el alimento o plato que vas a evaluar</label>
+        <textarea id="emEvalNote" rows="2" placeholder="Ej: Bowl de salmón con arroz y aguacate de restaurante, o empanada + café con leche deslactosada..."></textarea>
+        <div style="margin-top:8px;">
+          <label class="upload-trigger" style="margin-top:0;">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+            <span>Subir foto(s) del plato o etiqueta (en bloque, efímeras)</span>
+            <input id="emEvalPhoto" type="file" accept="image/*" multiple hidden />
+          </label>
+          <div id="emEvalPhotoQueue" class="file-chips"></div>
+        </div>
+        <div style="display:flex;gap:6px;margin-top:10px;">
+          <button type="button" class="btn-action btn-ai" style="flex:1;" onclick="runMealEvaluation(this)"><span>🔍 Evaluar calorías e impacto en mi día</span></button>
+          <button type="button" class="btn-action" onclick="closeEvalMealModal()">Cerrar</button>
+        </div>
+        <div id="emEvalResult" class="hidden" style="margin-top:12px;">
+          <div id="emEvalResultBody"></div>
+          <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
+            <button type="button" class="btn-action btn-accent" style="flex:1;" onclick="applyEvaluatedMeal(this)"><span>✓ Aplicar y registrar en este momento</span></button>
+            <button type="button" class="btn-action" onclick="closeEvalMealModal()">✕ Cerrar sin aplicar</button>
           </div>
         </div>
       </div>
@@ -739,7 +784,7 @@
     const SESSION_STORAGE_KEY = 'coach_guti_session_v1';
     const TIMER_STORAGE_KEY = 'coach_timers_v2';
     let idToken = '', pendingAction = null, lastDashboard = null, currentMealSlot = null;
-    let planBlocksCache = [], photoFilesQueue = [], examFilesQueue = [], chatFilesQueue = [], progFilesQueue = [], woFilesQueue = [], woPhotoAnalyzed = false, granularity = 'diario', rangeCode = '1W', metricMode = 'abs', chartTab = 'nutri', menuWeekTab = 'current', mealPrepBatchTab = 'tanda1', planFocusTab = 'current', woCurrentSuggestion = null, woRejectedSuggestions = [];
+    let planBlocksCache = [], photoFilesQueue = [], examFilesQueue = [], chatFilesQueue = [], progFilesQueue = [], woFilesQueue = [], evalFilesQueue = [], woPhotoAnalyzed = false, granularity = 'diario', rangeCode = '1W', metricMode = 'abs', chartTab = 'nutri', menuWeekTab = 'current', mealPrepBatchTab = 'tanda1', planFocusTab = 'current', woCurrentSuggestion = null, woRejectedSuggestions = [];
     let audioCtx = null;
     const timers = loadTimersState(), mealSlotsStore = {};
 
@@ -839,7 +884,7 @@
     }
 
     window.onload = () => {
-      bindMultiInput('photo', 'photo'); bindMultiInput('examFile', 'exam'); bindMultiInput('chatFile', 'chat'); bindMultiInput('progFile', 'prog'); bindMultiInput('woPhoto', 'wo');
+      bindMultiInput('photo', 'photo'); bindMultiInput('examFile', 'exam'); bindMultiInput('chatFile', 'chat'); bindMultiInput('progFile', 'prog'); bindMultiInput('woPhoto', 'wo'); bindMultiInput('emEvalPhoto', 'eval');
       document.addEventListener('visibilitychange', () => {
         if (!document.hidden) {
           if (checkSessionHealth()) syncAllTimersUi();
@@ -1212,7 +1257,7 @@
     async function submitEditMeal(btn) { setBtnLoading(btn, true); try { const d = await postApi({ action: 'update_meal', rowIndex: Number(document.getElementById('emRowIndex').value), momento: document.getElementById('emMomento').value, resumen: document.getElementById('emResumen').value.trim(), kcal: Number(document.getElementById('emKcal').value || 0), proteina_g: Number(document.getElementById('emProt').value || 0), carbs_g: Number(document.getElementById('emCarb').value || 0), grasa_g: Number(document.getElementById('emFat').value || 0) }); if (d.ok && d.dashboard) { closeEditMealModal(); renderDashboard(d.dashboard); showToast('Comida actualizada'); } } finally { setBtnLoading(btn, false); } }
     async function deleteHistoryItem(kind, rowIndex) { if (!confirm('¿Eliminar este registro?')) return; showToast('Eliminando...'); const d = await postApi({ action: kind === 'meal' ? 'delete_meal' : 'delete_workout', rowIndex }); if (d.ok && d.dashboard) { renderDashboard(d.dashboard); showToast('Registro eliminado'); } }
 
-    function getQueueByName(name) { if (name === 'photo') return { q: photoFilesQueue, outId: 'photoQueue' }; if (name === 'exam') return { q: examFilesQueue, outId: 'examQueue' }; if (name === 'prog') return { q: progFilesQueue, outId: 'progQueue' }; if (name === 'wo') return { q: woFilesQueue, outId: 'woPhotoQueue' }; return { q: chatFilesQueue, outId: 'chatQueue' }; }
+    function getQueueByName(name) { if (name === 'photo') return { q: photoFilesQueue, outId: 'photoQueue' }; if (name === 'exam') return { q: examFilesQueue, outId: 'examQueue' }; if (name === 'prog') return { q: progFilesQueue, outId: 'progQueue' }; if (name === 'wo') return { q: woFilesQueue, outId: 'woPhotoQueue' }; if (name === 'eval') return { q: evalFilesQueue, outId: 'emEvalPhotoQueue' }; return { q: chatFilesQueue, outId: 'chatQueue' }; }
     function renderQueue(name) { const { q, outId } = getQueueByName(name); document.getElementById(outId).innerHTML = q.map((f, i) => `<span class="file-chip">${escapeHtml(f.name)} <button type="button" onclick="removeFile('${name}',${i})">×</button></span>`).join(''); }
     function bindMultiInput(id, name) { const inp = document.getElementById(id); if (!inp) return; inp.addEventListener('change', () => { const { q } = getQueueByName(name); Array.from(inp.files || []).forEach(f => q.push(f)); inp.value = ''; renderQueue(name); }); }
     function removeFile(name, i) { const { q } = getQueueByName(name); q.splice(i, 1); renderQueue(name); }
@@ -1754,7 +1799,8 @@
         mealSlotsStore[k] = { label: tm.label, hora: tm.hora, nota: tm.nota || '', text: tx, doneKcal: dk };
         const hasMealRow = dk > 0 && getTodayMealMatches(k).length > 0;
         const timeSub = k === 'pre_entreno' ? `⏰ ${tm.hora} · 30–40 min antes de entrenar` : `⏰ ${tm.hora}`;
-        return `<div class="slot-card ${dk>0?'done':''}" onclick="openMealPopup('${k}')"><div style="min-width:0;flex:1;"><div style="font-size:.72rem;font-weight:700;color:var(--muted);display:flex;align-items:center;flex-wrap:wrap;gap:4px;"><span>${escapeHtml(tm.label)}</span><span class="meal-time-pill">${escapeHtml(timeSub)}</span></div><div class="slot-title">${escapeHtml(tx)}</div></div><div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">${dk === 0 ? `<button type="button" class="meal-swap-btn" title="Sugerir nueva opción" aria-label="Sugerir nueva opción" onclick="event.stopPropagation();openSuggestMealModal('${k}')">${swapSvg}</button>` : ''}${hasMealRow ? `<button class="btn-t" title="Editar registro" onclick="event.stopPropagation();editTodayMeal('${k}')">✎</button>` : ''}<span class="slot-badge ${dk>0?'done':'pending'}">${dk>0?`✓ ${dk} kcal`:'Pendiente'}</span></div></div>`;
+        const evalSvg = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>`;
+        return `<div class="slot-card ${dk>0?'done':''}" onclick="openMealPopup('${k}')"><div style="min-width:0;flex:1;"><div style="font-size:.72rem;font-weight:700;color:var(--muted);display:flex;align-items:center;flex-wrap:wrap;gap:4px;"><span>${escapeHtml(tm.label)}</span><span class="meal-time-pill">${escapeHtml(timeSub)}</span></div><div class="slot-title">${escapeHtml(tx)}</div></div><div style="display:flex;align-items:center;gap:6px;flex-shrink:0;"><button type="button" class="meal-eval-btn" title="Evaluar alimento antes de comer" aria-label="Evaluar alimento" onclick="event.stopPropagation();openEvalMealModal('${k}')">${evalSvg}</button>${dk === 0 ? `<button type="button" class="meal-swap-btn" title="Sugerir nueva opción" aria-label="Sugerir nueva opción" onclick="event.stopPropagation();openSuggestMealModal('${k}')">${swapSvg}</button>` : ''}${hasMealRow ? `<button class="btn-t" title="Editar registro" onclick="event.stopPropagation();editTodayMeal('${k}')">✎</button>` : ''}<span class="slot-badge ${dk>0?'done':'pending'}">${dk>0?`✓ ${dk} kcal`:'Pendiente'}</span></div></div>`;
       }).join('');
       const fuera = Array.isArray(n.opciones_fuera_bogota) ? n.opciones_fuera_bogota : [];
       const uCoords = n.coords_ajuste || null;
@@ -2324,6 +2370,128 @@
         rpe: prevRow.rpe !== undefined && prevRow.rpe !== null ? String(prevRow.rpe) : '',
         dolor: prevRow.dolor_rodilla_0_10 || 0
       };
+    }
+
+    // === V12: Pre-Eat Meal Evaluator ===
+    let emEvalSlot = '', emCurrentEval = null;
+
+    function openEvalMealModal(slotKey) {
+      if (!checkSessionHealth()) return;
+      const info = mealSlotsStore[slotKey] || { label: slotKey, hora: '' };
+      emEvalSlot = slotKey;
+      emCurrentEval = null;
+      evalFilesQueue = [];
+      renderQueue('eval');
+      document.getElementById('emEvalTitle').textContent = `🔍 Evaluar alimento · ${info.label}`;
+      const s = lastDashboard?.saldo_restante || {};
+      const t = lastDashboard?.totales_hoy || {};
+      document.getElementById('emEvalSaldo').textContent = `Hoy llevas: ${Math.round(t.kcal || 0)} kcal (P ${Math.round(t.proteina_g || 0)}g) · Te quedan: ${Math.round(s.kcal || 0)} kcal · P ${Math.round(s.proteina_g || 0)}g`;
+      document.getElementById('emEvalNote').value = '';
+      document.getElementById('emEvalResult').classList.add('hidden');
+      document.getElementById('emEvalResultBody').innerHTML = '';
+      document.getElementById('evalMealPopup').classList.remove('hidden');
+      setTimeout(() => document.getElementById('emEvalNote')?.focus(), 80);
+    }
+
+    function closeEvalMealModal() {
+      emCurrentEval = null;
+      evalFilesQueue = [];
+      renderQueue('eval');
+      document.getElementById('evalMealPopup')?.classList.add('hidden');
+    }
+
+    async function runMealEvaluation(btn) {
+      const note = String(document.getElementById('emEvalNote')?.value || '').trim();
+      if (!note && !evalFilesQueue.length) {
+        showToast('Describe el alimento o sube al menos una foto.');
+        return;
+      }
+      setBtnLoading(btn, true, 'Evaluando...');
+      try {
+        const attachments = await filesToTransientAttachments(evalFilesQueue);
+        const d = await postApi({ action: 'evaluate_meal', momento: emEvalSlot, note, attachments });
+        if (d.expired) return;
+        if (d.ok && d.evaluacion) {
+          const ev = d.evaluacion;
+          emCurrentEval = ev;
+          const sem = ev.semaforo || 'amarillo';
+          const semIcon = sem === 'verde' ? '🟢' : (sem === 'rojo' ? '🔴' : '🟡');
+          const ac = ev.acumulado_con_alimento || {};
+          const mt = ev.meta_diaria || {};
+          const sd = ev.saldo_despues || {};
+          const p = ev.posturas || {};
+          const itemsHtml = (Array.isArray(ev.items_identificados) && ev.items_identificados.length)
+            ? `<div class="sm-recipe-sec"><strong style="color:#cbd5e1;">🔎 Alimentos identificados:</strong><ul>${ev.items_identificados.map(i => `<li>${escapeHtml(i)}</li>`).join('')}</ul></div>`
+            : '';
+          const saldoKcalColor = (sd.kcal || 0) < 0 ? '#f87171' : '#34d399';
+          const saldoKcalTxt = (sd.kcal || 0) < 0 ? `${sd.kcal} kcal (exceso)` : `+${sd.kcal} kcal libres`;
+          const projHtml = `
+            <div class="eval-proj-grid">
+              <div class="eval-proj-box">
+                <div style="color:var(--muted);font-size:.69rem;text-transform:uppercase;font-weight:700;">Si lo comes ahora</div>
+                <div style="font-weight:800;font-size:.86rem;color:#f8fafc;margin-top:2px;">${ac.kcal || 0} / ${mt.kcal || 1800} kcal</div>
+                <div style="color:${saldoKcalColor};font-weight:700;margin-top:2px;">Saldo: ${saldoKcalTxt}</div>
+                <div style="color:#94a3b8;margin-top:2px;">Prot: ${ac.proteina_g || 0}/${mt.proteina_g || 150}g</div>
+              </div>
+              <div class="eval-proj-box">
+                <div style="color:var(--muted);font-size:.69rem;text-transform:uppercase;font-weight:700;">Proyección cierre del día</div>
+                <div style="font-weight:800;font-size:.86rem;color:#38bdf8;margin-top:2px;">~${ev.proyeccion_cierre_kcal || ac.kcal || 0} kcal</div>
+                <div style="color:#cbd5e1;margin-top:2px;">Prot est.: ~${ev.proyeccion_cierre_proteina_g || ac.proteina_g || 0}g</div>
+                <div style="color:#94a3b8;margin-top:2px;">${ev.otros_pendientes_count || 0} comida(s) pendiente(s) más</div>
+              </div>
+            </div>
+            ${ev.proyeccion_cierre_texto ? `<div class="sm-recipe-sec" style="color:#e2e8f0;"><strong>📈 Impacto en el cierre:</strong> ${escapeHtml(ev.proyeccion_cierre_texto)}</div>` : ''}
+          `;
+          const stancesHtml = `<div class="sm-recipe-sec" style="display:flex;flex-direction:column;gap:5px;">`
+            + (p.nutriologo ? `<div><strong style="color:#34d399;">🥗 Nutriólogo:</strong> ${escapeHtml(p.nutriologo)}</div>` : '')
+            + (p.chef ? `<div><strong style="color:#fb923c;">👨‍🍳 Chef:</strong> ${escapeHtml(p.chef)}</div>` : '')
+            + (p.deportologo ? `<div><strong style="color:#f472b6;">🩺 Deportólogo:</strong> ${escapeHtml(p.deportologo)}</div>` : '')
+            + (p.coach ? `<div><strong style="color:#a78bfa;">🎯 Coach:</strong> ${escapeHtml(p.coach)}</div>` : '')
+            + `</div>`;
+
+          document.getElementById('emEvalResultBody').innerHTML = `
+            <div class="eval-verdict ${sem}">
+              <strong>${semIcon} ${escapeHtml(ev.veredicto_corto || 'Evaluación lista')}</strong>
+              <div style="margin-top:2px;font-weight:700;color:#f8fafc;">${escapeHtml(ev.resumen_alimento)}</div>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
+              <span class="slot-badge done">${ev.kcal} kcal</span>
+              <span class="slot-badge done">P ${ev.proteina_g}g · C ${ev.carbs_g}g · G ${ev.grasa_g}g</span>
+            </div>
+            ${itemsHtml}
+            ${projHtml}
+            ${stancesHtml}
+          `;
+          document.getElementById('emEvalResult').classList.remove('hidden');
+        }
+      } finally {
+        setBtnLoading(btn, false);
+      }
+    }
+
+    async function applyEvaluatedMeal(btn) {
+      if (!emCurrentEval || !emEvalSlot) return;
+      setBtnLoading(btn, true, 'Registrando...');
+      try {
+        const d = await postApi({
+          action: 'apply_evaluated_meal',
+          momento: emEvalSlot,
+          resumen_alimento: emCurrentEval.resumen_alimento,
+          kcal: emCurrentEval.kcal,
+          proteina_g: emCurrentEval.proteina_g,
+          carbs_g: emCurrentEval.carbs_g,
+          grasa_g: emCurrentEval.grasa_g,
+          postura: emCurrentEval.posturas?.coach || emCurrentEval.posturas?.nutriologo || ''
+        });
+        if (d.expired) return;
+        if (d.ok && d.dashboard) {
+          closeEvalMealModal();
+          renderDashboard(d.dashboard);
+          showToast('Alimento registrado y resto del día recalculado');
+        }
+      } finally {
+        setBtnLoading(btn, false);
+      }
     }
   </script>
 </body>
