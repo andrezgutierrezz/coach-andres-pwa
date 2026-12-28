@@ -575,13 +575,27 @@
   </div>
 
   <div id="mealPopup" class="popup-backdrop hidden" onclick="if (event.target === this) closeMealPopup()">
-    <div class="popup-box" style="height:auto;max-height:75vh;">
-      <div class="popup-head"><strong id="mealPopupTitle">Comida</strong><button class="btn-action" onclick="closeMealPopup()">×</button></div>
-      <div style="padding:16px;display:flex;flex-direction:column;gap:12px;overflow:auto;">
-        <div id="mealPopupStatus"></div>
-        <div id="mealPopupText" style="white-space:pre-wrap;"></div>
+    <div class="popup-box" style="height:auto;max-height:92vh;max-width:540px;">
+      <div class="popup-head">
+        <div>
+          <strong id="mealPopupTitle">Comida</strong>
+          <div id="mealPopupSub" style="font-size:.72rem;color:#38bdf8;"></div>
+        </div>
+        <button class="btn-action" onclick="closeMealPopup()">×</button>
+      </div>
+      <div style="padding:14px 16px;display:flex;flex-direction:column;gap:10px;overflow:auto;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <div id="mealPopupStatus"></div>
+          <span id="mealPopupTimeBadge" class="slot-badge pending hidden">⏱ -- min</span>
+        </div>
         <div id="mealPopupEntries" style="display:flex;flex-direction:column;gap:8px;"></div>
-        <button class="btn-action btn-accent full-width" onclick="registerFromMealPopup()">+ Registrar otra comida en este momento</button>
+        <div id="mealPopupImgBox" class="sm-img-box hidden"></div>
+        <div id="mealPopupText" style="white-space:pre-wrap;font-size:.82rem;line-height:1.45;color:#cbd5e1;"></div>
+        <div id="mealPopupRecipeBox"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">
+          <button id="btnMealPopupReg" class="btn-action btn-accent" style="flex:1;" onclick="registerFromMealPopup()">+ Registrar comida en este momento</button>
+          <button id="btnMealPopupSwap" class="btn-action btn-ai hidden" onclick="const k=currentMealSlot;closeMealPopup();openSuggestMealModal(k);">✨ Ver 4 alternativas</button>
+        </div>
       </div>
     </div>
   </div>
@@ -935,15 +949,122 @@
 
     function openSearchPopup(_t, idx) { const b = planBlocksCache[idx]; if (!b) return; const url = `https://www.google.com/search?tbm=isch&igu=1&q=${encodeURIComponent(cleanExerciseQuery(b) + ' tecnica')}`; document.getElementById('popupTitle').textContent = b.ejercicio; document.getElementById('popupFrame').src = url; document.getElementById('popupFallbackLink').href = url; document.getElementById('searchPopup').classList.remove('hidden'); }
     function closeSearchPopup() { document.getElementById('searchPopup').classList.add('hidden'); document.getElementById('popupFrame').src = 'about:blank'; }
+    const mealPlanRecipeCache = {};
+    const mealPlanImgCache = {};
+    let mealPopupReqId = 0;
+
+    function renderMealPopupRecipeHtml(r) {
+      if (!r) return '';
+      const p = r.posturas || {};
+      const macrosHtml = (r.kcal_est || r.proteina_g)
+        ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0;"><span class="slot-badge done">${r.kcal_est || 0} kcal</span><span class="slot-badge done">P ${r.proteina_g || 0}g · C ${r.carbs_g || 0}g · G ${r.grasa_g || 0}g</span></div>`
+        : '';
+      const ingHtml = (Array.isArray(r.ingredientes) && r.ingredientes.length)
+        ? `<div class="sm-recipe-sec"><strong style="color:#34d399;">⚖️ Ingredientes (en gramos):</strong><ul>${r.ingredientes.map(i => `<li>${escapeHtml(i)}</li>`).join('')}</ul></div>`
+        : '';
+      const prepHtml = (Array.isArray(r.preparacion) && r.preparacion.length)
+        ? `<div class="sm-recipe-sec"><strong style="color:#38bdf8;">🍳 Preparación paso a paso:</strong><ol>${r.preparacion.map(st => `<li>${escapeHtml(st)}</li>`).join('')}</ol></div>`
+        : '';
+      const stancesHtml = (p.chef || p.nutriologo)
+        ? `<div class="sm-recipe-sec" style="display:flex;flex-direction:column;gap:5px;">${p.chef ? `<div><strong style="color:#fb923c;">👨‍🍳 Chef:</strong> ${escapeHtml(p.chef)}</div>` : ''}${p.nutriologo ? `<div><strong style="color:#34d399;">🥗 Nutriólogo:</strong> ${escapeHtml(p.nutriologo)}</div>` : ''}</div>`
+        : '';
+      return `<div style="font-weight:800;font-size:.94rem;color:#f8fafc;">🍽️ ${escapeHtml(r.nombre || '')}</div>`
+        + (r.estilo_culinario ? `<div style="font-size:.73rem;color:#fb923c;font-weight:700;margin-top:2px;">${escapeHtml(r.estilo_culinario)}</div>` : '')
+        + macrosHtml + ingHtml + prepHtml + stancesHtml;
+    }
+
     function openMealPopup(key) {
       const info = mealSlotsStore[key]; if (!info) return;
       currentMealSlot = key;
+      const reqId = ++mealPopupReqId;
       const matches = getTodayMealMatches(key);
+      const isPending = matches.length === 0;
+      const planText = String(info.text || '').trim();
+      const cacheKey = `${key}|${planText}`;
+
       document.getElementById('mealPopupTitle').textContent = info.label;
-      document.getElementById('mealPopupStatus').innerHTML = info.doneKcal > 0 ? `<span class="slot-badge done">✓ ${info.doneKcal} kcal (${matches.length} reg.)</span>` : '<span class="slot-badge pending">Pendiente (sugerencia)</span>';
-      document.getElementById('mealPopupText').textContent = matches.length ? '' : info.text;
+      document.getElementById('mealPopupSub').textContent = info.hora ? `⏰ ${info.hora}${info.nota ? ' · ' + info.nota : ''}` : '';
+      document.getElementById('mealPopupStatus').innerHTML = info.doneKcal > 0
+        ? `<span class="slot-badge done">✓ ${info.doneKcal} kcal (${matches.length} reg.)</span>`
+        : '<span class="slot-badge pending">Pendiente (plan de hoy)</span>';
       document.getElementById('mealPopupEntries').innerHTML = matches.map(m => `<div class="ex-card" style="margin:0;padding:10px;"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;"><strong>${Math.round(m.kcal||0)} kcal · P ${m.proteina_g||0}g · C ${m.carbs_g||0}g · G ${m.grasa_g||0}g</strong><div style="display:flex;gap:4px;"><button class="btn-t" onclick='closeMealPopup();openEditMealModal(${JSON.stringify(m).replace(/'/g,"&#39;")})'>✎</button><button class="btn-t" style="color:#f87171;" onclick="closeMealPopup();deleteHistoryItem('meal',${m.rowIndex})">🗑</button></div></div><div style="font-size:.78rem;color:#cbd5e1;margin-top:4px;">${escapeHtml(m.resumen)}</div></div>`).join('');
+
+      const regBtn = document.getElementById('btnMealPopupReg');
+      if (regBtn) regBtn.textContent = isPending ? '+ Registrar comida en este momento' : '+ Registrar otra comida en este momento';
+      const swapBtn = document.getElementById('btnMealPopupSwap');
+      if (swapBtn) swapBtn.classList.toggle('hidden', !isPending);
+
+      const imgBox = document.getElementById('mealPopupImgBox');
+      const textBox = document.getElementById('mealPopupText');
+      const recipeBox = document.getElementById('mealPopupRecipeBox');
+      const timeBadge = document.getElementById('mealPopupTimeBadge');
+
+      textBox.textContent = isPending ? planText : '';
+      recipeBox.innerHTML = '';
+      timeBadge.classList.add('hidden');
+      imgBox.classList.add('hidden');
+      imgBox.innerHTML = '';
+
       document.getElementById('mealPopup').classList.remove('hidden');
+
+      if (!isPending || !planText || /sin planificar/i.test(planText)) return;
+
+      // Show dish image & recipe automatically just like in the 4-option meal swap detail
+      imgBox.classList.remove('hidden');
+      if (mealPlanImgCache[cacheKey]) {
+        imgBox.innerHTML = `<img src="${mealPlanImgCache[cacheKey]}" alt="${escapeHtml(info.label)}" onerror="this.parentElement.innerHTML='<div class=\'sm-img-loader\'>🍽️ Vista previa visual no disponible en este momento.</div>'" />`;
+      } else {
+        imgBox.innerHTML = `<div class="sm-img-loader">👨‍🍳 Generando foto real del plato emplatado...</div>`;
+      }
+
+      if (mealPlanRecipeCache[cacheKey]) {
+        const cachedR = mealPlanRecipeCache[cacheKey];
+        recipeBox.innerHTML = renderMealPopupRecipeHtml(cachedR);
+        timeBadge.textContent = `⏱ ${cachedR.tiempo_min || 15} min · ${cachedR.electrodomestico || 'Cocina'}`;
+        timeBadge.classList.remove('hidden');
+      } else {
+        recipeBox.innerHTML = `<div class="sm-recipe-sec" style="color:var(--muted);text-align:center;">👨‍🍳 Preparando ingredientes en gramos y paso a paso...</div>`;
+      }
+
+      // Parallel fetch: recipe + image (silentError so no browser alerts ever pop up)
+      if (!mealPlanRecipeCache[cacheKey]) {
+        postApi({ action: 'get_meal_recipe', momento: key, texto_plan: planText }, { silentError: true })
+          .then(res => {
+            if (reqId !== mealPopupReqId) return;
+            if (res && res.ok && res.receta) {
+              mealPlanRecipeCache[cacheKey] = res.receta;
+              recipeBox.innerHTML = renderMealPopupRecipeHtml(res.receta);
+              timeBadge.textContent = `⏱ ${res.receta.tiempo_min || 15} min · ${res.receta.electrodomestico || 'Cocina'}`;
+              timeBadge.classList.remove('hidden');
+            } else {
+              recipeBox.innerHTML = '';
+            }
+          })
+          .catch(() => { if (reqId === mealPopupReqId) recipeBox.innerHTML = ''; });
+      }
+
+      if (!mealPlanImgCache[cacheKey]) {
+        const dishTitle = planText.includes(':') ? planText.split(':')[0].trim() : planText.slice(0, 80);
+        postApi({
+          action: 'generate_meal_image',
+          nombre: dishTitle,
+          texto_plan: planText
+        }, { silentError: true })
+          .then(res => {
+            if (reqId !== mealPopupReqId) return;
+            if (res && res.ok && res.image_data_url) {
+              mealPlanImgCache[cacheKey] = res.image_data_url;
+              imgBox.innerHTML = `<img src="${res.image_data_url}" alt="${escapeHtml(dishTitle)}" onerror="this.parentElement.innerHTML='<div class=\'sm-img-loader\'>🍽️ Vista previa visual no disponible en este momento.</div>'" />`;
+            } else {
+              imgBox.innerHTML = `<div class="sm-img-loader">🍽️ Vista previa visual no disponible en este momento.</div>`;
+            }
+          })
+          .catch(() => {
+            if (reqId === mealPopupReqId) {
+              imgBox.innerHTML = `<div class="sm-img-loader">🍽️ Vista previa visual no disponible en este momento.</div>`;
+            }
+          });
+      }
     }
     function closeMealPopup() { document.getElementById('mealPopup').classList.add('hidden'); }
     function registerFromMealPopup() { const s = currentMealSlot; closeMealPopup(); openMealForm(); if (s) document.getElementById('momento').value = s; }
@@ -1832,6 +1953,12 @@
       try {
         const d = await postApi({ action: 'apply_meal_swap', momento: smCurrentSlot, nombre: o.nombre, texto_plan: o.texto_plan });
         if (d.ok && d.dashboard) {
+          const savedTxt = (d.dashboard?.nutricion?.plan_casa && d.dashboard.nutricion.plan_casa[smCurrentSlot]) || o.texto_plan || '';
+          const ck = `${smCurrentSlot}|${String(savedTxt).trim()}`;
+          if (savedTxt) {
+            mealPlanRecipeCache[ck] = o;
+            if (smImageCache[idx]) mealPlanImgCache[ck] = smImageCache[idx];
+          }
           closeSuggestMealModal();
           renderDashboard(d.dashboard);
           showToast('Opción actualizada en tu plan de hoy');
