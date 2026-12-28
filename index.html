@@ -173,6 +173,25 @@
     .ex-hist-line { font-size:.74rem; color:#cbd5e1; background:rgba(148,163,184,.1); border:1px solid rgba(148,163,184,.22); border-radius:8px; padding:4px 8px; display:inline-flex; align-items:center; gap:5px; flex-wrap:wrap; width:fit-content; max-width:100%; }
     .ex-target-line { font-size:.75rem; color:#7dd3fc; background:rgba(14,165,233,.12); border:1px solid rgba(56,189,248,.32); border-radius:8px; padding:4px 8px; display:inline-flex; align-items:center; gap:5px; flex-wrap:wrap; width:fit-content; max-width:100%; }
     .ex-target-line.new-ex { color:#d8b4fe; background:rgba(139,92,246,.14); border-color:rgba(167,139,250,.38); }
+    .btn-danger-soft { background:rgba(239,68,68,.12); border-color:rgba(239,68,68,.38); color:#fca5a5; }
+    .btn-danger-soft:hover { background:rgba(239,68,68,.22); }
+    .fuera-acc { margin-top:12px; border:1px solid rgba(251,191,36,.3); border-radius:12px; background:rgba(251,191,36,.05); overflow:hidden; }
+    .fuera-acc summary { list-style:none; cursor:pointer; padding:10px 12px; display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:.78rem; font-weight:800; color:#fbbf24; }
+    .fuera-acc summary::-webkit-details-marker { display:none; }
+    .fuera-acc-body { padding:0 10px 10px; }
+    .sm-opt-grid { display:grid; grid-template-columns:1fr; gap:8px; margin-top:10px; }
+    .sm-opt-card { background:rgba(15,23,42,.85); border:1px solid rgba(148,163,184,.25); border-radius:12px; padding:10px 12px; cursor:pointer; transition:border-color .15s, background .15s; }
+    .sm-opt-card:hover { border-color:#38bdf8; background:rgba(30,41,59,.92); }
+    .sm-opt-top { display:flex; justify-content:space-between; align-items:flex-start; gap:8px; }
+    .sm-opt-title { font-weight:800; font-size:.86rem; color:#f8fafc; line-height:1.3; }
+    .sm-opt-style { font-size:.69rem; color:#fb923c; font-weight:700; margin-top:2px; }
+    .sm-opt-actions { display:flex; gap:6px; margin-top:8px; flex-wrap:wrap; }
+    .sm-img-box { width:100%; border-radius:12px; overflow:hidden; background:rgba(15,23,42,.9); border:1px solid rgba(148,163,184,.22); margin-bottom:10px; min-height:150px; display:flex; align-items:center; justify-content:center; }
+    .sm-img-box img { width:100%; max-height:240px; object-fit:cover; display:block; }
+    .sm-img-loader { padding:26px 14px; text-align:center; font-size:.78rem; color:#94a3b8; }
+    .sm-recipe-sec { background:rgba(15,23,42,.7); border:1px solid rgba(148,163,184,.18); border-radius:10px; padding:9px 11px; margin-top:8px; font-size:.78rem; line-height:1.45; }
+    .sm-recipe-sec ul, .sm-recipe-sec ol { margin:6px 0 0; padding-left:18px; }
+    .sm-recipe-sec li { margin-bottom:4px; }
   </style>
 </head>
 <body>
@@ -569,25 +588,45 @@
 
 
   <div id="suggestMealPopup" class="popup-backdrop hidden" onclick="if (event.target === this) closeSuggestMealModal()">
-    <div class="popup-box" style="height:auto;max-height:90vh;">
+    <div class="popup-box" style="height:auto;max-height:92vh;max-width:540px;">
       <div class="popup-head">
         <div>
-          <strong id="smTitle">Sugerir nueva opción</strong>
+          <strong id="smTitle">Sugerir 4 nuevas opciones</strong>
           <div id="smSubtitle" style="font-size:.72rem;color:#38bdf8;"></div>
         </div>
         <button class="btn-action" onclick="closeSuggestMealModal()">×</button>
       </div>
       <div class="popup-body" style="overflow:auto;">
         <div id="smSaldoBadge" style="font-size:.74rem;color:#34d399;margin-bottom:8px;"></div>
-        <label style="margin-top:0;">¿Alguna instrucción o antojo? (opcional)</label>
-        <input id="smInstruction" type="text" placeholder="Ej: algo con atún, rápido en airfryer, sabor picante, sin arepa..." />
-        <button type="button" class="btn-action btn-ai full-width" style="margin-top:8px;" onclick="fetchMealSuggestion(this, false)"><span>✨ Generar nueva idea con la junta</span></button>
-        <div id="smResultCard" class="hidden" style="margin-top:12px;padding:12px;border-radius:10px;background:rgba(56,189,248,.07);border:1px solid rgba(56,189,248,.32);">
-          <div id="smResultBody" style="font-size:.8rem;line-height:1.45;"></div>
-          <div style="display:flex;gap:6px;margin-top:12px;flex-wrap:wrap;">
-            <button type="button" class="btn-action btn-accent" style="flex:1;" onclick="acceptMealSuggestion(this)"><span>✓ Aceptar en el plan de hoy</span></button>
-            <button type="button" class="btn-action btn-ai" onclick="fetchMealSuggestion(this, true)"><span>↻ Nueva sugerencia</span></button>
+        <div id="smPromptControls">
+          <label style="margin-top:0;">¿Alguna instrucción o antojo? (opcional)</label>
+          <input id="smInstruction" type="text" placeholder="Ej: algo con salmón o atún, rápido en airfryer, toque picante, sin arepa..." />
+          <div style="display:flex;gap:6px;margin-top:8px;">
+            <button type="button" id="btnFetch4Meals" class="btn-action btn-ai" style="flex:1;" onclick="fetchMealSuggestion(this, false)"><span>✨ Generar 4 opciones con el Chef y la junta</span></button>
             <button type="button" class="btn-action" onclick="closeSuggestMealModal()">Cancelar</button>
+          </div>
+        </div>
+        <div id="smResultCard" class="hidden" style="margin-top:12px;">
+          <div id="smListView">
+            <div style="font-size:.74rem;color:var(--muted);margin-bottom:4px;">Toca cualquier opción para ver la receta completa + foto generada del plato, o acéptala directo:</div>
+            <div id="smOptionsGrid" class="sm-opt-grid"></div>
+            <div style="display:flex;gap:6px;margin-top:12px;flex-wrap:wrap;">
+              <button type="button" class="btn-action btn-ai" style="flex:1;" onclick="fetchMealSuggestion(this, true)"><span>↻ Generar 4 nuevas recomendaciones</span></button>
+              <button type="button" class="btn-action" onclick="closeSuggestMealModal()">Cancelar</button>
+            </div>
+          </div>
+          <div id="smDetailView" class="hidden">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+              <button type="button" class="btn-action" onclick="backToMealOptionsList()">← Volver a las 4 opciones</button>
+              <span id="smDetailTimeBadge" class="slot-badge pending">⏱ -- min</span>
+            </div>
+            <div id="smDetailImgBox" class="sm-img-box"></div>
+            <div id="smDetailBody"></div>
+            <div style="display:flex;gap:6px;margin-top:12px;flex-wrap:wrap;">
+              <button type="button" class="btn-action btn-accent" style="flex:1;" onclick="acceptMealOption(smSelectedIdx, this)"><span>✓ Aceptar este plato en el plan de hoy</span></button>
+              <button type="button" class="btn-action" onclick="backToMealOptionsList()">← Volver</button>
+              <button type="button" class="btn-action" onclick="closeSuggestMealModal()">Cancelar</button>
+            </div>
           </div>
         </div>
       </div>
@@ -1103,6 +1142,7 @@
         const d = await postApi({ action: 'adjust_menu', scope, coords, criteria: document.getElementById('homeCriteria').value.trim(), currentNutri: lastDashboard?.nutricion || {} });
         if (d.ok && d.dashboard) {
           if (scope === 'home') document.getElementById('homeCriteria').value = '';
+          if (scope === 'outside') window.__openFueraNextRender = true;
           renderDashboard(d.dashboard);
           showToast(scope === 'outside' ? 'Opciones de domicilio actualizadas' : 'Menú actualizado');
         }
@@ -1354,7 +1394,7 @@
         const cueHtml = hasCues
           ? `<details class="ex-cue-box"><summary class="ex-cue-summary"><span>💡 <b>Clave:</b> ${escapeHtml(cueQuick || cueEnt || cueDep)}</span><span class="ex-cue-toggle">Técnica ▾</span></summary><div class="ex-cue-body">${cueEnt ? `<div><strong style="color:#38bdf8;">🏋️ Entrenador:</strong> ${escapeHtml(cueEnt)}</div>` : ''}${cueDep ? `<div><strong style="color:#fbbf24;">🩺 Deportólogo:</strong> ${escapeHtml(cueDep)}</div>` : ''}</div></details>`
           : '';
-        return `<div class="ex-card ${isDone?'done':''}"><div style="display:flex;justify-content:space-between;gap:8px;"><div style="min-width:0;flex:1;"><strong>${escapeHtml(titleText)}</strong>${isNewExercise ? '<span class="ex-new-badge">🆕 Ejercicio nuevo</span>' : ''}${item.isExtra ? '<span class="slot-badge done" style="margin-left:6px;">✓ Extra</span>' : ''}<div style="font-size:.76rem;color:var(--muted);">${escapeHtml(srText)}${b.maquina_o_equipo ? ` · ${escapeHtml(b.maquina_o_equipo)}` : ''}</div>${refStripHtml}</div><label><input type="checkbox" ${isDone?'checked':''} onchange="toggleExerciseDone(${idx},this.checked,this)" /></label></div>${cueHtml}${sec>0?`<div class="timer-bar"><span style="font-size:.72rem;color:var(--muted);">${td.isRest ? '⏱ Descanso' : '⏱ Tiempo'}</span><span class="timer-clock" id="timer-val-${idx}">${fmtSec(t.remaining)}</span><div style="display:flex;gap:4px;"><button class="btn-t start" onclick="startTimer(${idx},${sec})">▶</button><button class="btn-t" onclick="pauseTimer(${idx})">❚❚</button><button class="btn-t" onclick="resetTimer(${idx},${sec})">↺</button>${td.isRest ? '' : `<button class="btn-t" onclick="finishTimer(${idx})">✓</button>`}</div></div>`:''}<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;"><button class="btn-action btn-ex-chat" title="Consultar con Entrenador y Deportólogo" onclick="openExerciseChatModal(${idx})"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>Consultar</button><button class="btn-action" onclick="openSearchPopup('google',${idx})">Imágenes</button><a class="btn-action" href="${buildYoutubeUrl(b)}" target="_blank" rel="noopener noreferrer">YouTube</a><button class="btn-action btn-ai" onclick="openWorkoutModal(planBlocksCache[${idx}])">${isDone ? '+ Otra serie' : 'Registrar'}</button>${isDone ? `<button class="btn-action" title="Editar registro" onclick="editTodayExercise(${idx})">✎ Editar</button>` : ''}</div></div>`;
+        return `<div class="ex-card ${isDone?'done':''}"><div style="display:flex;justify-content:space-between;gap:8px;"><div style="min-width:0;flex:1;"><strong>${escapeHtml(titleText)}</strong>${isNewExercise ? '<span class="ex-new-badge">🆕 Ejercicio nuevo</span>' : ''}${item.isExtra ? '<span class="slot-badge done" style="margin-left:6px;">✓ Extra</span>' : ''}<div style="font-size:.76rem;color:var(--muted);">${escapeHtml(srText)}${b.maquina_o_equipo ? ` · ${escapeHtml(b.maquina_o_equipo)}` : ''}</div>${refStripHtml}</div><label><input type="checkbox" ${isDone?'checked':''} onchange="toggleExerciseDone(${idx},this.checked,this)" /></label></div>${cueHtml}${sec>0?`<div class="timer-bar"><span style="font-size:.72rem;color:var(--muted);">${td.isRest ? '⏱ Descanso' : '⏱ Tiempo'}</span><span class="timer-clock" id="timer-val-${idx}">${fmtSec(t.remaining)}</span><div style="display:flex;gap:4px;"><button class="btn-t start" onclick="startTimer(${idx},${sec})">▶</button><button class="btn-t" onclick="pauseTimer(${idx})">❚❚</button><button class="btn-t" onclick="resetTimer(${idx},${sec})">↺</button>${td.isRest ? '' : `<button class="btn-t" onclick="finishTimer(${idx})">✓</button>`}</div></div>`:''}<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;"><button class="btn-action btn-ex-chat" title="Consultar con Entrenador y Deportólogo" onclick="openExerciseChatModal(${idx})"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>Consultar</button><button class="btn-action" onclick="openSearchPopup('google',${idx})">Imágenes</button><a class="btn-action" href="${buildYoutubeUrl(b)}" target="_blank" rel="noopener noreferrer">YouTube</a><button class="btn-action btn-ai" onclick="openWorkoutModal(planBlocksCache[${idx}])">${isDone ? '+ Otra serie' : 'Registrar'}</button>${isDone ? `<button class="btn-action" title="Editar registro" onclick="editTodayExercise(${idx})">✎ Editar</button>` : ''}${(!isDone && (b.extra_sugerido || b.es_adicional)) ? `<button class="btn-action btn-danger-soft" title="Eliminar ejercicio adicional" onclick="removeExtraPlanExercise(${idx}, this)">🗑️ Eliminar</button>` : ''}</div></div>`;
       }).join('');
 
       const weekStartIso = mondayOfWeekClient(todayIso);
@@ -1598,7 +1638,7 @@
       const fuera = Array.isArray(n.opciones_fuera_bogota) ? n.opciones_fuera_bogota : [];
       const uCoords = n.coords_ajuste || null;
       document.getElementById('nutriFueraBox').innerHTML = fuera.length
-        ? `<div style="margin-top:12px;"><div style="font-size:.74rem;font-weight:800;color:#fbbf24;text-transform:uppercase;margin-bottom:6px;">Opciones recomendadas (Domicilio / Caminando)</div>${fuera.map(o => {
+        ? `<details id="nutriFueraDetails" class="fuera-acc" ${window.__openFueraNextRender ? 'open' : ''}><summary><span>🍽️ Sugerencias de restaurantes (${fuera.length})</span><span style="font-size:.69rem;color:var(--muted);font-weight:600;">Abrir / Minimizar ▾</span></summary><div class="fuera-acc-body">${fuera.map(o => {
             const restName = o.restaurante || 'Opción';
             const rappiQ = o.query_rappi || restName;
             const rappiUrl = `https://www.rappi.com.co/search?query=${encodeURIComponent(rappiQ)}`;
@@ -1609,8 +1649,9 @@
             const walkMin = o.tiempo_caminando_min ? `🚶 ~${escapeHtml(String(o.tiempo_caminando_min))} min caminando${o.distancia_aprox ? ' (' + escapeHtml(o.distancia_aprox) + ')' : ''}` : '';
             const macroBadge = (o.kcal_est || o.proteina_g) ? `<span class="slot-badge done" style="font-size:.66rem;">${o.kcal_est ? '~' + o.kcal_est + ' kcal' : ''}${o.proteina_g ? ' · P ' + o.proteina_g + 'g' : ''}</span>` : '';
             return `<div class="ex-card" style="padding:10px;margin-bottom:8px;"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;flex-wrap:wrap;"><div><strong>${escapeHtml(restName)}</strong>${o.zona_cercania ? ` <span style="font-size:.72rem;color:var(--muted);">· ${escapeHtml(o.zona_cercania)}</span>` : ''}</div>${macroBadge}</div>${walkMin ? `<div style="font-size:.72rem;color:#38bdf8;margin-top:4px;font-weight:700;">${walkMin}</div>` : ''}<div style="font-size:.76rem;color:#cbd5e1;margin-top:4px;">${['pre_entreno','desayuno','almuerzo','snack','cena'].filter(k => o[k]).map(k => `<div><b>${k}:</b> ${escapeHtml(o[k])}</div>`).join('')}</div><div class="fuera-actions"><a class="btn-rappi" href="${rappiUrl}" target="_blank" rel="noopener noreferrer">🛵 Buscar en Rappi</a><a class="btn-maps" href="${mapsUrl}" target="_blank" rel="noopener noreferrer">🗺️ Ir caminando (Maps)</a></div></div>`;
-          }).join('')}</div>`
+          }).join('')}</div></details>`
         : '';
+      window.__openFueraNextRender = false;
       const act = d.actividad_hoy || {};
       document.getElementById('actBadge').textContent = act.hizo_ejercicio ? 'Completado' : 'Pendiente';
       document.getElementById('actResumen').textContent = act.resumen || '--';
@@ -1623,7 +1664,7 @@
     }
 
     // === V7: Coach Daily Brief, Meal Swap, Home Workout & Interactive Boardroom ===
-    let smCurrentSlot = '', smCurrentSuggestion = null, smExcluded = [];
+    let smCurrentSlot = '', smCurrentOptions = [], smSelectedIdx = -1, smExcluded = [], smImageCache = {};
     let hwSelectedEquip = 'peso_corporal';
     let brAskMode = 'all', brSelectedAgent = 'consenso';
     let brLatestByAgent = { consenso: '', nutriologo: '', chef: '', entrenador: '', deportologo: '', coach: '', general: '' };
@@ -1658,50 +1699,157 @@
     function openSuggestMealModal(slotKey) {
       const info = mealSlotsStore[slotKey] || { label: slotKey, hora: '' };
       smCurrentSlot = slotKey;
-      smCurrentSuggestion = null;
+      smCurrentOptions = [];
+      smSelectedIdx = -1;
       smExcluded = [];
-      document.getElementById('smTitle').textContent = `Sugerir nuevo · ${info.label}`;
+      smImageCache = {};
+      document.getElementById('smTitle').textContent = `Sugerir 4 opciones · ${info.label}`;
       document.getElementById('smSubtitle').textContent = info.hora ? `⏰ Hora ideal: ${info.hora}${info.nota ? ' (' + info.nota + ')' : ''}` : '';
       const s = lastDashboard?.saldo_restante || {};
       document.getElementById('smSaldoBadge').textContent = `Saldo disponible hoy: ${s.kcal || 0} kcal · P ${s.proteina_g || 0}g · C ${s.carbs_g || 0}g · G ${s.grasa_g || 0}g`;
       document.getElementById('smInstruction').value = '';
+      document.getElementById('smPromptControls').classList.remove('hidden');
       document.getElementById('smResultCard').classList.add('hidden');
+      document.getElementById('smListView').classList.remove('hidden');
+      document.getElementById('smDetailView').classList.add('hidden');
       document.getElementById('suggestMealPopup').classList.remove('hidden');
     }
     function closeSuggestMealModal() { document.getElementById('suggestMealPopup').classList.add('hidden'); }
+    function backToMealOptionsList() {
+      document.getElementById('smDetailView').classList.add('hidden');
+      document.getElementById('smListView').classList.remove('hidden');
+      document.getElementById('smPromptControls').classList.remove('hidden');
+    }
+    function renderMealOptionsList() {
+      const grid = document.getElementById('smOptionsGrid');
+      if (!grid) return;
+      grid.innerHTML = smCurrentOptions.map((o, idx) => `
+        <div class="sm-opt-card" onclick="openMealOptionDetail(${idx})">
+          <div class="sm-opt-top">
+            <div style="min-width:0;flex:1;">
+              <div class="sm-opt-title">${idx + 1}. ${escapeHtml(o.nombre)}</div>
+              <div class="sm-opt-style">👨‍🍳 ${escapeHtml(o.estilo_culinario || 'Gourmet saludable')} · ${escapeHtml(o.electrodomestico || 'Cocina')}</div>
+            </div>
+            <span class="slot-badge pending" style="flex-shrink:0;">⏱ ${o.tiempo_min || 15} min</span>
+          </div>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:6px;">
+            <span class="slot-badge done">${o.kcal_est || 0} kcal</span>
+            <span class="slot-badge done">P ${o.proteina_g || 0}g · C ${o.carbs_g || 0}g · G ${o.grasa_g || 0}g</span>
+          </div>
+          <div class="sm-opt-actions">
+            <button type="button" class="btn-action btn-ai" style="flex:1;" onclick="event.stopPropagation();openMealOptionDetail(${idx})">👁️ Ver receta y foto</button>
+            <button type="button" class="btn-action btn-accent" style="flex:1;" onclick="event.stopPropagation();acceptMealOption(${idx}, this)"><span>✓ Aceptar</span></button>
+          </div>
+        </div>
+      `).join('');
+    }
     async function fetchMealSuggestion(btn, isAnother) {
-      if (isAnother && smCurrentSuggestion?.nombre) smExcluded.push(smCurrentSuggestion.nombre);
+      if (isAnother && smCurrentOptions.length) {
+        smCurrentOptions.forEach(o => { if (o?.nombre) smExcluded.push(o.nombre); });
+      }
       setBtnLoading(btn, true);
       try {
         const instrucciones = (document.getElementById('smInstruction')?.value || '').trim();
         const d = await postApi({ action: 'suggest_meal_swap', momento: smCurrentSlot, instrucciones, exclude: smExcluded });
-        if (d.ok && d.sugerencia) {
-          const sg = d.sugerencia;
-          smCurrentSuggestion = sg;
-          const p = sg.posturas || {};
-          const body = document.getElementById('smResultBody');
-          body.innerHTML = `<div style="font-weight:800;font-size:.9rem;color:#f8fafc;">🍽️ ${escapeHtml(sg.nombre)}</div>`
-            + `<div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0;"><span class="slot-badge done">${sg.kcal_est} kcal</span><span class="slot-badge done">P ${sg.proteina_g}g · C ${sg.carbs_g}g · G ${sg.grasa_g}g</span><span class="slot-badge pending">⏱ ${sg.tiempo_min} min</span></div>`
-            + `<div style="color:#e2e8f0;margin-bottom:8px;">${escapeHtml(sg.texto_plan)}</div>`
-            + `<div style="font-size:.74rem;color:#cbd5e1;border-top:1px solid rgba(148,163,184,.2);padding-top:6px;display:flex;flex-direction:column;gap:4px;">`
-            + (p.chef ? `<div><strong style="color:#fb923c;">👨‍🍳 Chef:</strong> ${escapeHtml(p.chef)}</div>` : '')
-            + (p.nutriologo ? `<div><strong style="color:#34d399;">🥗 Nutriólogo:</strong> ${escapeHtml(p.nutriologo)}</div>` : '')
-            + (p.deportologo ? `<div><strong style="color:#f472b6;">🩺 Deportólogo:</strong> ${escapeHtml(p.deportologo)}</div>` : '')
-            + (p.coach ? `<div><strong style="color:#a78bfa;">🎯 Coach:</strong> ${escapeHtml(p.coach)}</div>` : '')
-            + `</div>`;
+        if (d.expired) return;
+        const list = Array.isArray(d.opciones) ? d.opciones : (d.sugerencia ? [d.sugerencia] : []);
+        if (d.ok && list.length) {
+          smCurrentOptions = list;
+          smSelectedIdx = -1;
+          smImageCache = {};
+          renderMealOptionsList();
+          document.getElementById('smDetailView').classList.add('hidden');
+          document.getElementById('smListView').classList.remove('hidden');
+          document.getElementById('smPromptControls').classList.remove('hidden');
           document.getElementById('smResultCard').classList.remove('hidden');
         }
       } finally { setBtnLoading(btn, false); }
     }
-    async function acceptMealSuggestion(btn) {
-      if (!smCurrentSuggestion || !smCurrentSlot) return;
+    async function openMealOptionDetail(idx) {
+      const o = smCurrentOptions[idx];
+      if (!o) return;
+      smSelectedIdx = idx;
+      document.getElementById('smPromptControls').classList.add('hidden');
+      document.getElementById('smListView').classList.add('hidden');
+      document.getElementById('smDetailView').classList.remove('hidden');
+      document.getElementById('smDetailTimeBadge').textContent = `⏱ ${o.tiempo_min || 15} min · ${o.electrodomestico || 'Cocina'}`;
+
+      const p = o.posturas || {};
+      const ingHtml = (Array.isArray(o.ingredientes) && o.ingredientes.length)
+        ? `<div class="sm-recipe-sec"><strong style="color:#34d399;">⚖️ Ingredientes (en gramos):</strong><ul>${o.ingredientes.map(i => `<li>${escapeHtml(i)}</li>`).join('')}</ul></div>`
+        : '';
+      const prepHtml = (Array.isArray(o.preparacion) && o.preparacion.length)
+        ? `<div class="sm-recipe-sec"><strong style="color:#38bdf8;">🍳 Preparación paso a paso:</strong><ol>${o.preparacion.map(st => `<li>${escapeHtml(st)}</li>`).join('')}</ol></div>`
+        : '';
+      const stancesHtml = (p.chef || p.nutriologo || p.deportologo || p.coach)
+        ? `<div class="sm-recipe-sec" style="display:flex;flex-direction:column;gap:5px;">${p.chef ? `<div><strong style="color:#fb923c;">👨‍🍳 Chef:</strong> ${escapeHtml(p.chef)}</div>` : ''}${p.nutriologo ? `<div><strong style="color:#34d399;">🥗 Nutriólogo:</strong> ${escapeHtml(p.nutriologo)}</div>` : ''}${p.deportologo ? `<div><strong style="color:#f472b6;">🩺 Deportólogo:</strong> ${escapeHtml(p.deportologo)}</div>` : ''}${p.coach ? `<div><strong style="color:#a78bfa;">🎯 Coach:</strong> ${escapeHtml(p.coach)}</div>` : ''}</div>`
+        : '';
+
+      document.getElementById('smDetailBody').innerHTML = `
+        <div style="font-weight:800;font-size:.95rem;color:#f8fafc;">🍽️ ${escapeHtml(o.nombre)}</div>
+        <div style="font-size:.74rem;color:#fb923c;font-weight:700;margin-top:2px;">${escapeHtml(o.estilo_culinario || 'Gourmet saludable')}</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0;">
+          <span class="slot-badge done">${o.kcal_est || 0} kcal</span>
+          <span class="slot-badge done">P ${o.proteina_g || 0}g · C ${o.carbs_g || 0}g · G ${o.grasa_g || 0}g</span>
+        </div>
+        <div style="font-size:.78rem;color:#cbd5e1;line-height:1.4;">${escapeHtml(o.texto_plan)}</div>
+        ${ingHtml}${prepHtml}${stancesHtml}
+      `;
+
+      const imgBox = document.getElementById('smDetailImgBox');
+      if (smImageCache[idx]) {
+        imgBox.innerHTML = `<img src="${smImageCache[idx]}" alt="${escapeHtml(o.nombre)}" />`;
+        return;
+      }
+      imgBox.innerHTML = `<div class="sm-img-loader">👨‍🍳 Generando foto real del plato emplatado...</div>`;
+      try {
+        const res = await postApi({
+          action: 'generate_meal_image',
+          nombre: o.nombre,
+          estilo_culinario: o.estilo_culinario,
+          ingredientes: o.ingredientes,
+          texto_plan: o.texto_plan,
+          image_prompt_en: o.image_prompt_en
+        });
+        if (res.expired) return;
+        if (smSelectedIdx !== idx) return;
+        if (res.ok && res.image_data_url) {
+          smImageCache[idx] = res.image_data_url;
+          imgBox.innerHTML = `<img src="${res.image_data_url}" alt="${escapeHtml(o.nombre)}" />`;
+        } else {
+          imgBox.innerHTML = `<div class="sm-img-loader">🍽️ Vista previa visual no disponible en este momento (la receta completa sigue lista para aceptar).</div>`;
+        }
+      } catch (_) {
+        if (smSelectedIdx === idx) {
+          imgBox.innerHTML = `<div class="sm-img-loader">🍽️ Vista previa visual no disponible en este momento.</div>`;
+        }
+      }
+    }
+    async function acceptMealOption(idx, btn) {
+      const o = smCurrentOptions[idx];
+      if (!o || !smCurrentSlot) return;
       setBtnLoading(btn, true);
       try {
-        const d = await postApi({ action: 'apply_meal_swap', momento: smCurrentSlot, nombre: smCurrentSuggestion.nombre, texto_plan: smCurrentSuggestion.texto_plan });
+        const d = await postApi({ action: 'apply_meal_swap', momento: smCurrentSlot, nombre: o.nombre, texto_plan: o.texto_plan });
         if (d.ok && d.dashboard) {
           closeSuggestMealModal();
           renderDashboard(d.dashboard);
           showToast('Opción actualizada en tu plan de hoy');
+        }
+      } finally { setBtnLoading(btn, false); }
+    }
+    async function removeExtraPlanExercise(idx, btn) {
+      const item = planDisplayCache[idx];
+      if (!item || !item.block) return;
+      const exName = item.block.ejercicio || '';
+      if (!exName) return;
+      if (!confirm(`¿Eliminar el ejercicio adicional "${exName}" del plan de hoy?`)) return;
+      setBtnLoading(btn, true, '...');
+      try {
+        const d = await postApi({ action: 'remove_plan_exercise', ejercicio: exName });
+        if (d.ok && d.dashboard) {
+          renderDashboard(d.dashboard);
+          showToast('Ejercicio adicional eliminado del plan');
         }
       } finally { setBtnLoading(btn, false); }
     }
