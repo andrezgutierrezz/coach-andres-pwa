@@ -1099,7 +1099,7 @@
     async function compressImage(f) { if (!f || !String(f.type || '').startsWith('image/')) return null; const bm = await createImageBitmap(f), sc = Math.min(1, 1024/Math.max(bm.width, bm.height)), c = Object.assign(document.createElement('canvas'), { width: Math.round(bm.width*sc), height: Math.round(bm.height*sc) }); c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height); return { name: f.name, mimeType: 'image/jpeg', data: c.toDataURL('image/jpeg', .72).split(',')[1] }; }
     async function filesToTransientAttachments(files) { const out = []; for (const f of (files || [])) { if (String(f.type || '').startsWith('image/')) { const comp = await compressImage(f); if (comp) out.push(comp); } else out.push({ name: f.name, mimeType: f.type || 'application/pdf', data: await readFileB64(f) }); } return out; }
 
-    async function postApi(payload) {
+    async function postApi(payload, opts = {}) {
       if (!idToken || isTokenExpired(idToken, 45)) {
         const isSilentRead = payload && payload.action === 'dashboard';
         handleSessionExpired(isSilentRead
@@ -1117,7 +1117,7 @@
         return { ...data, expired: true };
       }
       renderAgentConfirmation(data);
-      if (!data.ok) alert(data.error || 'Error en backend.');
+      if (!data.ok && !opts.silentError) alert(data.error || 'Error en backend.');
       return data;
     }
 
@@ -1810,12 +1810,12 @@
           ingredientes: o.ingredientes,
           texto_plan: o.texto_plan,
           image_prompt_en: o.image_prompt_en
-        });
+        }, { silentError: true });
         if (res.expired) return;
         if (smSelectedIdx !== idx) return;
         if (res.ok && res.image_data_url) {
           smImageCache[idx] = res.image_data_url;
-          imgBox.innerHTML = `<img src="${res.image_data_url}" alt="${escapeHtml(o.nombre)}" />`;
+          imgBox.innerHTML = `<img src="${res.image_data_url}" alt="${escapeHtml(o.nombre)}" onerror="this.parentElement.innerHTML='<div class=\'sm-img-loader\'>🍽️ Vista previa visual no disponible en este momento (la receta completa sigue lista para aceptar).</div>'" />`;
         } else {
           imgBox.innerHTML = `<div class="sm-img-loader">🍽️ Vista previa visual no disponible en este momento (la receta completa sigue lista para aceptar).</div>`;
         }
