@@ -200,6 +200,16 @@
     .eval-verdict.rojo { background:rgba(239,68,68,.14); border:1px solid rgba(239,68,68,.45); color:#fecaca; }
     .eval-proj-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:8px 0; }
     .eval-proj-box { background:rgba(15,23,42,.85); border:1px solid rgba(148,163,184,.2); border-radius:10px; padding:8px 10px; font-size:.75rem; }
+    .day-switcher { display:flex; gap:6px; background:rgba(15,23,42,.8); border:1px solid rgba(148,163,184,.2); border-radius:12px; padding:4px; margin-bottom:10px; }
+    .day-sw-btn { flex:1; border:none; background:transparent; color:#94a3b8; font-size:.76rem; font-weight:700; padding:7px 10px; border-radius:9px; cursor:pointer; transition:all .15s; }
+    .day-sw-btn.active { background:linear-gradient(135deg,#0284c7,#0369a1); color:#f8fafc; box-shadow:0 2px 8px rgba(2,132,199,.35); }
+    .day-sw-btn.tomorrow.active { background:linear-gradient(135deg,#7c3aed,#6d28d9); box-shadow:0 2px 8px rgba(124,58,237,.35); }
+    .tomorrow-banner { background:rgba(139,92,246,.14); border:1px solid rgba(167,139,250,.4); color:#e9d5ff; border-radius:10px; padding:8px 10px; font-size:.75rem; margin-bottom:10px; line-height:1.35; }
+    .week-day-clickable { cursor:pointer; transition:border-color .15s, background .15s; }
+    .week-day-clickable:hover { border-color:#38bdf8; background:rgba(30,41,59,.92); }
+    .vol-pills { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
+    .vol-pill { font-size:.72rem; background:rgba(56,189,248,.1); border:1px solid rgba(56,189,248,.28); color:#bae6fd; border-radius:999px; padding:4px 9px; font-weight:700; }
+    .toast.pr-gold { background:linear-gradient(135deg,#d97706,#b45309); color:#fffbeb; border:1px solid #fcd34d; }
   </style>
 </head>
 <body>
@@ -302,6 +312,11 @@
         </div>
         <div id="saldoBox" style="font-size:.78rem;color:#34d399;margin-bottom:8px;">Saldo restante: --</div>
         <p id="nutriSummary" style="font-size:.78rem;color:var(--muted);margin:0 0 10px;"></p>
+        <div class="day-switcher" id="nutriDaySwitcher">
+          <button type="button" id="btnNutriToday" class="day-sw-btn active" onclick="setNutriViewDay('today')">📅 Hoy</button>
+          <button type="button" id="btnNutriTomorrow" class="day-sw-btn tomorrow" onclick="setNutriViewDay('tomorrow')">🌅 Mañana</button>
+        </div>
+        <div id="nutriTomorrowBanner" class="tomorrow-banner hidden">🌅 <strong>Planeando Mañana</strong>: toca cualquier comida para ver receta y foto, cambia con ✨, evalúa con 🔍 (Aplicar lo guarda en el plan de mañana) o ajusta abajo. Todo se conserva automáticamente mañana.</div>
         <div class="slot-list" id="nutriCasaBox"></div>
         <div class="ex-card" style="margin-top:12px;" id="card-adjust-home">
           <label>Ajustar menú de hoy en casa (en gramos · no cambia el plan semanal)</label>
@@ -316,12 +331,21 @@
         <p id="actResumen" style="margin:0 0 6px;">--</p>
         <p id="actPlanHoy" style="margin:0;font-size:.76rem;color:var(--muted);">--</p>
       </div>
+      <details class="acc" id="board7dDetails" style="margin-top:10px;">
+        <summary style="cursor:pointer;font-weight:800;font-size:.84rem;">📊 Balance 7 días y Volumen Muscular Semanal ▾</summary>
+        <div id="board7dBody" style="margin-top:8px;font-size:.78rem;color:#cbd5e1;"></div>
+      </details>
     </section>
 
     <section id="tab-plan" class="hidden">
       <div class="card">
         <div class="card-header"><div><h2 class="card-title" id="planDayTitle">Plan de hoy</h2><div id="planDayMeta" style="font-size:.74rem;color:var(--muted);"></div></div><span id="planProgressBadge" class="slot-badge pending">0/0</span></div>
         <div style="font-size:.72rem;color:var(--muted);margin-bottom:8px;">El contador usa reloj real (continúa al bloquear o cambiar de pestaña). En iPhone, las alarmas de audio solo suenan con la app en pantalla.</div>
+        <div class="day-switcher" id="planDaySwitcher">
+          <button type="button" id="btnPlanToday" class="day-sw-btn active" onclick="setPlanViewDay('today')">📅 Hoy</button>
+          <button type="button" id="btnPlanTomorrow" class="day-sw-btn tomorrow" onclick="setPlanViewDay('tomorrow')">🌅 Mañana</button>
+        </div>
+        <div id="planTomorrowBanner" class="tomorrow-banner hidden">🌅 <strong>Editando entrenamiento de Mañana</strong>: revisa tus cargas previas o ejercicios nuevos, consulta al Entrenador+Deportólogo, sugiere/elimina adicionales o adáptalo para casa. Mañana amanecerá listo tal cual lo dejes.</div>
         <div id="planTodayCards"></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">
           <button class="btn-action btn-accent" style="flex:1;min-width:150px;" onclick="openHomeWorkoutModal()">🏠 Entrenar en casa</button>
@@ -778,6 +802,41 @@
     </div>
   </div>
 
+  <div id="weekDayDetailPopup" class="popup-backdrop hidden" onclick="if (event.target === this) closeWeekDayDetailPopup()">
+    <div class="popup-box" style="height:auto;max-height:90vh;max-width:540px;">
+      <div class="popup-head">
+        <div>
+          <strong id="wdPopupTitle">Detalle del entrenamiento</strong>
+          <div id="wdPopupSub" style="font-size:.72rem;color:#38bdf8;"></div>
+        </div>
+        <button class="btn-action" onclick="closeWeekDayDetailPopup()">×</button>
+      </div>
+      <div class="popup-body" style="overflow:auto;">
+        <div id="wdPopupBody" style="display:flex;flex-direction:column;gap:8px;"></div>
+        <div id="wdPopupActions" style="display:flex;gap:8px;margin-top:12px;">
+          <button type="button" id="btnWdEditTomorrow" class="btn-action btn-ai hidden" style="flex:1;" onclick="closeWeekDayDetailPopup();setPlanViewDay('tomorrow');">🌅 Ir a editar Mañana</button>
+          <button type="button" class="btn-action" style="flex:1;" onclick="closeWeekDayDetailPopup()">Cerrar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="appConfirmPopup" class="popup-backdrop hidden" onclick="if (event.target === this) resolveAppConfirm(false)">
+    <div class="popup-box" style="height:auto;max-width:400px;">
+      <div class="popup-head">
+        <strong id="appConfirmTitle">Confirmar acción</strong>
+        <button class="btn-action" onclick="resolveAppConfirm(false)">×</button>
+      </div>
+      <div class="popup-body">
+        <p id="appConfirmMsg" style="margin:0 0 14px;font-size:.84rem;color:#e2e8f0;line-height:1.45;"></p>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="btn-action btn-accent" style="flex:1;" onclick="resolveAppConfirm(true)">Sí, continuar</button>
+          <button type="button" class="btn-action" style="flex:1;" onclick="resolveAppConfirm(false)">Cancelar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script>
     const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbzx8k-08F4Tx5R9iBBdcQn3j9nxTtd1X00_PJG1WgBuUKLLPHzy6KrJ7cKHoOZrjcfR/exec';
     const GOOGLE_CLIENT_ID = '25632641405-j85j7vp74sfoo8kf2d2u30s32m3g7ucs.apps.googleusercontent.com';
@@ -905,6 +964,8 @@
         showSessionExpiredBanner('');
         setAuthenticatedUi(true);
         showTab('resumen', document.querySelectorAll('.tab')[0]);
+        const cachedDash = readCachedDashboard();
+        if (cachedDash) { try { renderDashboard(cachedDash); } catch (_) {} }
         loadDashboardSilent();
       } else {
         if (hadRawSession) {
@@ -941,7 +1002,7 @@
         const msg = item.isExtra
           ? `¿Seguro que quieres desmarcar "${label}"?\n\nEsto eliminará este registro de tu historial y del plan de hoy.`
           : `¿Seguro que quieres desmarcar "${label}"?\n\nEsto eliminará este registro de tu historial y volverá a quedar pendiente.`;
-        if (!confirm(msg)) { if (checkboxEl) checkboxEl.checked = true; return; }
+        if (!(await appConfirmAsync(msg, 'Quitar registro'))) { if (checkboxEl) checkboxEl.checked = true; return; }
         if (item.workoutRow && item.workoutRow.rowIndex) {
           showToast('Eliminando registro...');
           const res = await postApi({ action: 'delete_workout', rowIndex: Number(item.workoutRow.rowIndex) });
@@ -980,8 +1041,8 @@
     }
     function fmtSec(s) { const n = Math.max(0, Math.round(s)); return `${String(Math.floor(n/60)).padStart(2,'0')}:${String(n%60).padStart(2,'0')}`; }
     function ensureTimer(idx, targetSec) { if (!timers[idx] || (timers[idx].targetSec !== targetSec && !timers[idx].running)) timers[idx] = { targetSec, remaining: targetSec, running: false, endAt: 0 }; return timers[idx]; }
-    function startTimer(idx, targetSec) { unlockAudio(); const t = ensureTimer(idx, targetSec); if (t.running) return; if (t.remaining <= 0) t.remaining = targetSec; t.running = true; t.endAt = Date.now() + t.remaining * 1000; saveTimersState(); syncAllTimersUi(); }
-    function pauseTimer(idx) { const t = timers[idx]; if (!t || !t.running) return; t.remaining = Math.max(0, (t.endAt - Date.now()) / 1000); t.running = false; t.endAt = 0; saveTimersState(); syncAllTimersUi(); }
+    function startTimer(idx, targetSec) { unlockAudio(); requestGymWakeLock(); const t = ensureTimer(idx, targetSec); if (t.running) return; if (t.remaining <= 0) t.remaining = targetSec; t.running = true; t.endAt = Date.now() + t.remaining * 1000; saveTimersState(); syncAllTimersUi(); }
+    function pauseTimer(idx) { const t = timers[idx]; if (!t || !t.running) return; t.remaining = Math.max(0, (t.endAt - Date.now()) / 1000); t.running = false; t.endAt = 0; saveTimersState(); syncAllTimersUi(); maybeReleaseGymWakeLock(); }
     function resetTimer(idx, targetSec) { timers[idx] = { targetSec, remaining: targetSec, running: false, endAt: 0 }; saveTimersState(); syncAllTimersUi(); }
     function finishTimer(idx) { const t = timers[idx]; if (t) { t.running = false; t.remaining = 0; t.endAt = 0; saveTimersState(); } const b = planBlocksCache[idx]; if (b) openWorkoutModal(b); }
     function syncAllTimersUi() { const now = Date.now(); Object.keys(timers).forEach(k => { const t = timers[k]; if (t && t.running && t.endAt) { const left = Math.max(0, (t.endAt - now) / 1000); t.remaining = left; if (left > 0 && left <= 5 && Math.floor(left) !== t._lastBeep) { t._lastBeep = Math.floor(left); playBeep(880, 0.12); } if (left <= 0) { playBeep(1200, 0.4); setTimeout(() => playBeep(1200, 0.4), 450); t.running = false; t.endAt = 0; saveTimersState(); } } const el = document.getElementById(`timer-val-${k}`); if (el) el.textContent = fmtSec(t.remaining); }); }
@@ -1022,20 +1083,26 @@
       const info = mealSlotsStore[key]; if (!info) return;
       currentMealSlot = key;
       const reqId = ++mealPopupReqId;
-      const matches = getTodayMealMatches(key);
-      const isPending = matches.length === 0;
+      const isTomorrow = (typeof nutriViewDay !== 'undefined' && nutriViewDay === 'tomorrow');
+      const matches = isTomorrow ? [] : getTodayMealMatches(key);
+      const isPending = isTomorrow || matches.length === 0;
       const planText = String(info.text || '').trim();
       const cacheKey = `${key}|${planText}`;
 
-      document.getElementById('mealPopupTitle').textContent = info.label;
+      document.getElementById('mealPopupTitle').textContent = isTomorrow ? `${info.label} (Mañana)` : info.label;
       document.getElementById('mealPopupSub').textContent = info.hora ? `⏰ ${info.hora}${info.nota ? ' · ' + info.nota : ''}` : '';
-      document.getElementById('mealPopupStatus').innerHTML = info.doneKcal > 0
-        ? `<span class="slot-badge done">✓ ${info.doneKcal} kcal (${matches.length} reg.)</span>`
-        : '<span class="slot-badge pending">Pendiente (plan de hoy)</span>';
+      document.getElementById('mealPopupStatus').innerHTML = isTomorrow
+        ? '<span class="slot-badge pending" style="border-color:rgba(56,189,248,.4);color:#38bdf8;">🌅 Plan de mañana (editable)</span>'
+        : (info.doneKcal > 0
+          ? `<span class="slot-badge done">✓ ${info.doneKcal} kcal (${matches.length} reg.)</span>`
+          : '<span class="slot-badge pending">Pendiente (plan de hoy)</span>');
       document.getElementById('mealPopupEntries').innerHTML = matches.map(m => `<div class="ex-card" style="margin:0;padding:10px;"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;"><strong>${Math.round(m.kcal||0)} kcal · P ${m.proteina_g||0}g · C ${m.carbs_g||0}g · G ${m.grasa_g||0}g</strong><div style="display:flex;gap:4px;"><button class="btn-t" onclick='closeMealPopup();openEditMealModal(${JSON.stringify(m).replace(/'/g,"&#39;")})'>✎</button><button class="btn-t" style="color:#f87171;" onclick="closeMealPopup();deleteHistoryItem('meal',${m.rowIndex})">🗑</button></div></div><div style="font-size:.78rem;color:#cbd5e1;margin-top:4px;">${escapeHtml(m.resumen)}</div></div>`).join('');
 
       const regBtn = document.getElementById('btnMealPopupReg');
-      if (regBtn) regBtn.textContent = isPending ? '+ Registrar comida en este momento' : '+ Registrar otra comida en este momento';
+      if (regBtn) {
+        regBtn.classList.toggle('hidden', isTomorrow);
+        regBtn.textContent = isPending ? '+ Registrar comida en este momento' : '+ Registrar otra comida en este momento';
+      }
       const swapBtn = document.getElementById('btnMealPopupSwap');
       if (swapBtn) swapBtn.classList.toggle('hidden', !isPending);
 
@@ -1152,7 +1219,7 @@
       setBtnLoading(btn, true);
       try {
         const preferencia = (document.getElementById('woSuggestNote')?.value || '').trim();
-        const d = await postApi({ action: 'suggest_extra_exercise', preferencia, exclude: woRejectedSuggestions });
+        const d = await postApi({ action: 'suggest_extra_exercise', target_day: planViewDay, preferencia, exclude: woRejectedSuggestions });
         if (d.ok && d.sugerencia) {
           const s = d.sugerencia;
           woCurrentSuggestion = s;
@@ -1255,7 +1322,7 @@
     function openEditMealModal(row) { document.getElementById('emRowIndex').value = row.rowIndex; document.getElementById('emMomento').value = row.momento || 'snack'; document.getElementById('emResumen').value = row.resumen || ''; document.getElementById('emKcal').value = row.kcal || 0; document.getElementById('emProt').value = row.proteina_g || 0; document.getElementById('emCarb').value = row.carbs_g || 0; document.getElementById('emFat').value = row.grasa_g || 0; document.getElementById('editMealPopup').classList.remove('hidden'); }
     function closeEditMealModal() { document.getElementById('editMealPopup').classList.add('hidden'); }
     async function submitEditMeal(btn) { setBtnLoading(btn, true); try { const d = await postApi({ action: 'update_meal', rowIndex: Number(document.getElementById('emRowIndex').value), momento: document.getElementById('emMomento').value, resumen: document.getElementById('emResumen').value.trim(), kcal: Number(document.getElementById('emKcal').value || 0), proteina_g: Number(document.getElementById('emProt').value || 0), carbs_g: Number(document.getElementById('emCarb').value || 0), grasa_g: Number(document.getElementById('emFat').value || 0) }); if (d.ok && d.dashboard) { closeEditMealModal(); renderDashboard(d.dashboard); showToast('Comida actualizada'); } } finally { setBtnLoading(btn, false); } }
-    async function deleteHistoryItem(kind, rowIndex) { if (!confirm('¿Eliminar este registro?')) return; showToast('Eliminando...'); const d = await postApi({ action: kind === 'meal' ? 'delete_meal' : 'delete_workout', rowIndex }); if (d.ok && d.dashboard) { renderDashboard(d.dashboard); showToast('Registro eliminado'); } }
+    async function deleteHistoryItem(kind, rowIndex) { if (!(await appConfirmAsync('¿Eliminar este registro permanentemente?', 'Eliminar registro'))) return; showToast('Eliminando...'); const d = await postApi({ action: kind === 'meal' ? 'delete_meal' : 'delete_workout', rowIndex }); if (d.ok && d.dashboard) { renderDashboard(d.dashboard); showToast('Registro eliminado'); } }
 
     function getQueueByName(name) { if (name === 'photo') return { q: photoFilesQueue, outId: 'photoQueue' }; if (name === 'exam') return { q: examFilesQueue, outId: 'examQueue' }; if (name === 'prog') return { q: progFilesQueue, outId: 'progQueue' }; if (name === 'wo') return { q: woFilesQueue, outId: 'woPhotoQueue' }; if (name === 'eval') return { q: evalFilesQueue, outId: 'emEvalPhotoQueue' }; return { q: chatFilesQueue, outId: 'chatQueue' }; }
     function renderQueue(name) { const { q, outId } = getQueueByName(name); document.getElementById(outId).innerHTML = q.map((f, i) => `<span class="file-chip">${escapeHtml(f.name)} <button type="button" onclick="removeFile('${name}',${i})">×</button></span>`).join(''); }
@@ -1283,7 +1350,7 @@
         return { ...data, expired: true };
       }
       renderAgentConfirmation(data);
-      if (!data.ok && !opts.silentError) alert(data.error || 'Error en backend.');
+      if (!data.ok && !opts.silentError) showToast(data.error || 'Error en backend.');
       return data;
     }
 
@@ -1305,7 +1372,7 @@
       if (c) createLocalOverlay(c, 'Consultando nutriólogo...'); else setBtnLoading(btn, true);
       try {
         const coords = scope === 'outside' ? await getCoordsOptional() : null;
-        const d = await postApi({ action: 'adjust_menu', scope, coords, criteria: document.getElementById('homeCriteria').value.trim(), currentNutri: lastDashboard?.nutricion || {} });
+        const d = await postApi({ action: 'adjust_menu', scope, coords, criteria: document.getElementById('homeCriteria').value.trim(), currentNutri: lastDashboard?.nutricion || {}, target_day: scope === 'home' ? nutriViewDay : 'today' });
         if (d.ok && d.dashboard) {
           if (scope === 'home') document.getElementById('homeCriteria').value = '';
           if (scope === 'outside') window.__openFueraNextRender = true;
@@ -1326,7 +1393,7 @@
       } finally { setBtnLoading(btn, false); }
     }
 
-    async function submitProgressPhotosWithLoader(btn) { if (!progFilesQueue.length) { alert('Selecciona al menos una foto de progreso.'); return; } const c = document.getElementById('card-progress-photos'); createLocalOverlay(c, 'Guardando en Drive y evaluando con la junta...'); setBtnLoading(btn, true); try { const attachments = await filesToTransientAttachments(progFilesQueue); const d = await postApi({ action: 'progress_photos', angulos: document.getElementById('progAngles').value, notas: document.getElementById('progNote').value.trim(), attachments }); if (d.ok) { progFilesQueue = []; renderQueue('prog'); document.getElementById('progNote').value = ''; if (d.dashboard) renderDashboard(d.dashboard); } } finally { removeLocalOverlay(c); setBtnLoading(btn, false); } }
+    async function submitProgressPhotosWithLoader(btn) { if (!progFilesQueue.length) { showToast('Selecciona al menos una foto de progreso.'); return; } const c = document.getElementById('card-progress-photos'); createLocalOverlay(c, 'Guardando en Drive y evaluando con la junta...'); setBtnLoading(btn, true); try { const attachments = await filesToTransientAttachments(progFilesQueue); const d = await postApi({ action: 'progress_photos', angulos: document.getElementById('progAngles').value, notas: document.getElementById('progNote').value.trim(), attachments }); if (d.ok) { progFilesQueue = []; renderQueue('prog'); document.getElementById('progNote').value = ''; if (d.dashboard) renderDashboard(d.dashboard); } } finally { removeLocalOverlay(c); setBtnLoading(btn, false); } }
     async function submitCheckinWithLoader() { const c = document.getElementById('card-checkin'); createLocalOverlay(c, 'Guardando...'); try { const d = await postApi({ action: 'checkin', weightKg: Number(document.getElementById('ciWeight').value || 0), sleepHours: Number(document.getElementById('ciSleep').value || 0), kneePain: Number(document.getElementById('ciKnee').value || 0), note: document.getElementById('ciNote').value.trim() }); if (d.dashboard) { document.getElementById('ciNote').value = ''; renderDashboard(d.dashboard); } } finally { removeLocalOverlay(c); } }
     async function submitExamWithLoader() { if (!examFilesQueue.length) return; const c = document.getElementById('card-exams'); createLocalOverlay(c, 'Analizando...'); try { let latest = null; for (const f of examFilesQueue) { const d = await postApi({ action: 'exam', fileName: f.name, mimeType: f.type || 'application/pdf', fileBase64: await readFileB64(f) }); if (d.dashboard) latest = d.dashboard; } examFilesQueue = []; renderQueue('exam'); if (latest) renderDashboard(latest); } finally { removeLocalOverlay(c); } }
     async function submitModifyWeekPlanWithLoader(btn) { setBtnLoading(btn, true); try { const d = await postApi({ action: 'modify_week_plan', adjustment: document.getElementById('modAdjustment').value.trim(), reason: document.getElementById('modReason').value.trim() }); if (d.ok && d.dashboard) { document.getElementById('modAdjustment').value = ''; document.getElementById('modReason').value = ''; document.getElementById('modifyBox').classList.add('hidden'); renderDashboard(d.dashboard); } } finally { setBtnLoading(btn, false); } }
@@ -1586,7 +1653,8 @@
         const tag = isDone
           ? '<span class="slot-badge done" style="margin-left:6px;">✓ Cumplido</span>'
           : (isMissed ? '<span class="slot-badge pending" style="margin-left:6px;color:#fbbf24;">No cumplido</span>' : (isTodayRow ? `<span class="slot-badge pending" style="margin-left:6px;">Hoy (${doneCount}/${totalCount})</span>` : ''));
-        return `<div class="ex-card ${isDone ? 'done' : ''}"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;"><div><strong>${escapeHtml(s.dia)}${escapeHtml(dateTag)}</strong>: ${escapeHtml(s.enfoque || '')}</div>${tag}</div><div style="color:var(--muted);font-size:.78rem;margin-top:4px;">${escapeHtml(sum)}</div></div>`;
+        const safeDia = String(s.dia || '').replace(/'/g, "\\'");
+        return `<div class="ex-card week-day-clickable ${isDone ? 'done' : ''}" onclick="openWeekDayDetailPopup('${dayIso}','${safeDia}')"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;"><div><strong>${escapeHtml(s.dia)}${escapeHtml(dateTag)}</strong>: ${escapeHtml(s.enfoque || '')}</div><div style="display:flex;align-items:center;gap:6px;">${tag}<span style="font-size:.7rem;color:#38bdf8;font-weight:700;">Ver detalle ▸</span></div></div><div style="color:var(--muted);font-size:.78rem;margin-top:4px;">${escapeHtml(sum)}</div></div>`;
       }).join('');
       renderPlanFocusStrategy(plan.enfoque_semanal, weekStartIso);
     }
@@ -1770,6 +1838,7 @@
 
     function renderDashboard(d) {
       if (!d) return; lastDashboard = d;
+      writeCachedDashboard(d);
       const pesoHdr = d.peso_actual_kg ? ` · ${d.peso_actual_kg} kg` : '';
       document.getElementById('todayLabel').textContent = `${d.dia_hoy || 'Hoy'} ${formatDateEs(d.fecha || todayKey(), true)}${pesoHdr}`;
       const t = d.totales_hoy || {}, n = d.nutricion || {}, s = d.saldo_restante || {};
@@ -1823,7 +1892,11 @@
       document.getElementById('actBadge').textContent = act.hizo_ejercicio ? 'Completado' : 'Pendiente';
       document.getElementById('actResumen').textContent = act.resumen || '--';
       document.getElementById('actPlanHoy').textContent = `${act.tiempo_estimado_min || 0} min · ${act.kcal_estimadas_quemadas || 0} kcal`;
-      renderPlan(d.plan_activo); renderWeeklyMenuAndGroceries(n); renderCharts();
+      updateDaySwitcherLabels(d);
+      if (nutriViewDay === 'tomorrow') renderNutriSlotsForDay('tomorrow');
+      renderPlan(planViewDay === 'tomorrow' && d.plan_manana_entreno ? d.plan_manana_entreno : d.plan_activo);
+      renderBoard7dAndVolume(d);
+      renderWeeklyMenuAndGroceries(n); renderCharts();
       renderHistories(d.historial_comidas, d.historial_entrenos);
       renderProgressPhotos(d.progreso_fotos);
       document.getElementById('examList').textContent = (d.examenes || []).map(x => `${x.fecha} — ${x.nombre_archivo}\n${x.hallazgos_clave}`).join('\n\n') || 'Sin exámenes.';
@@ -1917,7 +1990,7 @@
       setBtnLoading(btn, true);
       try {
         const instrucciones = (document.getElementById('smInstruction')?.value || '').trim();
-        const d = await postApi({ action: 'suggest_meal_swap', momento: smCurrentSlot, instrucciones, exclude: smExcluded });
+        const d = await postApi({ action: 'suggest_meal_swap', momento: smCurrentSlot, instrucciones, exclude: smExcluded, target_day: nutriViewDay });
         if (d.expired) return;
         const list = Array.isArray(d.opciones) ? d.opciones : (d.sugerencia ? [d.sugerencia] : []);
         if (d.ok && list.length) {
@@ -1997,7 +2070,7 @@
       if (!o || !smCurrentSlot) return;
       setBtnLoading(btn, true);
       try {
-        const d = await postApi({ action: 'apply_meal_swap', momento: smCurrentSlot, nombre: o.nombre, texto_plan: o.texto_plan });
+        const d = await postApi({ action: 'apply_meal_swap', momento: smCurrentSlot, nombre: o.nombre, texto_plan: o.texto_plan, target_day: nutriViewDay });
         if (d.ok && d.dashboard) {
           const savedTxt = (d.dashboard?.nutricion?.plan_casa && d.dashboard.nutricion.plan_casa[smCurrentSlot]) || o.texto_plan || '';
           const ck = `${smCurrentSlot}|${String(savedTxt).trim()}`;
@@ -2016,10 +2089,10 @@
       if (!item || !item.block) return;
       const exName = item.block.ejercicio || '';
       if (!exName) return;
-      if (!confirm(`¿Eliminar el ejercicio adicional "${exName}" del plan de hoy?`)) return;
+      if (!(await appConfirmAsync(`¿Eliminar el ejercicio adicional "${exName}" del plan?`, 'Eliminar ejercicio'))) return;
       setBtnLoading(btn, true, '...');
       try {
-        const d = await postApi({ action: 'remove_plan_exercise', ejercicio: exName });
+        const d = await postApi({ action: 'remove_plan_exercise', ejercicio: exName, target_day: planViewDay });
         if (d.ok && d.dashboard) {
           renderDashboard(d.dashboard);
           showToast('Ejercicio adicional eliminado del plan');
@@ -2042,7 +2115,7 @@
       setBtnLoading(btn, true);
       try {
         const notas = (document.getElementById('hwNotes')?.value || '').trim();
-        const d = await postApi({ action: 'redesign_home_workout', equipo: hwSelectedEquip, notas });
+        const d = await postApi({ action: 'redesign_home_workout', equipo: hwSelectedEquip, notas, target_day: planViewDay });
         if (d.ok && d.dashboard) {
           closeHomeWorkoutModal();
           renderDashboard(d.dashboard);
@@ -2409,7 +2482,7 @@
       setBtnLoading(btn, true, 'Evaluando...');
       try {
         const attachments = await filesToTransientAttachments(evalFilesQueue);
-        const d = await postApi({ action: 'evaluate_meal', momento: emEvalSlot, note, attachments });
+        const d = await postApi({ action: 'evaluate_meal', momento: emEvalSlot, note, attachments, target_day: nutriViewDay });
         if (d.expired) return;
         if (d.ok && d.evaluacion) {
           const ev = d.evaluacion;
@@ -2476,6 +2549,7 @@
         const d = await postApi({
           action: 'apply_evaluated_meal',
           momento: emEvalSlot,
+          target_day: nutriViewDay,
           resumen_alimento: emCurrentEval.resumen_alimento,
           kcal: emCurrentEval.kcal,
           proteina_g: emCurrentEval.proteina_g,
@@ -2492,6 +2566,265 @@
       } finally {
         setBtnLoading(btn, false);
       }
+    }
+
+    // === V13: Hoy|Mañana Parity, Weekly Day Detail Popup, Local Cache, Wake Lock, Custom Confirm & 7d Recap ===
+    const DASH_CACHE_KEY = 'coach_guti_dash_cache_v1';
+    let nutriViewDay = 'today';
+    let planViewDay = 'today';
+    let gymWakeLock = null;
+    let appConfirmResolver = null;
+
+    function readCachedDashboard() {
+      try {
+        const raw = localStorage.getItem(DASH_CACHE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        return (parsed && parsed.fecha) ? parsed : null;
+      } catch (_) { return null; }
+    }
+    function writeCachedDashboard(d) {
+      try {
+        if (!d || !d.fecha) return;
+        const slim = { ...d, progreso_fotos: (d.progreso_fotos || []).slice(-6) };
+        localStorage.setItem(DASH_CACHE_KEY, JSON.stringify(slim));
+      } catch (_) {}
+    }
+
+    function appConfirmAsync(message, title = 'Confirmar') {
+      return new Promise(resolve => {
+        appConfirmResolver = resolve;
+        const tEl = document.getElementById('appConfirmTitle');
+        const mEl = document.getElementById('appConfirmMsg');
+        if (tEl) tEl.textContent = title;
+        if (mEl) mEl.textContent = message;
+        document.getElementById('appConfirmPopup')?.classList.remove('hidden');
+      });
+    }
+    function resolveAppConfirm(val) {
+      document.getElementById('appConfirmPopup')?.classList.add('hidden');
+      if (appConfirmResolver) {
+        const fn = appConfirmResolver;
+        appConfirmResolver = null;
+        fn(Boolean(val));
+      }
+    }
+
+    function showPrToast(msg) {
+      const el = document.getElementById('toastBar');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add('pr-gold', 'show');
+      clearTimeout(window.__toastT);
+      window.__toastT = setTimeout(() => { el.classList.remove('show', 'pr-gold'); }, 4500);
+    }
+
+    async function requestGymWakeLock() {
+      try {
+        if ('wakeLock' in navigator && !gymWakeLock) {
+          gymWakeLock = await navigator.wakeLock.request('screen');
+          gymWakeLock.addEventListener('release', () => { gymWakeLock = null; });
+        }
+      } catch (_) {}
+    }
+    function maybeReleaseGymWakeLock() {
+      try {
+        const anyRunning = Object.values(timers || {}).some(t => t && t.running);
+        if (!anyRunning && gymWakeLock) {
+          gymWakeLock.release().catch(() => {});
+          gymWakeLock = null;
+        }
+      } catch (_) {}
+    }
+
+    function updateDaySwitcherLabels(d) {
+      const tomDate = d.manana_fecha ? formatDateEs(d.manana_fecha, false) : '';
+      const tomLabel = `🌅 Mañana${tomDate ? ' (' + tomDate + ')' : ''}`;
+      const bNT = document.getElementById('btnNutriTomorrow');
+      const bPT = document.getElementById('btnPlanTomorrow');
+      if (bNT) bNT.textContent = tomLabel;
+      if (bPT) bPT.textContent = tomLabel;
+    }
+
+    function setNutriViewDay(day) {
+      nutriViewDay = day === 'tomorrow' ? 'tomorrow' : 'today';
+      document.getElementById('btnNutriToday')?.classList.toggle('active', nutriViewDay === 'today');
+      document.getElementById('btnNutriTomorrow')?.classList.toggle('active', nutriViewDay === 'tomorrow');
+      document.getElementById('nutriTomorrowBanner')?.classList.toggle('hidden', nutriViewDay !== 'tomorrow');
+      const lbl = document.querySelector('#card-adjust-home label');
+      const btn = document.querySelector('#card-adjust-home button span');
+      if (lbl) lbl.textContent = nutriViewDay === 'tomorrow'
+        ? 'Ajustar menú de MAÑANA en casa (en gramos · se guarda para mañana)'
+        : 'Ajustar menú de hoy en casa (en gramos · no cambia el plan semanal)';
+      if (btn) btn.textContent = nutriViewDay === 'tomorrow' ? 'Actualizar menú de mañana' : 'Actualizar menú de hoy';
+      const evalApplyBtn = document.querySelector('#emEvalResult .btn-accent span');
+      if (evalApplyBtn) evalApplyBtn.textContent = nutriViewDay === 'tomorrow'
+        ? '✓ Guardar en el plan de mañana'
+        : '✓ Aplicar y registrar en este momento';
+      renderNutriSlotsForDay(nutriViewDay);
+    }
+
+    function renderNutriSlotsForDay(day) {
+      if (!lastDashboard) return;
+      const d = lastDashboard;
+      const n = d.nutricion || {};
+      const isTom = day === 'tomorrow';
+      const planMap = isTom ? (d.plan_manana_nutricion || n.plan_manana || n.plan_casa || {}) : (n.plan_casa || {});
+      const doneMap = isTom ? {} : (d.momentos_hechos || {});
+      const doneTextMap = isTom ? {} : (d.momentos_texto_hechos || {});
+      const times = d.horarios_comidas || {
+        pre_entreno: { label: 'Pre-entreno', hora: '5:20–5:30 a. m.', nota: '30–40 min antes de entrenar' },
+        desayuno: { label: 'Desayuno', hora: '7:30–8:00 a. m.', nota: 'Post-entreno' },
+        almuerzo: { label: 'Almuerzo', hora: '12:30–1:30 p. m.', nota: 'Comida principal' },
+        snack: { label: 'Snack', hora: '4:00–4:30 p. m.', nota: 'Media tarde' },
+        cena: { label: 'Cena', hora: '7:00–7:45 p. m.', nota: 'Cierre proteico' }
+      };
+      const order = ['pre_entreno', 'desayuno', 'almuerzo', 'snack', 'cena'];
+      const swapSvg = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/></svg>`;
+      const evalSvg = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>`;
+      document.getElementById('nutriCasaBox').innerHTML = order.map(k => {
+        const tm = times[k] || { label: k, hora: '', nota: '' };
+        const dk = Math.round(Number(doneMap[k] || 0));
+        const tx = dk > 0 ? (doneTextMap[k] || planMap[k] || 'Registrado') : (planMap[k] || 'Sin planificar');
+        mealSlotsStore[k] = { label: tm.label, hora: tm.hora, nota: tm.nota, text: tx, doneKcal: dk, isTomorrow: isTom };
+        const hasMealRow = !isTom && getTodayMealMatches(k).length > 0;
+        const timeSub = k === 'pre_entreno' ? `⏰ ${tm.hora} · 30–40 min antes de entrenar` : `⏰ ${tm.hora}`;
+        return `<div class="slot-card ${dk>0?'done':''}" onclick="openMealPopup('${k}')"><div style="min-width:0;flex:1;"><div style="font-size:.72rem;font-weight:700;color:var(--muted);display:flex;align-items:center;flex-wrap:wrap;gap:4px;"><span>${escapeHtml(tm.label)}</span><span class="meal-time-pill">${escapeHtml(timeSub)}</span></div><div class="slot-title">${escapeHtml(tx)}</div></div><div style="display:flex;align-items:center;gap:6px;flex-shrink:0;"><button type="button" class="meal-eval-btn" title="${isTom ? 'Evaluar alimento para mañana' : 'Evaluar alimento antes de comer'}" aria-label="Evaluar alimento" onclick="event.stopPropagation();openEvalMealModal('${k}')">${evalSvg}</button>${dk === 0 ? `<button type="button" class="meal-swap-btn" title="Sugerir 4 nuevas opciones" aria-label="Sugerir 4 nuevas opciones" onclick="event.stopPropagation();openSuggestMealModal('${k}')">${swapSvg}</button>` : ''}${hasMealRow ? `<button class="btn-t" title="Editar registro" onclick="event.stopPropagation();editTodayMeal('${k}')">✎</button>` : ''}<span class="slot-badge ${dk>0?'done':'pending'}">${dk>0?`✓ ${dk} kcal`:(isTom ? 'Mañana' : 'Pendiente')}</span></div></div>`;
+      }).join('');
+    }
+
+    async function setPlanViewDay(day) {
+      planViewDay = day === 'tomorrow' ? 'tomorrow' : 'today';
+      document.getElementById('btnPlanToday')?.classList.toggle('active', planViewDay === 'today');
+      document.getElementById('btnPlanTomorrow')?.classList.toggle('active', planViewDay === 'tomorrow');
+      document.getElementById('planTomorrowBanner')?.classList.toggle('hidden', planViewDay !== 'tomorrow');
+      if (!lastDashboard) return;
+      if (planViewDay === 'today') {
+        renderPlan(lastDashboard.plan_activo);
+        return;
+      }
+      // Tomorrow mode
+      if (lastDashboard.plan_manana_entreno && lastDashboard.plan_manana_entreno.hoy) {
+        renderTomorrowPlanCards(lastDashboard.plan_manana_entreno);
+        return;
+      }
+      const box = document.getElementById('planTodayCards');
+      if (box) box.innerHTML = `<div class="ex-card" style="text-align:center;color:var(--muted);padding:20px;">🌅 Preparando entrenamiento detallado de mañana con la junta (cargas, progresión y notas técnicas)...</div>`;
+      const d = await postApi({ action: 'get_tomorrow_plan' });
+      if (d.expired) return;
+      if (d.ok && d.plan_manana_entreno) {
+        lastDashboard.plan_manana_entreno = d.plan_manana_entreno;
+        if (d.dashboard) lastDashboard = d.dashboard;
+        renderTomorrowPlanCards(d.plan_manana_entreno);
+      }
+    }
+
+    function renderTomorrowPlanCards(tomPlan) {
+      const todayEl = document.getElementById('planTodayCards');
+      const badge = document.getElementById('planProgressBadge');
+      const h = (tomPlan && tomPlan.hoy) ? tomPlan.hoy : { dia: lastDashboard?.manana_dia || 'Mañana', enfoque: 'Plan de mañana', duracion_min: 60, alerta_rodilla: '', bloques: [] };
+      const bloques = Array.isArray(h.bloques) ? h.bloques : [];
+      const tomIso = lastDashboard?.manana_fecha || '';
+      const tomShort = tomIso ? formatDateEs(tomIso, false) : '';
+      document.getElementById('planDayTitle').textContent = `🌅 ${h.dia || 'Mañana'} ${tomShort} · ${h.enfoque || ''}`;
+      document.getElementById('planDayMeta').textContent = `${h.duracion_min || 60} min · ${h.alerta_rodilla || 'Plan editable para mañana'}`;
+      badge.textContent = `${bloques.length} bloques`;
+      badge.className = 'slot-badge pending';
+
+      planDisplayCache = bloques.map(b => ({ block: b, workoutRow: null, isExtra: Boolean(b.extra_sugerido || b.es_adicional) }));
+      planBlocksCache = bloques;
+
+      todayEl.innerHTML = bloques.map((b, idx) => {
+        const titleText = b.ejercicio || 'Ejercicio';
+        const histRef = getExerciseLastReference(titleText, tomIso);
+        const isNewExercise = !histRef;
+        const planLoad = String(b.carga_sugerida || '').trim();
+        const planSr = String(b.series_reps || '').trim();
+        let refStripHtml = '<div class="ex-ref-strip">';
+        if (histRef) {
+          const histDateShort = histRef.fecha_iso ? formatDateEs(histRef.fecha_iso, false) : String(histRef.fecha_hora || '').slice(0, 10);
+          const histParts = [histRef.carga || 'Sin carga', histRef.series_reps || '', histRef.rpe ? `RPE ${histRef.rpe}` : ''].filter(Boolean).join(' · ');
+          refStripHtml += `<div class="ex-hist-line">📊 <strong>Último (${escapeHtml(histDateShort || 'previo')}):</strong> ${escapeHtml(histParts)}</div>`;
+          refStripHtml += `<div class="ex-target-line">🎯 <strong>Meta mañana:</strong> ${escapeHtml([planLoad || 'Peso sugerido', planSr].filter(Boolean).join(' · '))}</div>`;
+        } else {
+          refStripHtml += `<div class="ex-target-line new-ex">🎯 <strong>Recomendado para empezar:</strong> ${escapeHtml([planLoad || 'Peso inicial moderado', planSr].filter(Boolean).join(' · '))}</div>`;
+        }
+        refStripHtml += '</div>';
+        const cueQuick = String(b.clave_rapida || '').trim();
+        const cueEnt = String(b.nota_entrenador || '').trim();
+        const cueDep = String(b.nota_deportologo || '').trim();
+        const cueHtml = (cueQuick || cueEnt || cueDep)
+          ? `<details class="ex-cue-box"><summary class="ex-cue-summary"><span>💡 <b>Clave:</b> ${escapeHtml(cueQuick || cueEnt || cueDep)}</span><span class="ex-cue-toggle">Técnica ▾</span></summary><div class="ex-cue-body">${cueEnt ? `<div><strong style="color:#38bdf8;">🏋️ Entrenador:</strong> ${escapeHtml(cueEnt)}</div>` : ''}${cueDep ? `<div><strong style="color:#fbbf24;">🩺 Deportólogo:</strong> ${escapeHtml(cueDep)}</div>` : ''}</div></details>`
+          : '';
+        return `<div class="ex-card"><div style="min-width:0;"><strong>${escapeHtml(titleText)}</strong>${isNewExercise ? '<span class="ex-new-badge">🆕 Ejercicio nuevo</span>' : ''}${(b.extra_sugerido || b.es_adicional) ? '<span class="slot-badge done" style="margin-left:6px;">+ Adicional</span>' : ''}<div style="font-size:.76rem;color:var(--muted);">${escapeHtml(planSr)}${b.maquina_o_equipo ? ` · ${escapeHtml(b.maquina_o_equipo)}` : ''}</div>${refStripHtml}</div>${cueHtml}<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;"><button class="btn-action btn-ex-chat" title="Consultar con Entrenador y Deportólogo" onclick="openExerciseChatModal(${idx})"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>Consultar</button><button class="btn-action" onclick="openSearchPopup('google',${idx})">Imágenes</button><a class="btn-action" href="${buildYoutubeUrl(b)}" target="_blank" rel="noopener noreferrer">YouTube</a>${(b.extra_sugerido || b.es_adicional) ? `<button class="btn-action btn-danger-soft" onclick="removeExtraPlanExercise(${idx}, this)">🗑️ Eliminar</button>` : ''}</div></div>`;
+      }).join('') + `<div style="margin-top:6px;"><button type="button" class="btn-action btn-ai full-width" onclick="openWorkoutModal(null)">✨ + Sugerir ejercicio adicional para mañana</button></div>`;
+    }
+
+    async function openWeekDayDetailPopup(dayIso, dayName) {
+      if (!checkSessionHealth()) return;
+      const dateStr = dayIso ? formatDateEs(dayIso, false) : '';
+      document.getElementById('wdPopupTitle').textContent = `${dayName || 'Día'}${dateStr ? ' · ' + dateStr : ''}`;
+      document.getElementById('wdPopupSub').textContent = 'Cargando detalle del entrenamiento...';
+      document.getElementById('wdPopupBody').innerHTML = `<div class="ex-card" style="text-align:center;color:var(--muted);padding:18px;">Consultando detalle completo del día...</div>`;
+      const isTom = dayIso && lastDashboard?.manana_fecha === dayIso;
+      document.getElementById('btnWdEditTomorrow')?.classList.toggle('hidden', !isTom);
+      document.getElementById('weekDayDetailPopup').classList.remove('hidden');
+
+      const d = await postApi({ action: 'get_week_day_workout', day_iso: dayIso, day_name: dayName }, { silentError: true });
+      if (d.expired) return;
+      if (!d.ok || !d.detalle) {
+        document.getElementById('wdPopupSub').textContent = 'Sin detalle disponible';
+        document.getElementById('wdPopupBody').innerHTML = `<div class="ex-card" style="color:var(--muted);">No se pudo cargar el detalle de este día.</div>`;
+        return;
+      }
+      const det = d.detalle;
+      const bloques = Array.isArray(det.bloques) ? det.bloques : [];
+      document.getElementById('wdPopupSub').textContent = `${det.enfoque || ''}${det.duracion_min ? ' · ' + det.duracion_min + ' min' : ''}`;
+      if (!bloques.length) {
+        document.getElementById('wdPopupBody').innerHTML = `<div class="ex-card" style="color:var(--muted);">${escapeHtml(det.resumen_plan || 'Día de descanso o sin registros guardados.')}</div>`;
+        return;
+      }
+      document.getElementById('wdPopupBody').innerHTML = bloques.map(b => {
+        const cueEnt = String(b.nota_entrenador || '').trim();
+        const cueDep = String(b.nota_deportologo || '').trim();
+        return `<div class="ex-card" style="margin:0;">
+          <strong>${escapeHtml(b.ejercicio || '')}</strong>
+          <div style="font-size:.75rem;color:var(--muted);margin-top:2px;">${escapeHtml(b.series_reps || '')}${b.maquina_o_equipo ? ' · ' + escapeHtml(b.maquina_o_equipo) : ''}</div>
+          ${b.carga_sugerida ? `<div style="margin-top:4px;"><span class="ex-load-badge">${escapeHtml(b.carga_sugerida)}</span></div>` : ''}
+          ${b.clave_rapida ? `<div style="font-size:.74rem;color:#cbd5e1;margin-top:5px;">💡 <b>Clave:</b> ${escapeHtml(b.clave_rapida)}</div>` : ''}
+          ${cueEnt ? `<div style="font-size:.73rem;color:#bae6fd;margin-top:3px;">🏋️ ${escapeHtml(cueEnt)}</div>` : ''}
+          ${cueDep ? `<div style="font-size:.73rem;color:#fde68a;margin-top:3px;">🩺 ${escapeHtml(cueDep)}</div>` : ''}
+        </div>`;
+      }).join('');
+    }
+    function closeWeekDayDetailPopup() { document.getElementById('weekDayDetailPopup')?.classList.add('hidden'); }
+
+    function renderBoard7dAndVolume(d) {
+      const box = document.getElementById('board7dBody');
+      if (!box) return;
+      const r7 = d.resumen_7d_junta || {};
+      const vol = Array.isArray(d.volumen_semanal) ? d.volumen_semanal : [];
+      const deltaTxt = r7.delta_peso_kg !== null && r7.delta_peso_kg !== undefined
+        ? `${r7.delta_peso_kg > 0 ? '+' : ''}${r7.delta_peso_kg} kg`
+        : 'Sin variación aún';
+      const volHtml = vol.length
+        ? `<div style="margin-top:8px;"><strong style="color:#38bdf8;">Series efectivas esta semana por grupo:</strong><div class="vol-pills">${vol.map(v => `<span class="vol-pill">${escapeHtml(v.grupo)}: ${v.series} ${v.grupo === 'Cardio' ? 'ses.' : 'series'}</span>`).join('')}</div></div>`
+        : `<div style="margin-top:6px;color:var(--muted);">Aún sin series registradas esta semana.</div>`;
+      box.innerHTML = `
+        <div class="eval-proj-grid" style="margin-top:0;">
+          <div class="eval-proj-box">
+            <div style="color:var(--muted);font-size:.69rem;text-transform:uppercase;">Promedio 7 días</div>
+            <div style="font-weight:800;color:#f8fafc;margin-top:2px;">${r7.promedio_kcal || 0} kcal · P ${r7.promedio_proteina_g || 0}g</div>
+            <div style="color:#94a3b8;margin-top:2px;">Meta: ${r7.meta_kcal || 1800} kcal · P ${r7.meta_proteina_g || 150}g</div>
+          </div>
+          <div class="eval-proj-box">
+            <div style="color:var(--muted);font-size:.69rem;text-transform:uppercase;">Cumplimiento 7d</div>
+            <div style="font-weight:800;color:#34d399;margin-top:2px;">${r7.sesiones_entreno_7d || 0} sesiones entrenadas</div>
+            <div style="color:#cbd5e1;margin-top:2px;">Peso (7d): ${escapeHtml(deltaTxt)}</div>
+          </div>
+        </div>
+        ${volHtml}
+      `;
     }
   </script>
 </body>
