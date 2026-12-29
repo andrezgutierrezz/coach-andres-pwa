@@ -234,6 +234,35 @@
       background: rgba(99,102,241,.16); border: 1px solid rgba(129,140,248,.32); color: #c7d2fe; margin-left: 6px;
     }
 
+    .fb-top-btn { position: relative; }
+    .fb-badge-dot {
+      position: absolute; top: -3px; right: -3px; width: 10px; height: 10px; border-radius: 50%;
+      background: #10b981; border: 2px solid #0b1120; box-shadow: 0 0 8px rgba(16,185,129,.9);
+    }
+    .fb-chip-row { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 10px; }
+    .fb-chip {
+      padding: 6px 11px; border-radius: 999px; border: 1px solid var(--border);
+      background: rgba(15,23,42,.7); color: var(--muted); font-size: .76rem; font-weight: 700; cursor: pointer;
+    }
+    .fb-chip.active { background: rgba(56,189,248,.16); border-color: rgba(56,189,248,.5); color: #e0f2fe; }
+    .fb-staging-card {
+      padding: 12px; border-radius: 12px; margin-bottom: 12px;
+      background: linear-gradient(135deg, rgba(16,185,129,.15), rgba(56,189,248,.12));
+      border: 1px solid rgba(16,185,129,.42); display: grid; gap: 8px; font-size: .8rem;
+    }
+    .fb-item-card {
+      padding: 10px 12px; border-radius: 10px; background: rgba(15,23,42,.75);
+      border: 1px solid var(--border); margin-bottom: 8px; font-size: .79rem;
+    }
+    .fb-status-pill {
+      display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: .67rem; font-weight: 800;
+      text-transform: uppercase; letter-spacing: .03em;
+    }
+    .fb-st-pendiente { background: rgba(251,191,36,.15); color: #fde68a; border: 1px solid rgba(251,191,36,.35); }
+    .fb-st-propuesta_lista { background: rgba(56,189,248,.18); color: #7dd3fc; border: 1px solid rgba(56,189,248,.45); }
+    .fb-st-solucionado { background: rgba(16,185,129,.16); color: #6ee7b7; border: 1px solid rgba(16,185,129,.4); }
+    .fb-st-descartado { background: rgba(148,163,184,.15); color: #cbd5e1; border: 1px solid rgba(148,163,184,.3); }
+
   </style>
 </head>
 <body>
@@ -263,6 +292,7 @@
       <div class="top-actions">
         <button class="btn-action icon-btn" title="Actualizar" aria-label="Actualizar" onclick="refreshDashboardWithLoader(this)">↻</button>
         <button class="btn-action btn-ai icon-btn" title="Recalcular junta" aria-label="Recalcular" onclick="recalculateCoachWithLoader(this)">✦</button>
+        <button class="btn-action icon-btn fb-top-btn" id="btnOpenFeedback" title="Reportar error, mejora o publicar versión" aria-label="Feedback" onclick="openFeedbackModal()">🐛<span id="fbBadgeDot" class="fb-badge-dot hidden"></span></button>
         <button class="btn-action icon-btn" title="Cerrar sesión" aria-label="Cerrar sesión" onclick="signOutApp()">⎋</button>
       </div>
     </div>
@@ -858,6 +888,56 @@
           <button type="button" class="btn-action btn-accent" style="flex:1;" onclick="resolveAppConfirm(true)">Sí, continuar</button>
           <button type="button" class="btn-action" style="flex:1;" onclick="resolveAppConfirm(false)">Cancelar</button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- V15: Feedback & Cloud Deploy Modal -->
+  <div id="feedbackPopup" class="modal hidden" onclick="if(event.target===this)closeFeedbackModal()">
+    <div class="modal-card" style="max-width:560px;max-height:88vh;overflow-y:auto;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+        <div>
+          <h3 style="margin:0;font-size:1rem;">🐛 Feedback y Publicación en la Nube</h3>
+          <div id="fbVersionSub" style="font-size:.73rem;color:var(--muted);margin-top:2px;">Versión actual: v15.0 · Revisión automática diaria 8:00 p. m.</div>
+        </div>
+        <button class="btn-action" onclick="closeFeedbackModal()">×</button>
+      </div>
+
+      <div style="display:flex;gap:6px;margin-bottom:12px;">
+        <button type="button" id="fbTabNew" class="btn-action btn-ai" style="flex:1;" onclick="setFeedbackTab('new')">+ Nuevo reporte</button>
+        <button type="button" id="fbTabHist" class="btn-action" style="flex:1;" onclick="setFeedbackTab('history')">📋 Historial y Publicar</button>
+      </div>
+
+      <div id="fbPanelNew">
+        <div style="font-size:.75rem;color:var(--muted);font-weight:700;">Tipo de reporte</div>
+        <div class="fb-chip-row" id="fbTypeRow">
+          <button type="button" class="fb-chip active" data-val="error" onclick="selectFbChip('type','error',this)">🐛 Error / Bug</button>
+          <button type="button" class="fb-chip" data-val="mejora" onclick="selectFbChip('type','mejora',this)">✨ Mejora</button>
+          <button type="button" class="fb-chip" data-val="sugerencia" onclick="selectFbChip('type','sugerencia',this)">💡 Sugerencia</button>
+        </div>
+
+        <div style="font-size:.75rem;color:var(--muted);font-weight:700;">Prioridad</div>
+        <div class="fb-chip-row" id="fbPrioRow">
+          <button type="button" class="fb-chip" data-val="alta" onclick="selectFbChip('prio','alta',this)">🔴 Alta</button>
+          <button type="button" class="fb-chip active" data-val="media" onclick="selectFbChip('prio','media',this)">🟡 Media</button>
+          <button type="button" class="fb-chip" data-val="baja" onclick="selectFbChip('prio','baja',this)">🟢 Baja</button>
+        </div>
+
+        <label style="font-size:.75rem;color:var(--muted);display:block;margin-bottom:4px;">Módulo / Pantalla (detectado automáticamente)</label>
+        <input id="fbModuleInput" class="input" type="text" placeholder="Ej. Plan · Mañana" style="margin-bottom:10px;" />
+
+        <label style="font-size:.75rem;color:var(--muted);display:block;margin-bottom:4px;">Describe el error, ajuste o mejora</label>
+        <textarea id="fbDescInput" class="input" rows="4" placeholder="Ej. En el plan de mañana me repitió press inclinado o quiero agregar un botón para..." style="margin-bottom:10px;"></textarea>
+
+        <label style="font-size:.75rem;color:var(--muted);display:block;margin-bottom:4px;">Captura de pantalla (opcional — se guarda en Drive)</label>
+        <input id="fbFileInput" type="file" accept="image/*" style="font-size:.78rem;color:var(--muted);margin-bottom:12px;width:100%;" />
+
+        <button type="button" id="btnSubmitFb" class="btn-action btn-ai full-width" onclick="submitFeedbackReport(this)">Guardar reporte en Sheets</button>
+      </div>
+
+      <div id="fbPanelHist" class="hidden">
+        <div id="fbStagingBox"></div>
+        <div id="fbHistList" style="margin-top:6px;">Cargando historial...</div>
       </div>
     </div>
   </div>
@@ -1922,6 +2002,7 @@
       if (nutriViewDay === 'tomorrow') renderNutriSlotsForDay('tomorrow');
       renderPlan(planViewDay === 'tomorrow' && d.plan_manana_entreno ? d.plan_manana_entreno : d.plan_activo);
       renderBoard7dAndVolume(d);
+      updateFeedbackBadgeDot(d);
       renderWeeklyMenuAndGroceries(n); renderCharts();
       renderHistories(d.historial_comidas, d.historial_entrenos);
       renderProgressPhotos(d.progreso_fotos);
@@ -2885,6 +2966,227 @@
       if (!inner) { box.classList.add('hidden'); box.innerHTML = ''; return; }
       box.innerHTML = inner;
       box.classList.remove('hidden');
+    }
+
+
+    // === V15: Feedback Capture & 1-Click Cloud Deploy (Drive -> GitHub + Apps Script) ===
+    let fbSelectedType = 'error';
+    let fbSelectedPrio = 'media';
+
+    function updateFeedbackBadgeDot(d) {
+      const dot = document.getElementById('fbBadgeDot');
+      if (!dot) return;
+      const ready = Boolean(d && d.feedback_summary && d.feedback_summary.staging_ready);
+      dot.classList.toggle('hidden', !ready);
+      const vSub = document.getElementById('fbVersionSub');
+      if (vSub && d && d.app_version) {
+        vSub.textContent = `Versión actual: ${d.app_version} · Revisión automática diaria 8:00 p. m.`;
+      }
+    }
+
+    function detectCurrentAppModule() {
+      const activeNav = document.querySelector('.nav-item.active');
+      const tabName = activeNav ? activeNav.textContent.trim() : 'Resumen';
+      if (/resumen/i.test(tabName)) return `Resumen (${nutriViewDay === 'tomorrow' ? 'Mañana' : 'Hoy'})`;
+      if (/plan/i.test(tabName)) return `Plan (${planViewDay === 'tomorrow' ? 'Mañana' : 'Hoy'})`;
+      return tabName || 'General';
+    }
+
+    function selectFbChip(kind, val, btn) {
+      if (kind === 'type') fbSelectedType = val;
+      else fbSelectedPrio = val;
+      const parent = btn.parentElement;
+      if (parent) parent.querySelectorAll('.fb-chip').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+
+    function setFeedbackTab(tab) {
+      const isNew = tab === 'new';
+      document.getElementById('fbPanelNew')?.classList.toggle('hidden', !isNew);
+      document.getElementById('fbPanelHist')?.classList.toggle('hidden', isNew);
+      document.getElementById('fbTabNew')?.classList.toggle('btn-ai', isNew);
+      document.getElementById('fbTabHist')?.classList.toggle('btn-ai', !isNew);
+      if (!isNew) loadFeedbackHistory();
+    }
+
+    function openFeedbackModal() {
+      if (!checkSessionHealth()) return;
+      document.getElementById('fbModuleInput').value = detectCurrentAppModule();
+      document.getElementById('fbDescInput').value = '';
+      const fInp = document.getElementById('fbFileInput');
+      if (fInp) fInp.value = '';
+      const hasStaging = Boolean(lastDashboard && lastDashboard.feedback_summary && lastDashboard.feedback_summary.staging_ready);
+      setFeedbackTab(hasStaging ? 'history' : 'new');
+      document.getElementById('feedbackPopup')?.classList.remove('hidden');
+    }
+
+    function closeFeedbackModal() {
+      document.getElementById('feedbackPopup')?.classList.add('hidden');
+    }
+
+    async function submitFeedbackReport(btn) {
+      const desc = (document.getElementById('fbDescInput')?.value || '').trim();
+      if (!desc) { showToast('Describe brevemente el error o mejora'); return; }
+      const modulo = (document.getElementById('fbModuleInput')?.value || detectCurrentAppModule()).trim();
+      const ctx = JSON.stringify({
+        fecha_dash: lastDashboard?.fecha || '',
+        nutri_day: nutriViewDay,
+        plan_day: planViewDay,
+        enfoque_hoy: lastDashboard?.plan_activo?.hoy?.enfoque || '',
+        version: lastDashboard?.app_version || 'v15.0'
+      });
+
+      setBtnLoading(btn, true, 'Guardando...');
+      try {
+        let attachments = [];
+        const fInp = document.getElementById('fbFileInput');
+        if (fInp && fInp.files && fInp.files.length) {
+          attachments = await filesToTransientAttachments([fInp.files[0]]);
+        }
+        const d = await postApi({
+          action: 'submit_feedback',
+          tipo: fbSelectedType,
+          prioridad: fbSelectedPrio,
+          modulo: modulo,
+          descripcion: desc,
+          contexto_tecnico: ctx,
+          version_app: lastDashboard?.app_version || 'v15.0',
+          attachments: attachments
+        });
+        if (d.expired) return;
+        if (d.ok) {
+          showToast(`Reporte ${d.id} guardado en feedback_app`);
+          if (lastDashboard && d.feedback_summary) {
+            lastDashboard.feedback_summary = d.feedback_summary;
+            updateFeedbackBadgeDot(lastDashboard);
+          }
+          document.getElementById('fbDescInput').value = '';
+          if (fInp) fInp.value = '';
+          setFeedbackTab('history');
+        }
+      } finally {
+        setBtnLoading(btn, false);
+      }
+    }
+
+    async function loadFeedbackHistory() {
+      const listEl = document.getElementById('fbHistList');
+      const stgEl = document.getElementById('fbStagingBox');
+      if (listEl) listEl.innerHTML = `<div style="color:var(--muted);text-align:center;padding:14px;">Cargando reportes y estado de staging...</div>`;
+      const d = await postApi({ action: 'list_feedback' }, { silentError: true });
+      if (d.expired) return;
+      if (!d.ok) {
+        if (listEl) listEl.innerHTML = `<div style="color:#f87171;">No se pudo cargar el historial.</div>`;
+        return;
+      }
+      renderFeedbackHistory(d);
+    }
+
+    function renderFeedbackHistory(d) {
+      const stgEl = document.getElementById('fbStagingBox');
+      const listEl = document.getElementById('fbHistList');
+      const stg = d.staging || {};
+      const cfg = d.deploy_config || {};
+      if (stgEl) {
+        if (stg.ready) {
+          const meta = stg.meta || {};
+          const filesTxt = [stg.has_index ? 'index.html (GitHub Pages)' : '', stg.has_codigo ? 'Codigo.gs (Apps Script API)' : ''].filter(Boolean).join(' + ');
+          const warnCfg = (!cfg.has_github_token && stg.has_index)
+            ? `<div style="color:#fbbf24;font-size:.73rem;">⚠️ Falta configurar <code>GITHUB_TOKEN</code> en Propiedades del Script.</div>`
+            : '';
+          stgEl.innerHTML = `
+            <div class="fb-staging-card">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+                <strong style="color:#6ee7b7;font-size:.88rem;">🚀 Nueva versión lista en staging ${meta.version ? '(' + escapeHtml(meta.version) + ')' : ''}</strong>
+                <span class="fb-status-pill fb-st-propuesta_lista">${escapeHtml(filesTxt)}</span>
+              </div>
+              ${meta.resumen ? `<div style="color:#e2e8f0;">${escapeHtml(meta.resumen)}</div>` : ''}
+              ${warnCfg}
+              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:2px;">
+                <button type="button" class="btn-action btn-ai" style="flex:1;" onclick="publishStagingRelease(this)">🚀 Aprobar y publicar ahora</button>
+                <button type="button" class="btn-action btn-danger-soft" onclick="discardStagingRelease(this)">✕ Descartar</button>
+              </div>
+            </div>`;
+        } else {
+          stgEl.innerHTML = `<div style="font-size:.75rem;color:var(--muted);margin-bottom:10px;padding:8px 10px;border-radius:10px;border:1px dashed var(--border);">Sin versiones pendientes en <b>staging/</b>. Próxima revisión automática: hoy 8:00 p. m.</div>`;
+        }
+      }
+
+      const items = Array.isArray(d.items) ? d.items : [];
+      if (!items.length) {
+        if (listEl) listEl.innerHTML = `<div style="color:var(--muted);text-align:center;padding:14px;">Aún no has registrado errores o mejoras.</div>`;
+        return;
+      }
+      if (listEl) {
+        listEl.innerHTML = items.map(it => {
+          const st = String(it.estado || 'pendiente').toLowerCase();
+          const icon = it.tipo === 'error' ? '🐛' : (it.tipo === 'sugerencia' ? '💡' : '✨');
+          return `<div class="fb-item-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+              <div><strong>${icon} ${escapeHtml(it.id || '')}</strong> · <span style="color:#94a3b8;">${escapeHtml(it.modulo || '')}</span></div>
+              <span class="fb-status-pill fb-st-${escapeHtml(st)}">${escapeHtml(st.replace('_', ' '))}</span>
+            </div>
+            <div style="margin-top:5px;color:#e2e8f0;">${escapeHtml(it.descripcion || '')}</div>
+            ${it.captura_url ? `<div style="margin-top:4px;"><a href="${escapeHtml(it.captura_url)}" target="_blank" rel="noopener noreferrer" style="color:#38bdf8;font-size:.74rem;">📎 Ver captura en Drive</a></div>` : ''}
+            ${it.diagnostico_y_solucion ? `<div style="margin-top:6px;padding:6px 8px;border-radius:8px;background:rgba(16,185,129,.09);border:1px solid rgba(16,185,129,.25);color:#a7f3d0;font-size:.75rem;"><strong>Solución${it.version_resuelta ? ' (' + escapeHtml(it.version_resuelta) + ')' : ''}:</strong> ${escapeHtml(it.diagnostico_y_solucion)}</div>` : ''}
+            <div style="font-size:.69rem;color:var(--muted);margin-top:5px;">${escapeHtml(it.fecha_hora || '')} · Prioridad: ${escapeHtml(it.prioridad || 'media')}${it.fecha_resolucion ? ' · Resuelto: ' + escapeHtml(it.fecha_resolucion) : ''}</div>
+          </div>`;
+        }).join('');
+      }
+    }
+
+    async function publishStagingRelease(btn) {
+      const ok = await showAppConfirm(
+        '¿Publicar nueva versión a producción?',
+        'Se guardará respaldo automático en Drive, se actualizará GitHub Pages (index.html) y/o Apps Script (Codigo.gs), y se marcarán los reportes como solucionados.',
+        '🚀 Sí, publicar',
+        false
+      );
+      if (!ok) return;
+      setBtnLoading(btn, true, 'Publicando...');
+      try {
+        const d = await postApi({ action: 'publish_staging_release' });
+        if (d.expired) return;
+        if (d.ok) {
+          const r = d.deploy_result || {};
+          const parts = [];
+          if (r.github) parts.push(`GitHub commit ${r.github.commit_sha}`);
+          if (r.apps_script) parts.push(`Apps Script v${r.apps_script.version_number}${r.apps_script.deployment_updated ? ' (desplegado)' : ''}`);
+          showToast(`🚀 Publicado: ${parts.join(' · ') || 'OK'}`, 4500);
+          if (lastDashboard && d.feedback_summary) {
+            lastDashboard.feedback_summary = d.feedback_summary;
+            updateFeedbackBadgeDot(lastDashboard);
+          }
+          renderFeedbackHistory(d);
+        }
+      } finally {
+        setBtnLoading(btn, false);
+      }
+    }
+
+    async function discardStagingRelease(btn) {
+      const ok = await showAppConfirm(
+        '¿Descartar esta versión en staging?',
+        'Se limpiarán los archivos de staging/ y los reportes propuestos se marcarán como descartados.',
+        'Sí, descartar',
+        true
+      );
+      if (!ok) return;
+      setBtnLoading(btn, true, '...');
+      try {
+        const d = await postApi({ action: 'discard_staging_release', reopen: false });
+        if (d.expired) return;
+        if (d.ok) {
+          showToast('Versión de staging descartada');
+          if (lastDashboard && d.feedback_summary) {
+            lastDashboard.feedback_summary = d.feedback_summary;
+            updateFeedbackBadgeDot(lastDashboard);
+          }
+          renderFeedbackHistory(d);
+        }
+      } finally {
+        setBtnLoading(btn, false);
+      }
     }
 
   </script>
