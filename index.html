@@ -876,7 +876,7 @@
     </div>
   </div>
 
-  <div id="appConfirmPopup" class="popup-backdrop hidden" onclick="if (event.target === this) resolveAppConfirm(false)">
+  <div id="appConfirmPopup" class="popup-backdrop hidden" style="z-index:10020;" onclick="if (event.target === this) resolveAppConfirm(false)">
     <div class="popup-box" style="height:auto;max-width:400px;">
       <div class="popup-head">
         <strong id="appConfirmTitle">Confirmar acción</strong>
@@ -892,58 +892,70 @@
     </div>
   </div>
 
-  <!-- V15: Feedback & Cloud Deploy Modal -->
-  <div id="feedbackPopup" class="modal hidden" onclick="if(event.target===this)closeFeedbackModal()">
-    <div class="modal-card" style="max-width:560px;max-height:88vh;overflow-y:auto;">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+  <!-- V15.1: Feedback & Cloud Deploy Near-Fullscreen Popup -->
+  <div id="feedbackPopup" class="popup-backdrop hidden" style="z-index:9999;padding:12px;" onclick="if(event.target===this)closeFeedbackModal()">
+    <div class="popup-box" style="position:relative;width:min(96vw,760px);height:min(92vh,840px);max-width:760px;max-height:92vh;display:flex;flex-direction:column;overflow:hidden;">
+      <div id="fbDeployOverlay" class="hidden" style="position:absolute;inset:0;z-index:30;background:rgba(2,6,23,.94);backdrop-filter:blur(6px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:28px;text-align:center;">
+        <div id="fbDeploySpinner" class="spinner-lg"></div>
+        <div id="fbDeployTitle" style="font-size:1.05rem;font-weight:800;color:#f8fafc;">Publicando en la nube...</div>
+        <div id="fbDeployDetail" style="font-size:.84rem;color:#cbd5e1;max-width:440px;line-height:1.5;">Respaldando versión anterior y subiendo cambios...</div>
+        <div id="fbDeployProgressBar" style="width:min(320px,80%);height:6px;border-radius:999px;background:rgba(148,163,184,.2);overflow:hidden;">
+          <div id="fbDeployProgressFill" style="width:25%;height:100%;background:linear-gradient(90deg,#10b981,#38bdf8);transition:width .4s ease;"></div>
+        </div>
+        <button type="button" id="fbDeployReloadBtn" class="btn-action btn-ai hidden" style="margin-top:6px;padding:10px 18px;" onclick="forceCleanAppReload()">🔄 Recargar Coach Guti AI ahora</button>
+      </div>
+      <div class="popup-head">
         <div>
-          <h3 style="margin:0;font-size:1rem;">🐛 Feedback y Publicación en la Nube</h3>
-          <div id="fbVersionSub" style="font-size:.73rem;color:var(--muted);margin-top:2px;">Versión actual: v15.0 · Revisión automática diaria 8:00 p. m.</div>
+          <strong style="font-size:1rem;">🐛 Feedback y Publicación en la Nube</strong>
+          <div id="fbVersionSub" style="font-size:.73rem;color:var(--muted);margin-top:2px;">Versión actual: v15.2 · Revisión automática diaria 8:00 p. m.</div>
         </div>
-        <button class="btn-action" onclick="closeFeedbackModal()">×</button>
+        <button class="btn-action" style="padding:4px 10px;font-size:.9rem;" onclick="closeFeedbackModal()">×</button>
       </div>
 
-      <div style="display:flex;gap:6px;margin-bottom:12px;">
-        <button type="button" id="fbTabNew" class="btn-action btn-ai" style="flex:1;" onclick="setFeedbackTab('new')">+ Nuevo reporte</button>
-        <button type="button" id="fbTabHist" class="btn-action" style="flex:1;" onclick="setFeedbackTab('history')">📋 Historial y Publicar</button>
-      </div>
-
-      <div id="fbPanelNew">
-        <div style="font-size:.75rem;color:var(--muted);font-weight:700;">Tipo de reporte</div>
-        <div class="fb-chip-row" id="fbTypeRow">
-          <button type="button" class="fb-chip active" data-val="error" onclick="selectFbChip('type','error',this)">🐛 Error / Bug</button>
-          <button type="button" class="fb-chip" data-val="mejora" onclick="selectFbChip('type','mejora',this)">✨ Mejora</button>
-          <button type="button" class="fb-chip" data-val="sugerencia" onclick="selectFbChip('type','sugerencia',this)">💡 Sugerencia</button>
+      <div class="popup-body" style="flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:12px;">
+        <div style="display:flex;gap:8px;">
+          <button type="button" id="fbTabNew" class="btn-action btn-ai" style="flex:1;padding:10px;" onclick="setFeedbackTab('new')">+ Nuevo reporte</button>
+          <button type="button" id="fbTabHist" class="btn-action" style="flex:1;padding:10px;" onclick="setFeedbackTab('history')">📋 Historial y Publicar</button>
         </div>
 
-        <div style="font-size:.75rem;color:var(--muted);font-weight:700;">Prioridad</div>
-        <div class="fb-chip-row" id="fbPrioRow">
-          <button type="button" class="fb-chip" data-val="alta" onclick="selectFbChip('prio','alta',this)">🔴 Alta</button>
-          <button type="button" class="fb-chip active" data-val="media" onclick="selectFbChip('prio','media',this)">🟡 Media</button>
-          <button type="button" class="fb-chip" data-val="baja" onclick="selectFbChip('prio','baja',this)">🟢 Baja</button>
+        <div id="fbPanelNew" style="display:flex;flex-direction:column;gap:8px;flex:1;">
+          <div style="font-size:.76rem;color:var(--muted);font-weight:700;">Tipo de reporte</div>
+          <div class="fb-chip-row" id="fbTypeRow" style="margin:0 0 4px;">
+            <button type="button" class="fb-chip active" data-val="error" onclick="selectFbChip('type','error',this)">🐛 Error / Bug</button>
+            <button type="button" class="fb-chip" data-val="mejora" onclick="selectFbChip('type','mejora',this)">✨ Mejora</button>
+            <button type="button" class="fb-chip" data-val="sugerencia" onclick="selectFbChip('type','sugerencia',this)">💡 Sugerencia</button>
+          </div>
+
+          <div style="font-size:.76rem;color:var(--muted);font-weight:700;">Prioridad</div>
+          <div class="fb-chip-row" id="fbPrioRow" style="margin:0 0 4px;">
+            <button type="button" class="fb-chip" data-val="alta" onclick="selectFbChip('prio','alta',this)">🔴 Alta</button>
+            <button type="button" class="fb-chip active" data-val="media" onclick="selectFbChip('prio','media',this)">🟡 Media</button>
+            <button type="button" class="fb-chip" data-val="baja" onclick="selectFbChip('prio','baja',this)">🟢 Baja</button>
+          </div>
+
+          <label style="font-size:.76rem;color:var(--muted);font-weight:700;">Módulo / Pantalla (detectado automáticamente)</label>
+          <input id="fbModuleInput" class="input" type="text" placeholder="Ej. Plan · Mañana" />
+
+          <label style="font-size:.76rem;color:var(--muted);font-weight:700;">Describe el error, ajuste o mejora</label>
+          <textarea id="fbDescInput" class="input" rows="6" style="min-height:140px;resize:vertical;" placeholder="Ej. En el plan de mañana me repitió press inclinado o quiero agregar un botón para..."></textarea>
+
+          <label style="font-size:.76rem;color:var(--muted);font-weight:700;">Captura de pantalla (opcional — se guarda en Drive)</label>
+          <input id="fbFileInput" type="file" accept="image/*" style="font-size:.8rem;color:var(--muted);width:100%;padding:8px;border-radius:10px;border:1px dashed var(--border);background:rgba(15,23,42,.5);" />
+
+          <button type="button" id="btnSubmitFb" class="btn-action btn-ai full-width" style="padding:12px;font-size:.9rem;margin-top:auto;" onclick="submitFeedbackReport(this)">Guardar reporte en Sheets</button>
         </div>
 
-        <label style="font-size:.75rem;color:var(--muted);display:block;margin-bottom:4px;">Módulo / Pantalla (detectado automáticamente)</label>
-        <input id="fbModuleInput" class="input" type="text" placeholder="Ej. Plan · Mañana" style="margin-bottom:10px;" />
-
-        <label style="font-size:.75rem;color:var(--muted);display:block;margin-bottom:4px;">Describe el error, ajuste o mejora</label>
-        <textarea id="fbDescInput" class="input" rows="4" placeholder="Ej. En el plan de mañana me repitió press inclinado o quiero agregar un botón para..." style="margin-bottom:10px;"></textarea>
-
-        <label style="font-size:.75rem;color:var(--muted);display:block;margin-bottom:4px;">Captura de pantalla (opcional — se guarda en Drive)</label>
-        <input id="fbFileInput" type="file" accept="image/*" style="font-size:.78rem;color:var(--muted);margin-bottom:12px;width:100%;" />
-
-        <button type="button" id="btnSubmitFb" class="btn-action btn-ai full-width" onclick="submitFeedbackReport(this)">Guardar reporte en Sheets</button>
-      </div>
-
-      <div id="fbPanelHist" class="hidden">
-        <div id="fbStagingBox"></div>
-        <div id="fbHistList" style="margin-top:6px;">Cargando historial...</div>
+        <div id="fbPanelHist" class="hidden" style="flex:1;">
+          <div id="fbStagingBox"></div>
+          <div id="fbHistList" style="margin-top:6px;">Cargando historial...</div>
+        </div>
       </div>
     </div>
   </div>
 
   <script>
     const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbzx8k-08F4Tx5R9iBBdcQn3j9nxTtd1X00_PJG1WgBuUKLLPHzy6KrJ7cKHoOZrjcfR/exec';
+    const APP_BUILD_ID = 'v15.2';
     const GOOGLE_CLIENT_ID = '25632641405-j85j7vp74sfoo8kf2d2u30s32m3g7ucs.apps.googleusercontent.com';
     const SESSION_STORAGE_KEY = 'coach_guti_session_v1';
     const TIMER_STORAGE_KEY = 'coach_timers_v2';
@@ -3020,8 +3032,111 @@
       document.getElementById('feedbackPopup')?.classList.remove('hidden');
     }
 
+    let fbDeployInProgress = false;
+
     function closeFeedbackModal() {
+      if (fbDeployInProgress) return;
       document.getElementById('feedbackPopup')?.classList.add('hidden');
+    }
+
+    function setFbDeployOverlay(show, title = '', detail = '', pct = 25, showReloadBtn = false, doneIcon = false) {
+      const ov = document.getElementById('fbDeployOverlay');
+      if (!ov) return;
+      ov.classList.toggle('hidden', !show);
+      if (!show) return;
+      const sp = document.getElementById('fbDeploySpinner');
+      const tEl = document.getElementById('fbDeployTitle');
+      const dEl = document.getElementById('fbDeployDetail');
+      const fEl = document.getElementById('fbDeployProgressFill');
+      const rBtn = document.getElementById('fbDeployReloadBtn');
+      if (sp) {
+        if (doneIcon) {
+          sp.className = '';
+          sp.style.cssText = 'font-size:2.4rem;line-height:1;';
+          sp.textContent = '✅';
+        } else {
+          sp.className = 'spinner-lg';
+          sp.style.cssText = '';
+          sp.textContent = '';
+        }
+      }
+      if (tEl) tEl.textContent = title;
+      if (dEl) dEl.textContent = detail;
+      if (fEl) fEl.style.width = `${Math.max(5, Math.min(100, pct))}%`;
+      if (rBtn) rBtn.classList.toggle('hidden', !showReloadBtn);
+    }
+
+    function forceCleanAppReload() {
+      try {
+        const u = new URL(window.location.href);
+        u.searchParams.set('v', String(Date.now()));
+        window.location.replace(u.toString());
+      } catch (e) {
+        window.location.reload();
+      }
+    }
+
+    async function fetchLivePageHtmlNoCache() {
+      try {
+        const base = window.location.origin + window.location.pathname;
+        const res = await fetch(`${base}?_gh_check=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) return '';
+        return await res.text();
+      } catch (e) {
+        return '';
+      }
+    }
+
+    async function waitForGitHubPagesAndReload(baselineHtml, commitSha) {
+      const startedAt = Date.now();
+      const maxWaitMs = 150000; // 2.5 min max
+      const pollMs = 4000;
+      const baseMatch = baselineHtml.match(/APP_BUILD_ID\s*=\s*['"]([^'"]+)['"]/);
+      const baseBuildId = baseMatch ? baseMatch[1] : APP_BUILD_ID;
+
+      while (Date.now() - startedAt < maxWaitMs) {
+        const elapsedSec = Math.round((Date.now() - startedAt) / 1000);
+        const pct = Math.min(92, 45 + Math.round((elapsedSec / 90) * 47));
+        setFbDeployOverlay(
+          true,
+          'Paso 2/3 · Esperando publicación en GitHub Pages...',
+          `Commit ${commitSha || 'OK'} subido. Verificando automáticamente cada 4s si la nueva versión ya está en línea (${elapsedSec}s)...`,
+          pct,
+          elapsedSec >= 20,
+          false
+        );
+        await new Promise(r => setTimeout(r, pollMs));
+        const liveHtml = await fetchLivePageHtmlNoCache();
+        if (!liveHtml) continue;
+        const liveMatch = liveHtml.match(/APP_BUILD_ID\s*=\s*['"]([^'"]+)['"]/);
+        const liveBuildId = liveMatch ? liveMatch[1] : '';
+        const buildChanged = Boolean(liveBuildId && liveBuildId !== baseBuildId);
+        const contentChanged = Boolean(baselineHtml && liveHtml.length > 1000 && liveHtml !== baselineHtml);
+        if (buildChanged || contentChanged) {
+          setFbDeployOverlay(
+            true,
+            'Paso 3/3 · ¡Nueva versión en línea!',
+            `GitHub Pages ya publicó ${liveBuildId || 'la actualización'}. Recargando Coach Guti AI automáticamente...`,
+            100,
+            false,
+            true
+          );
+          await new Promise(r => setTimeout(r, 900));
+          forceCleanAppReload();
+          return true;
+        }
+      }
+
+      setFbDeployOverlay(
+        true,
+        'Publicado en GitHub (esperando propagación)',
+        'El cambio ya quedó guardado en GitHub, pero GitHub Pages está tardando un poco más en refrescar la caché. Puedes recargar ahora.',
+        96,
+        true,
+        true
+      );
+      fbDeployInProgress = false;
+      return false;
     }
 
     async function submitFeedbackReport(btn) {
@@ -3033,10 +3148,10 @@
         nutri_day: nutriViewDay,
         plan_day: planViewDay,
         enfoque_hoy: lastDashboard?.plan_activo?.hoy?.enfoque || '',
-        version: lastDashboard?.app_version || 'v15.0'
+        version: APP_BUILD_ID
       });
 
-      setBtnLoading(btn, true, 'Guardando...');
+      setBtnLoading(btn, true);
       try {
         let attachments = [];
         const fInp = document.getElementById('fbFileInput');
@@ -3050,7 +3165,7 @@
           modulo: modulo,
           descripcion: desc,
           contexto_tecnico: ctx,
-          version_app: lastDashboard?.app_version || 'v15.0',
+          version_app: APP_BUILD_ID,
           attachments: attachments
         });
         if (d.expired) return;
@@ -3136,43 +3251,72 @@
     }
 
     async function publishStagingRelease(btn) {
-      const ok = await showAppConfirm(
-        '¿Publicar nueva versión a producción?',
-        'Se guardará respaldo automático en Drive, se actualizará GitHub Pages (index.html) y/o Apps Script (Codigo.gs), y se marcarán los reportes como solucionados.',
-        '🚀 Sí, publicar',
-        false
+      const ok = await appConfirmAsync(
+        'Se guardará respaldo automático en Drive, se actualizará GitHub Pages (index.html) y/o Apps Script (Codigo.gs), y la app se recargará sola apenas quede en línea.',
+        '🚀 ¿Publicar nueva versión a producción?'
       );
       if (!ok) return;
-      setBtnLoading(btn, true, 'Publicando...');
+      fbDeployInProgress = true;
+      setBtnLoading(btn, true);
+      setFbDeployOverlay(
+        true,
+        'Paso 1/3 · Publicando en la nube...',
+        'Creando respaldo en Drive y subiendo cambios a GitHub / Apps Script...',
+        22,
+        false,
+        false
+      );
       try {
+        const baselineHtml = await fetchLivePageHtmlNoCache();
         const d = await postApi({ action: 'publish_staging_release' });
-        if (d.expired) return;
-        if (d.ok) {
-          const r = d.deploy_result || {};
-          const parts = [];
-          if (r.github) parts.push(`GitHub commit ${r.github.commit_sha}`);
-          if (r.apps_script) parts.push(`Apps Script v${r.apps_script.version_number}${r.apps_script.deployment_updated ? ' (desplegado)' : ''}`);
-          showToast(`🚀 Publicado: ${parts.join(' · ') || 'OK'}`, 4500);
-          if (lastDashboard && d.feedback_summary) {
-            lastDashboard.feedback_summary = d.feedback_summary;
-            updateFeedbackBadgeDot(lastDashboard);
-          }
-          renderFeedbackHistory(d);
+        if (d.expired) {
+          fbDeployInProgress = false;
+          setFbDeployOverlay(false);
+          return;
         }
+        if (!d.ok) {
+          fbDeployInProgress = false;
+          setFbDeployOverlay(false);
+          showToast(`Error al publicar: ${d.error || 'revisa permisos en Apps Script / GitHub'}`, 5500);
+          return;
+        }
+        const r = d.deploy_result || {};
+        if (lastDashboard && d.feedback_summary) {
+          lastDashboard.feedback_summary = d.feedback_summary;
+          updateFeedbackBadgeDot(lastDashboard);
+        }
+        renderFeedbackHistory(d);
+
+        if (r.github) {
+          await waitForGitHubPagesAndReload(baselineHtml, r.github.commit_sha || '');
+        } else {
+          setFbDeployOverlay(
+            true,
+            '✅ Backend actualizado en Apps Script',
+            `Versión ${r.apps_script?.version_number || ''} desplegada correctamente. Recargando Coach Guti AI...`,
+            100,
+            false,
+            true
+          );
+          await new Promise(r => setTimeout(r, 1100));
+          forceCleanAppReload();
+        }
+      } catch (err) {
+        fbDeployInProgress = false;
+        setFbDeployOverlay(false);
+        showToast(`Error de red al publicar: ${err?.message || err}`, 5000);
       } finally {
         setBtnLoading(btn, false);
       }
     }
 
     async function discardStagingRelease(btn) {
-      const ok = await showAppConfirm(
-        '¿Descartar esta versión en staging?',
+      const ok = await appConfirmAsync(
         'Se limpiarán los archivos de staging/ y los reportes propuestos se marcarán como descartados.',
-        'Sí, descartar',
-        true
+        '¿Descartar esta versión en staging?'
       );
       if (!ok) return;
-      setBtnLoading(btn, true, '...');
+      setBtnLoading(btn, true);
       try {
         const d = await postApi({ action: 'discard_staging_release', reopen: false });
         if (d.expired) return;
