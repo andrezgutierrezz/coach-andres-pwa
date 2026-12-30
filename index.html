@@ -284,13 +284,25 @@
     .big-timer-btn.close-full { grid-column:1 / -1; background:#162032; color:#cbd5e1; }
     #searchPopup { z-index:1200 !important; padding:0 !important; background:#090d16 !important; }
     #searchPopup .popup-box { width:100vw !important; max-width:100vw !important; height:100dvh !important; max-height:100dvh !important; border-radius:0 !important; border:none !important; background:#090d16 !important; padding-top:env(safe-area-inset-top, 0px); padding-bottom:env(safe-area-inset-bottom, 0px); display:flex; flex-direction:column; }
-    #searchPopup .popup-head { padding:10px 14px; background:#0f172a; border-bottom:1px solid var(--border); flex-shrink:0; }
-    #searchPopup .guide-stage { flex:1; min-height:0; padding:6px; background:#090d16; display:flex; align-items:center; justify-content:center; overflow:auto; }
-    #searchPopup .guide-img { width:100%; height:100%; max-width:100%; max-height:100%; aspect-ratio:auto; object-fit:contain; border-radius:10px; display:block; }
+    #searchPopup .popup-head { padding:7px 12px; background:#0f172a; border-bottom:1px solid var(--border); flex-shrink:0; }
+    #searchPopup .guide-stage { flex:1; min-height:0; padding:0; background:#090d16; display:block; overflow:auto; -webkit-overflow-scrolling:touch; text-align:center; }
+    #searchPopup .guide-img { width:100%; height:auto; max-width:none; max-height:none; aspect-ratio:auto; object-fit:contain; border-radius:0; display:block; margin:0 auto; transition:width .18s ease; cursor:zoom-in; }
+    #searchPopup .guide-img.zoomed { width:165%; max-width:none; cursor:zoom-out; }
+    #searchPopup .guide-foot { padding:7px 10px; background:var(--card-inner); display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:nowrap; border-top:1px solid var(--border); flex-shrink:0; }
+    #searchPopup .guide-foot .btn-action { padding:7px 10px; font-size:.76rem; white-space:nowrap; }
     @media (min-width: 768px) {
       #searchPopup { padding:16px !important; background:rgba(2,6,23,.92) !important; }
-      #searchPopup .popup-box { width:min(94vw, 760px) !important; max-width:760px !important; height:94vh !important; max-height:94vh !important; border-radius:18px !important; border:1px solid var(--border) !important; padding-top:0; padding-bottom:0; }
+      #searchPopup .popup-box { width:min(94vw, 820px) !important; max-width:820px !important; height:94vh !important; max-height:94vh !important; border-radius:18px !important; border:1px solid var(--border) !important; padding-top:0; padding-bottom:0; }
+      #searchPopup .guide-stage { padding:8px; display:flex; align-items:center; justify-content:center; }
+      #searchPopup .guide-img { width:auto; height:100%; max-width:100%; max-height:100%; border-radius:10px; }
+      #searchPopup .guide-img.zoomed { width:150%; height:auto; max-width:none; max-height:none; }
     }
+    #modalForm.popup-backdrop { z-index:1060; padding:12px; }
+    #modalForm .meal-reg-box { width:100%; max-width:520px; max-height:90dvh; display:flex; flex-direction:column; border:1px solid rgba(16,185,129,.42); box-shadow:0 24px 60px rgba(0,0,0,.65); }
+    #modalForm .meal-reg-body { padding:14px 16px 16px; overflow-y:auto; -webkit-overflow-scrolling:touch; display:flex; flex-direction:column; gap:10px; }
+    #modalForm .meal-reg-body label { margin:0 0 4px; display:block; font-size:.75rem; font-weight:700; color:#cbd5e1; }
+    #modalForm .meal-reg-row { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    @media (max-width: 480px) { #modalForm .meal-reg-row { grid-template-columns:1fr; } }
     .guide-stage { flex:1; overflow-y:auto; padding:12px; background:#090d16; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; min-height:360px; }
     .guide-img { width:100%; max-width:440px; aspect-ratio:4/5; object-fit:contain; border-radius:14px; border:1px solid #1f2937; background:#090d16; box-shadow:0 12px 32px rgba(0,0,0,.55); }
   </style>
@@ -345,25 +357,43 @@
       <button class="tab" onclick="showTab('chat', this)">Chat AI</button>
     </div>
 
-    <div id="modalForm" class="card hidden" style="border-color:var(--blue-light);">
-      <div class="card-header">
-        <h2 class="card-title" id="formTitle">Registrar comida</h2>
-        <button class="btn-action" onclick="document.getElementById('modalForm').classList.add('hidden')">×</button>
+    <div id="modalForm" class="popup-backdrop hidden" onclick="if (event.target === this) closeMealForm()">
+      <div class="popup-box meal-reg-box">
+        <div class="popup-head" style="background:linear-gradient(135deg,rgba(5,150,105,.22),rgba(15,23,42,.95));">
+          <div>
+            <strong id="formTitle" style="font-size:1rem;color:#f8fafc;">🍽️ Registrar comida</strong>
+            <div style="font-size:.72rem;color:#34d399;margin-top:2px;">Analiza texto y fotos juntas · Ajusta tu saldo del día</div>
+          </div>
+          <button type="button" class="btn-action" style="padding:4px 10px;font-size:.95rem;" onclick="closeMealForm()">×</button>
+        </div>
+        <div class="meal-reg-body">
+          <div class="meal-reg-row">
+            <div>
+              <label for="momento">Momento</label>
+              <select id="momento">
+                <option value="pre_entreno">Pre-entreno (5:20–5:30 a. m.)</option>
+                <option value="desayuno">Desayuno (7:30–8:00 a. m.)</option>
+                <option value="almuerzo">Almuerzo (12:30–1:30 p. m.)</option>
+                <option value="snack">Snack (4:00–4:30 p. m.)</option>
+                <option value="cena">Cena (7:00–7:45 p. m.)</option>
+              </select>
+            </div>
+            <div>
+              <label for="mealDateOpt">Fecha/hora (opcional)</label>
+              <input id="mealDateOpt" type="datetime-local" />
+            </div>
+          </div>
+          <div>
+            <label for="note">Detalle de la comida</label>
+            <textarea id="note" rows="3" placeholder="Ej: 180 g pechuga + 120 g arroz o fotos de etiquetas nutricionales"></textarea>
+          </div>
+          <div>
+            <label class="upload-trigger"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg><span>Subir o tomar fotos de la comida (no se guardan)</span><input id="photo" class="file-input-hidden" type="file" accept="image/*" multiple /></label>
+            <div id="photoQueue" class="file-chips"></div>
+          </div>
+          <button type="button" class="btn-action btn-accent full-width" style="margin-top:4px;padding:12px;font-size:.9rem;" onclick="submitMealEventWithLoader(this)"><span>✨ Analizar y guardar comida</span></button>
+        </div>
       </div>
-      <label>Momento</label>
-      <select id="momento">
-        <option value="pre_entreno">Pre-entreno (5:20–5:30 a. m.)</option>
-        <option value="desayuno">Desayuno (7:30–8:00 a. m.)</option>
-        <option value="almuerzo">Almuerzo (12:30–1:30 p. m.)</option>
-        <option value="snack">Snack (4:00–4:30 p. m.)</option>
-        <option value="cena">Cena (7:00–7:45 p. m.)</option>
-      </select>
-      <label>Fecha/hora (opcional, retroactivo)</label>
-      <input id="mealDateOpt" type="datetime-local" />
-      <label>Detalle</label><textarea id="note" placeholder="Ej: 180 g pechuga + 120 g arroz o fotos de etiquetas"></textarea>
-      <label class="upload-trigger"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg><span>Subir o tomar fotos de la comida (no se guardan)</span><input id="photo" class="file-input-hidden" type="file" accept="image/*" multiple /></label>
-      <div id="photoQueue" class="file-chips"></div>
-      <button class="btn-action btn-accent full-width" style="margin-top:10px;" onclick="submitMealEventWithLoader(this)"><span>Analizar juntas y guardar</span></button>
     </div>
 
     <div class="card hidden" id="outCard"><pre id="out"></pre></div>
@@ -695,12 +725,13 @@
           <div id="guideLoaderMsg" style="font-size:.86rem;font-weight:700;color:#f8fafc;">Cargando ficha técnica...</div>
           <div style="font-size:.74rem;color:var(--muted);max-width:300px;">Si es un ejercicio nuevo, se genera una sola vez y queda guardado en tu Drive para siempre.</div>
         </div>
-        <img id="exGuideImg" class="guide-img hidden" alt="Ficha técnica del ejercicio" />
-        <div id="guideErrorBox" class="hidden" style="padding:16px;border-radius:12px;background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.35);color:#fde68a;font-size:.8rem;text-align:center;max-width:360px;"></div>
+        <img id="exGuideImg" class="guide-img hidden" alt="Ficha técnica del ejercicio" onclick="toggleGuideZoom()" />
+        <div id="guideErrorBox" class="hidden" style="padding:16px;border-radius:12px;background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.35);color:#fde68a;font-size:.8rem;text-align:center;max-width:360px;margin:20px auto;"></div>
       </div>
-      <div style="padding:10px 12px;background:var(--card-inner);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;border-top:1px solid var(--border);">
-        <button type="button" id="btnRegenGuide" class="btn-action" onclick="regenerateCurrentExerciseGuide()">↻ Regenerar ficha</button>
-        <a id="popupFallbackLink" class="btn-action btn-ai" href="#" target="_blank" rel="noopener noreferrer">Google Imágenes ↗</a>
+      <div class="guide-foot">
+        <button type="button" id="btnZoomGuide" class="btn-action btn-accent" onclick="toggleGuideZoom()">🔍 Ampliar</button>
+        <button type="button" id="btnRegenGuide" class="btn-action" onclick="regenerateCurrentExerciseGuide()">↻ Regenerar</button>
+        <a id="popupFallbackLink" class="btn-action btn-ai" href="#" target="_blank" rel="noopener noreferrer">Imágenes ↗</a>
       </div>
     </div>
   </div>
@@ -1034,7 +1065,7 @@
 
   <script>
     const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbzx8k-08F4Tx5R9iBBdcQn3j9nxTtd1X00_PJG1WgBuUKLLPHzy6KrJ7cKHoOZrjcfR/exec';
-    const APP_BUILD_ID = 'v15.4';
+    const APP_BUILD_ID = 'v15.5';
     const GOOGLE_CLIENT_ID = '25632641405-j85j7vp74sfoo8kf2d2u30s32m3g7ucs.apps.googleusercontent.com';
     const SESSION_STORAGE_KEY = 'coach_guti_session_v1';
     const TIMER_STORAGE_KEY = 'coach_timers_v2';
@@ -1549,8 +1580,17 @@
     function regenerateCurrentExerciseGuide() {
       if (currentGuideExerciseIdx !== null) loadExerciseGuideForIdx(currentGuideExerciseIdx, true);
     }
+    function toggleGuideZoom(forceOff) {
+      const img = document.getElementById('exGuideImg');
+      const btn = document.getElementById('btnZoomGuide');
+      if (!img) return;
+      const zoomed = forceOff ? false : !img.classList.contains('zoomed');
+      img.classList.toggle('zoomed', zoomed);
+      if (btn) btn.textContent = zoomed ? '🔍 Ajustar' : '🔍 Ampliar';
+    }
     function closeSearchPopup() {
       currentGuideReqSeq++;
+      toggleGuideZoom(true);
       document.getElementById('searchPopup').classList.add('hidden');
     }
     const mealPlanRecipeCache = {};
@@ -1678,7 +1718,17 @@
     }
     function closeMealPopup() { document.getElementById('mealPopup').classList.add('hidden'); }
     function registerFromMealPopup() { const s = currentMealSlot; closeMealPopup(); openMealForm(); if (s) document.getElementById('momento').value = s; }
-    function openMealForm() { showTab('resumen', document.querySelectorAll('.tab')[0]); const m = document.getElementById('modalForm'); m.classList.remove('hidden'); m.scrollIntoView({ behavior: 'smooth' }); }
+    function openMealForm() {
+      const m = document.getElementById('modalForm');
+      const sel = document.getElementById('momento');
+      if (sel) {
+        const h = new Date().getHours();
+        sel.value = h < 6 ? 'pre_entreno' : (h < 11 ? 'desayuno' : (h < 15 ? 'almuerzo' : (h < 18 ? 'snack' : 'cena')));
+      }
+      m.classList.remove('hidden');
+      setTimeout(() => { try { document.getElementById('note')?.focus(); } catch (e) {} }, 60);
+    }
+    function closeMealForm() { document.getElementById('modalForm')?.classList.add('hidden'); }
     function openModifyModal() { document.getElementById('modifyBox').classList.toggle('hidden'); }
     function toggleWeek() { const el = document.getElementById('planWeekCards'), h = el.classList.toggle('hidden'); document.getElementById('toggleWeekBtn').textContent = h ? 'Ver resto de la semana' : 'Ocultar resto de la semana'; }
 
@@ -2469,8 +2519,12 @@
               ? `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(uCoords.lat + ',' + uCoords.lon)}&destination=${encodeURIComponent(destQuery)}&travelmode=walking`
               : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(destQuery)}`;
             const walkMin = o.tiempo_caminando_min ? `🚶 ~${escapeHtml(String(o.tiempo_caminando_min))} min caminando${o.distancia_aprox ? ' (' + escapeHtml(o.distancia_aprox) + ')' : ''}` : '';
-            const macroBadge = (o.kcal_est || o.proteina_g) ? `<span class="slot-badge done" style="font-size:.66rem;">${o.kcal_est ? '~' + o.kcal_est + ' kcal' : ''}${o.proteina_g ? ' · P ' + o.proteina_g + 'g' : ''}</span>` : '';
-            return `<div class="ex-card" style="padding:10px;margin-bottom:8px;"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;flex-wrap:wrap;"><div><strong>${escapeHtml(restName)}</strong>${o.zona_cercania ? ` <span style="font-size:.72rem;color:var(--muted);">· ${escapeHtml(o.zona_cercania)}</span>` : ''}</div>${macroBadge}</div>${walkMin ? `<div style="font-size:.72rem;color:#38bdf8;margin-top:4px;font-weight:700;">${walkMin}</div>` : ''}<div style="font-size:.76rem;color:#cbd5e1;margin-top:4px;">${['pre_entreno','desayuno','almuerzo','snack','cena'].filter(k => o[k]).map(k => `<div><b>${k}:</b> ${escapeHtml(o[k])}</div>`).join('')}</div><div class="fuera-actions"><a class="btn-rappi" href="${rappiUrl}" target="_blank" rel="noopener noreferrer">🛵 Buscar en Rappi</a><a class="btn-maps" href="${mapsUrl}" target="_blank" rel="noopener noreferrer">🗺️ Ir caminando (Maps)</a></div></div>`;
+            const macroParts = [o.kcal_est ? '~' + o.kcal_est + ' kcal' : '', o.proteina_g ? 'P ' + o.proteina_g + 'g' : '', o.carbs_g ? 'C ' + o.carbs_g + 'g' : '', o.grasa_g ? 'G ' + o.grasa_g + 'g' : ''].filter(Boolean);
+            const macroBadge = macroParts.length ? `<span class="slot-badge done" style="font-size:.65rem;">${macroParts.join(' · ')}</span>` : '';
+            const cocinaPill = o.tipo_cocina ? `<span style="display:inline-block;font-size:.65rem;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(56,189,248,.14);color:#7dd3fc;border:1px solid rgba(56,189,248,.3);margin-left:6px;">${escapeHtml(o.tipo_cocina)}</span>` : '';
+            const trucoHtml = o.truco_pedido ? `<div style="font-size:.73rem;color:#fde68a;background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.25);border-radius:8px;padding:6px 8px;margin-top:6px;"><b>🎯 Cómo pedirlo:</b> ${escapeHtml(o.truco_pedido)}</div>` : '';
+            const fitHtml = o.por_que_encaja ? `<div style="font-size:.72rem;color:#94a3b8;margin-top:4px;">${escapeHtml(o.por_que_encaja)}</div>` : '';
+            return `<div class="ex-card" style="padding:10px;margin-bottom:8px;"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;flex-wrap:wrap;"><div><strong>${escapeHtml(restName)}</strong>${cocinaPill}${o.zona_cercania ? `<div style="font-size:.72rem;color:var(--muted);margin-top:2px;">📍 ${escapeHtml(o.zona_cercania)}</div>` : ''}</div>${macroBadge}</div>${walkMin ? `<div style="font-size:.72rem;color:#38bdf8;margin-top:4px;font-weight:700;">${walkMin}</div>` : ''}<div style="font-size:.78rem;color:#e2e8f0;margin-top:5px;">${['pre_entreno','desayuno','almuerzo','snack','cena'].filter(k => o[k]).map(k => `<div><b style="color:#34d399;">${k}:</b> ${escapeHtml(o[k])}</div>`).join('')}</div>${trucoHtml}${fitHtml}<div class="fuera-actions"><a class="btn-rappi" href="${rappiUrl}" target="_blank" rel="noopener noreferrer">🛵 Buscar en Rappi</a><a class="btn-maps" href="${mapsUrl}" target="_blank" rel="noopener noreferrer">🗺️ Ir caminando (Maps)</a></div></div>`;
           }).join('')}</div></details>`
         : '';
       window.__openFueraNextRender = false;
