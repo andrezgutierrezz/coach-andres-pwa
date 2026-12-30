@@ -263,6 +263,27 @@
     .fb-st-solucionado { background: rgba(16,185,129,.16); color: #6ee7b7; border: 1px solid rgba(16,185,129,.4); }
     .fb-st-descartado { background: rgba(148,163,184,.15); color: #cbd5e1; border: 1px solid rgba(148,163,184,.3); }
 
+
+    .ex-card-compact { cursor:pointer; transition:border-color .15s, background .15s, transform .1s; }
+    .ex-card-compact:active { transform:scale(.99); border-color:#38bdf8; }
+    .ex-compact-meta { font-size:.76rem; color:var(--muted); margin-top:3px; display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+    .ex-compact-load { display:inline-flex; align-items:center; gap:4px; padding:2px 8px; border-radius:999px; background:rgba(56,189,248,.12); border:1px solid rgba(56,189,248,.3); color:#bae6fd; font-size:.72rem; font-weight:700; }
+    .ex-compact-done { background:rgba(16,185,129,.14); border-color:rgba(16,185,129,.4); color:#6ee7b7; }
+    .big-timer-backdrop { position:fixed; inset:0; z-index:1200; background:#090d16; display:flex; flex-direction:column; justify-content:space-between; padding:max(20px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom)); text-align:center; }
+    .big-timer-backdrop.hidden { display:none !important; }
+    .big-timer-digits { font-size:clamp(5.2rem, 26vw, 10.5rem); font-weight:900; letter-spacing:-2px; line-height:1; font-variant-numeric:tabular-nums; color:#f8fafc; text-shadow:0 0 36px rgba(56,189,248,.35); margin:auto 0; user-select:none; }
+    .big-timer-digits.warn { color:#fbbf24; text-shadow:0 0 36px rgba(245,158,11,.45); }
+    .big-timer-digits.finished { color:#34d399; font-size:clamp(5.5rem, 28vw, 11rem); letter-spacing:4px; text-shadow:0 0 42px rgba(16,185,129,.6); animation:pulseFin 1s ease-in-out infinite; }
+    @keyframes pulseFin { 0%,100%{transform:scale(1);} 50%{transform:scale(1.06);} }
+    .big-timer-progress { width:100%; max-width:460px; height:10px; border-radius:999px; background:#162032; border:1px solid #1f2937; overflow:hidden; margin:0 auto 18px; }
+    .big-timer-progress-fill { height:100%; background:linear-gradient(90deg,#0284c7,#10b981); transition:width .35s linear; }
+    .big-timer-controls { display:grid; grid-template-columns:1fr 1fr; gap:12px; width:100%; max-width:460px; margin:0 auto; }
+    .big-timer-btn { padding:16px 14px; border-radius:16px; border:1px solid var(--border); background:#111827; color:#f8fafc; font-size:1rem; font-weight:800; cursor:pointer; }
+    .big-timer-btn.primary { background:linear-gradient(135deg,#047857,#10b981); border-color:#34d399; color:#fff; }
+    .big-timer-btn.warn { background:rgba(245,158,11,.15); border-color:#f59e0b; color:#fbbf24; }
+    .big-timer-btn.close-full { grid-column:1 / -1; background:#162032; color:#cbd5e1; }
+    .guide-stage { flex:1; overflow-y:auto; padding:12px; background:#090d16; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; min-height:360px; }
+    .guide-img { width:100%; max-width:440px; aspect-ratio:4/5; object-fit:contain; border-radius:14px; border:1px solid #1f2937; background:#090d16; box-shadow:0 12px 32px rgba(0,0,0,.55); }
   </style>
 </head>
 <body>
@@ -651,13 +672,62 @@
   </div>
 
   <div id="searchPopup" class="popup-backdrop hidden" onclick="if (event.target === this) closeSearchPopup()">
-    <div class="popup-box">
-      <div class="popup-head"><strong id="popupTitle">Google Imágenes</strong><button class="btn-action" onclick="closeSearchPopup()">×</button></div>
-      <iframe id="popupFrame" class="popup-frame" referrerpolicy="no-referrer-when-downgrade"></iframe>
-      <div style="padding:10px;background:var(--card-inner);display:flex;justify-content:space-between;align-items:center;">
-        <span style="font-size:.72rem;color:var(--muted);">Si falla el marco:</span>
-        <a id="popupFallbackLink" class="btn-action btn-ai" href="#" target="_blank" rel="noopener noreferrer">Abrir ↗</a>
+    <div class="popup-box" style="max-width:520px;height:auto;max-height:92vh;display:flex;flex-direction:column;">
+      <div class="popup-head">
+        <div>
+          <strong id="popupTitle">Ficha Técnica</strong>
+          <div id="guideStatusSub" style="font-size:.72rem;color:#34d399;margin-top:2px;">Guía biomecánica 4:5 · Coach Guti AI</div>
+        </div>
+        <button class="btn-action" onclick="closeSearchPopup()">×</button>
       </div>
+      <div class="guide-stage" id="guideStageBox">
+        <div id="guideLoader" class="hidden" style="display:flex;flex-direction:column;align-items:center;gap:10px;padding:32px 16px;text-align:center;">
+          <div class="spinner-lg"></div>
+          <div id="guideLoaderMsg" style="font-size:.86rem;font-weight:700;color:#f8fafc;">Cargando ficha técnica...</div>
+          <div style="font-size:.74rem;color:var(--muted);max-width:300px;">Si es un ejercicio nuevo, se genera una sola vez y queda guardado en tu Drive para siempre.</div>
+        </div>
+        <img id="exGuideImg" class="guide-img hidden" alt="Ficha técnica del ejercicio" />
+        <div id="guideErrorBox" class="hidden" style="padding:16px;border-radius:12px;background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.35);color:#fde68a;font-size:.8rem;text-align:center;max-width:360px;"></div>
+      </div>
+      <div style="padding:10px 12px;background:var(--card-inner);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;border-top:1px solid var(--border);">
+        <button type="button" id="btnRegenGuide" class="btn-action" onclick="regenerateCurrentExerciseGuide()">↻ Regenerar ficha</button>
+        <a id="popupFallbackLink" class="btn-action btn-ai" href="#" target="_blank" rel="noopener noreferrer">Google Imágenes ↗</a>
+      </div>
+    </div>
+  </div>
+
+  <div id="exDetailPopup" class="popup-backdrop hidden" onclick="if (event.target === this) closeExerciseDetailModal()">
+    <div class="popup-box" style="max-width:540px;height:auto;max-height:90vh;display:flex;flex-direction:column;">
+      <div class="popup-head">
+        <div style="min-width:0;flex:1;">
+          <strong id="exDetailTitle" style="font-size:1rem;">Detalle del ejercicio</strong>
+          <div id="exDetailSub" style="font-size:.74rem;color:var(--muted);margin-top:2px;"></div>
+        </div>
+        <button class="btn-action" style="padding:4px 10px;font-size:.95rem;" onclick="closeExerciseDetailModal()">×</button>
+      </div>
+      <div id="exDetailBody" class="popup-body" style="padding:14px 16px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;"></div>
+      <div style="padding:10px 16px;background:var(--card-inner);border-top:1px solid var(--border);display:flex;gap:8px;">
+        <button type="button" id="exDetailSaveBtn" class="btn-action btn-accent" style="flex:1;padding:11px;font-size:.88rem;" onclick="saveFromExerciseDetail()">✓ Guardar / Registrar serie</button>
+        <button type="button" class="btn-action" style="padding:11px 16px;" onclick="closeExerciseDetailModal()">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="bigTimerPopup" class="big-timer-backdrop hidden">
+    <div style="display:flex;flex-direction:column;align-items:center;gap:6px;">
+      <span id="bigTimerBadge" class="login-pill" style="margin:0;">⏱ TEMPORIZADOR</span>
+      <div id="bigTimerTitle" style="font-size:1.15rem;font-weight:800;color:#f8fafc;max-width:92vw;">Ejercicio</div>
+      <div id="bigTimerKeepAwakeNote" style="font-size:.72rem;color:#34d399;">☀️ Pantalla activa · 🔊 Sonido listo</div>
+    </div>
+    <div style="flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;width:100%;">
+      <div id="bigTimerDigits" class="big-timer-digits">00:00</div>
+      <div class="big-timer-progress"><div id="bigTimerProgressFill" class="big-timer-progress-fill" style="width:100%;"></div></div>
+    </div>
+    <div class="big-timer-controls">
+      <button type="button" id="bigTimerToggleBtn" class="big-timer-btn warn" onclick="toggleBigTimerPause()">❚❚ Pausar</button>
+      <button type="button" class="big-timer-btn primary" onclick="restartBigTimer()">↻ Volver a iniciar</button>
+      <button type="button" id="bigTimerFinishRegBtn" class="big-timer-btn primary close-full hidden" onclick="finishBigTimerAndRegister()">✓ Guardar serie ahora</button>
+      <button type="button" class="big-timer-btn close-full" onclick="closeBigTimerModal()">✕ Cerrar y volver</button>
     </div>
   </div>
 
@@ -876,7 +946,7 @@
     </div>
   </div>
 
-  <div id="appConfirmPopup" class="popup-backdrop hidden" onclick="if (event.target === this) resolveAppConfirm(false)">
+  <div id="appConfirmPopup" class="popup-backdrop hidden" style="z-index:10020;" onclick="if (event.target === this) resolveAppConfirm(false)">
     <div class="popup-box" style="height:auto;max-width:400px;">
       <div class="popup-head">
         <strong id="appConfirmTitle">Confirmar acción</strong>
@@ -894,11 +964,20 @@
 
   <!-- V15.1: Feedback & Cloud Deploy Near-Fullscreen Popup -->
   <div id="feedbackPopup" class="popup-backdrop hidden" style="z-index:9999;padding:12px;" onclick="if(event.target===this)closeFeedbackModal()">
-    <div class="popup-box" style="width:min(96vw,760px);height:min(92vh,840px);max-width:760px;max-height:92vh;display:flex;flex-direction:column;">
+    <div class="popup-box" style="position:relative;width:min(96vw,760px);height:min(92vh,840px);max-width:760px;max-height:92vh;display:flex;flex-direction:column;overflow:hidden;">
+      <div id="fbDeployOverlay" class="hidden" style="position:absolute;inset:0;z-index:30;background:rgba(2,6,23,.94);backdrop-filter:blur(6px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:28px;text-align:center;">
+        <div id="fbDeploySpinner" class="spinner-lg"></div>
+        <div id="fbDeployTitle" style="font-size:1.05rem;font-weight:800;color:#f8fafc;">Publicando en la nube...</div>
+        <div id="fbDeployDetail" style="font-size:.84rem;color:#cbd5e1;max-width:440px;line-height:1.5;">Respaldando versión anterior y subiendo cambios...</div>
+        <div id="fbDeployProgressBar" style="width:min(320px,80%);height:6px;border-radius:999px;background:rgba(148,163,184,.2);overflow:hidden;">
+          <div id="fbDeployProgressFill" style="width:25%;height:100%;background:linear-gradient(90deg,#10b981,#38bdf8);transition:width .4s ease;"></div>
+        </div>
+        <button type="button" id="fbDeployReloadBtn" class="btn-action btn-ai hidden" style="margin-top:6px;padding:10px 18px;" onclick="forceCleanAppReload()">🔄 Recargar Coach Guti AI ahora</button>
+      </div>
       <div class="popup-head">
         <div>
           <strong style="font-size:1rem;">🐛 Feedback y Publicación en la Nube</strong>
-          <div id="fbVersionSub" style="font-size:.73rem;color:var(--muted);margin-top:2px;">Versión actual: v15.1 · Revisión automática diaria 8:00 p. m.</div>
+          <div id="fbVersionSub" style="font-size:.73rem;color:var(--muted);margin-top:2px;">Versión actual: v15.3 · Revisión automática diaria 8:00 p. m.</div>
         </div>
         <button class="btn-action" style="padding:4px 10px;font-size:.9rem;" onclick="closeFeedbackModal()">×</button>
       </div>
@@ -946,6 +1025,7 @@
 
   <script>
     const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbzx8k-08F4Tx5R9iBBdcQn3j9nxTtd1X00_PJG1WgBuUKLLPHzy6KrJ7cKHoOZrjcfR/exec';
+    const APP_BUILD_ID = 'v15.3';
     const GOOGLE_CLIENT_ID = '25632641405-j85j7vp74sfoo8kf2d2u30s32m3g7ucs.apps.googleusercontent.com';
     const SESSION_STORAGE_KEY = 'coach_guti_session_v1';
     const TIMER_STORAGE_KEY = 'coach_timers_v2';
@@ -1053,7 +1133,7 @@
       bindMultiInput('photo', 'photo'); bindMultiInput('examFile', 'exam'); bindMultiInput('chatFile', 'chat'); bindMultiInput('progFile', 'prog'); bindMultiInput('woPhoto', 'wo'); bindMultiInput('emEvalPhoto', 'eval');
       document.addEventListener('visibilitychange', () => {
         if (!document.hidden) {
-          if (checkSessionHealth()) syncAllTimersUi();
+          if (checkSessionHealth()) { syncAllTimersUi(); if (Object.values(timers || {}).some(t => t && t.running)) requestGymWakeLock(); }
         }
       });
       window.addEventListener('focus', () => { checkSessionHealth(); });
@@ -1133,26 +1213,258 @@
       card.classList.remove('hidden');
     }
 
+    let activeBigTimerIdx = null;
+    let activeBigTimerTargetSec = 0;
+    let activeBigTimerIsRest = false;
+    let iosAudioEl = null;
+    let iosTickUrl = '', iosAlarmUrl = '';
+    let wakeVideoEl = null;
+
+    function buildWavBeepUrl_(freq, durMs, repeats) {
+      try {
+        const sr = 16000;
+        const nPulse = Math.floor(sr * (durMs / 1000));
+        const gap = Math.floor(sr * 0.12);
+        const total = repeats * nPulse + Math.max(0, repeats - 1) * gap;
+        const buf = new ArrayBuffer(44 + total * 2);
+        const v = new DataView(buf);
+        const writeStr = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+        writeStr(0, 'RIFF'); v.setUint32(4, 36 + total * 2, true); writeStr(8, 'WAVE');
+        writeStr(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+        v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+        writeStr(36, 'data'); v.setUint32(40, total * 2, true);
+        let idx = 0;
+        for (let r = 0; r < repeats; r++) {
+          for (let i = 0; i < nPulse; i++) {
+            const env = Math.min(1, i / 120) * Math.min(1, (nPulse - i) / 120);
+            const sample = Math.sin(2 * Math.PI * freq * (i / sr)) * 0.85 * env;
+            v.setInt16(44 + (idx++) * 2, Math.max(-32767, Math.min(32767, Math.round(sample * 32767))), true);
+          }
+          if (r < repeats - 1) {
+            for (let g = 0; g < gap; g++) v.setInt16(44 + (idx++) * 2, 0, true);
+          }
+        }
+        return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+      } catch (_) { return ''; }
+    }
+
+    function ensureIosAudioReady() {
+      if (!iosTickUrl) iosTickUrl = buildWavBeepUrl_(880, 140, 1);
+      if (!iosAlarmUrl) iosAlarmUrl = buildWavBeepUrl_(1180, 260, 3);
+      if (!iosAudioEl) {
+        iosAudioEl = document.createElement('audio');
+        iosAudioEl.setAttribute('playsinline', '');
+        iosAudioEl.preload = 'auto';
+        iosAudioEl.style.display = 'none';
+        document.body.appendChild(iosAudioEl);
+      }
+    }
+
     function loadTimersState() { try { return JSON.parse(localStorage.getItem(TIMER_STORAGE_KEY) || '{}'); } catch (_) { return {}; } }
     function saveTimersState() { try { localStorage.setItem(TIMER_STORAGE_KEY, JSON.stringify(timers)); } catch (_) {} }
-    function unlockAudio() { try { audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx.state === 'suspended') audioCtx.resume(); } catch (_) {} }
-    function playBeep(freq, duration) { try { unlockAudio(); if (!audioCtx) return; const osc = audioCtx.createOscillator(), g = audioCtx.createGain(); osc.type = 'sine'; osc.frequency.setValueAtTime(freq, audioCtx.currentTime); g.gain.setValueAtTime(0.01, audioCtx.currentTime); g.gain.exponentialRampToValueAtTime(0.3, audioCtx.currentTime + 0.02); g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration - 0.02); osc.connect(g); g.connect(audioCtx.destination); osc.start(); osc.stop(audioCtx.currentTime + duration); } catch (_) {} }
+    function unlockAudio() {
+      try {
+        audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const silentBuf = audioCtx.createBuffer(1, 1, 22050);
+        const src = audioCtx.createBufferSource();
+        src.buffer = silentBuf;
+        src.connect(audioCtx.destination);
+        src.start(0);
+      } catch (_) {}
+      try {
+        ensureIosAudioReady();
+        if (iosAudioEl && iosTickUrl) {
+          iosAudioEl.src = iosTickUrl;
+          iosAudioEl.volume = 0.01;
+          const p = iosAudioEl.play();
+          if (p && p.then) p.then(() => { iosAudioEl.pause(); iosAudioEl.currentTime = 0; iosAudioEl.volume = 1.0; }).catch(() => {});
+        }
+      } catch (_) {}
+    }
+
+    function playBeep(freq, duration, isFinish) {
+      try {
+        ensureIosAudioReady();
+        const targetUrl = isFinish ? iosAlarmUrl : iosTickUrl;
+        if (iosAudioEl && targetUrl) {
+          iosAudioEl.pause();
+          iosAudioEl.src = targetUrl;
+          iosAudioEl.volume = 1.0;
+          iosAudioEl.currentTime = 0;
+          iosAudioEl.play().catch(() => {});
+        }
+      } catch (_) {}
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        g.gain.setValueAtTime(0.01, audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.45, audioCtx.currentTime + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration - 0.02);
+        osc.connect(g); g.connect(audioCtx.destination);
+        osc.start(); osc.stop(audioCtx.currentTime + duration);
+      } catch (_) {}
+      try { if (isFinish && navigator.vibrate) navigator.vibrate([250, 120, 250, 120, 350]); } catch (_) {}
+    }
+
     function parseDurationSec(b) {
       const txt = `${b.series_reps || ''} ${b.ejercicio || ''}`.toLowerCase();
-      const m = txt.match(/(\d+)\s*(seg|s\b|min)/);
+      const m = txt.match(/(\d+)\s*(seg|s|min)/);
       if (m) return { sec: Number(m[1]) * (m[2].startsWith('min') ? 60 : 1), isRest: false };
       const dTxt = String(b.descanso || '').toLowerCase();
-      const dm = dTxt.match(/(\d+)\s*(seg|s\b|min)/);
+      const dm = dTxt.match(/(\d+)\s*(seg|s|min)/);
       if (dm) return { sec: Number(dm[1]) * (dm[2].startsWith('min') ? 60 : 1), isRest: true };
       return { sec: 0, isRest: false };
     }
-    function fmtSec(s) { const n = Math.max(0, Math.round(s)); return `${String(Math.floor(n/60)).padStart(2,'0')}:${String(n%60).padStart(2,'0')}`; }
-    function ensureTimer(idx, targetSec) { if (!timers[idx] || (timers[idx].targetSec !== targetSec && !timers[idx].running)) timers[idx] = { targetSec, remaining: targetSec, running: false, endAt: 0 }; return timers[idx]; }
-    function startTimer(idx, targetSec) { unlockAudio(); requestGymWakeLock(); const t = ensureTimer(idx, targetSec); if (t.running) return; if (t.remaining <= 0) t.remaining = targetSec; t.running = true; t.endAt = Date.now() + t.remaining * 1000; saveTimersState(); syncAllTimersUi(); }
-    function pauseTimer(idx) { const t = timers[idx]; if (!t || !t.running) return; t.remaining = Math.max(0, (t.endAt - Date.now()) / 1000); t.running = false; t.endAt = 0; saveTimersState(); syncAllTimersUi(); maybeReleaseGymWakeLock(); }
-    function resetTimer(idx, targetSec) { timers[idx] = { targetSec, remaining: targetSec, running: false, endAt: 0 }; saveTimersState(); syncAllTimersUi(); }
-    function finishTimer(idx) { const t = timers[idx]; if (t) { t.running = false; t.remaining = 0; t.endAt = 0; saveTimersState(); } const b = planBlocksCache[idx]; if (b) openWorkoutModal(b); }
-    function syncAllTimersUi() { const now = Date.now(); Object.keys(timers).forEach(k => { const t = timers[k]; if (t && t.running && t.endAt) { const left = Math.max(0, (t.endAt - now) / 1000); t.remaining = left; if (left > 0 && left <= 5 && Math.floor(left) !== t._lastBeep) { t._lastBeep = Math.floor(left); playBeep(880, 0.12); } if (left <= 0) { playBeep(1200, 0.4); setTimeout(() => playBeep(1200, 0.4), 450); t.running = false; t.endAt = 0; saveTimersState(); } } const el = document.getElementById(`timer-val-${k}`); if (el) el.textContent = fmtSec(t.remaining); }); }
+    function fmtSec(s) { const n = Math.max(0, Math.ceil(s)); return `${String(Math.floor(n/60)).padStart(2,'0')}:${String(n%60).padStart(2,'0')}`; }
+    function ensureTimer(idx, targetSec) { if (!timers[idx] || (timers[idx].targetSec !== targetSec && !timers[idx].running)) timers[idx] = { targetSec, remaining: targetSec, running: false, endAt: 0, finished: false }; return timers[idx]; }
+
+    function openBigTimerModal(idx, targetSec, isRest) {
+      activeBigTimerIdx = idx;
+      activeBigTimerTargetSec = targetSec;
+      activeBigTimerIsRest = Boolean(isRest);
+      const b = planBlocksCache[idx];
+      document.getElementById('bigTimerTitle').textContent = b ? (b.ejercicio || 'Ejercicio') : 'Temporizador';
+      document.getElementById('bigTimerBadge').textContent = isRest ? '⏱ DESCANSO ENTRE SERIES' : '⏱ EJERCICIO POR TIEMPO';
+      document.getElementById('bigTimerPopup').classList.remove('hidden');
+      renderBigTimerDisplay();
+    }
+
+    function renderBigTimerDisplay() {
+      if (activeBigTimerIdx === null) return;
+      const t = timers[activeBigTimerIdx];
+      if (!t) return;
+      const digEl = document.getElementById('bigTimerDigits');
+      const fillEl = document.getElementById('bigTimerProgressFill');
+      const togBtn = document.getElementById('bigTimerToggleBtn');
+      const regBtn = document.getElementById('bigTimerFinishRegBtn');
+      const isDone = Boolean(t.finished || (!t.running && t.remaining <= 0));
+      if (digEl) {
+        digEl.classList.toggle('finished', isDone);
+        digEl.classList.toggle('warn', !isDone && t.running && t.remaining <= 5);
+        digEl.textContent = isDone ? 'FIN' : fmtSec(t.remaining);
+      }
+      if (fillEl) {
+        const pct = t.targetSec > 0 ? Math.max(0, Math.min(100, (t.remaining / t.targetSec) * 100)) : 0;
+        fillEl.style.width = `${isDone ? 0 : pct}%`;
+      }
+      if (togBtn) {
+        if (t.running) {
+          togBtn.textContent = '❚❚ Pausar';
+          togBtn.className = 'big-timer-btn warn';
+        } else {
+          togBtn.textContent = isDone ? '▶ Iniciar' : '▶ Reanudar';
+          togBtn.className = 'big-timer-btn primary';
+        }
+      }
+      if (regBtn) regBtn.classList.toggle('hidden', !(isDone && !activeBigTimerIsRest));
+    }
+
+    function startTimer(idx, targetSec, isRest) {
+      unlockAudio();
+      requestGymWakeLock();
+      const b = planBlocksCache[idx];
+      const td = b ? parseDurationSec(b) : { isRest: Boolean(isRest) };
+      const t = ensureTimer(idx, targetSec);
+      if (t.remaining <= 0 || t.finished) { t.remaining = targetSec; t.finished = false; }
+      if (!t.running) {
+        t.running = true;
+        t.finished = false;
+        t._lastBeep = -1;
+        t.endAt = Date.now() + t.remaining * 1000;
+        saveTimersState();
+      }
+      openBigTimerModal(idx, targetSec, isRest !== undefined ? isRest : td.isRest);
+      syncAllTimersUi();
+    }
+
+    function pauseTimer(idx) {
+      const t = timers[idx];
+      if (!t || !t.running) return;
+      t.remaining = Math.max(0, (t.endAt - Date.now()) / 1000);
+      t.running = false;
+      t.endAt = 0;
+      saveTimersState();
+      syncAllTimersUi();
+      maybeReleaseGymWakeLock();
+    }
+
+    function resetTimer(idx, targetSec) {
+      timers[idx] = { targetSec, remaining: targetSec, running: false, endAt: 0, finished: false };
+      saveTimersState();
+      syncAllTimersUi();
+      maybeReleaseGymWakeLock();
+    }
+
+    function toggleBigTimerPause() {
+      if (activeBigTimerIdx === null) return;
+      const t = timers[activeBigTimerIdx];
+      if (!t) return;
+      if (t.running) pauseTimer(activeBigTimerIdx);
+      else startTimer(activeBigTimerIdx, activeBigTimerTargetSec || t.targetSec, activeBigTimerIsRest);
+    }
+
+    function restartBigTimer() {
+      if (activeBigTimerIdx === null) return;
+      const target = activeBigTimerTargetSec || (timers[activeBigTimerIdx] && timers[activeBigTimerIdx].targetSec) || 45;
+      resetTimer(activeBigTimerIdx, target);
+      startTimer(activeBigTimerIdx, target, activeBigTimerIsRest);
+    }
+
+    function closeBigTimerModal() {
+      document.getElementById('bigTimerPopup')?.classList.add('hidden');
+      if (activeBigTimerIdx !== null && timers[activeBigTimerIdx] && timers[activeBigTimerIdx].running) {
+        pauseTimer(activeBigTimerIdx);
+      }
+      activeBigTimerIdx = null;
+      maybeReleaseGymWakeLock();
+    }
+
+    function finishBigTimerAndRegister() {
+      const idx = activeBigTimerIdx;
+      closeBigTimerModal();
+      if (idx !== null) finishTimer(idx);
+    }
+
+    function finishTimer(idx) {
+      const t = timers[idx];
+      if (t) { t.running = false; t.remaining = 0; t.endAt = 0; t.finished = true; saveTimersState(); }
+      maybeReleaseGymWakeLock();
+      const b = planBlocksCache[idx];
+      if (b) openWorkoutModal(b);
+    }
+
+    function syncAllTimersUi() {
+      const now = Date.now();
+      Object.keys(timers).forEach(k => {
+        const t = timers[k];
+        if (t && t.running && t.endAt) {
+          const left = Math.max(0, (t.endAt - now) / 1000);
+          t.remaining = left;
+          const secInt = Math.ceil(left);
+          if (left > 0 && secInt <= 3 && secInt !== t._lastBeep) {
+            t._lastBeep = secInt;
+            playBeep(880, 0.14, false);
+          }
+          if (left <= 0) {
+            playBeep(1180, 0.45, true);
+            t.running = false;
+            t.finished = true;
+            t.endAt = 0;
+            saveTimersState();
+            maybeReleaseGymWakeLock();
+          }
+        }
+        const el = document.getElementById(`timer-val-${k}`);
+        if (el) el.textContent = (t.finished || (!t.running && t.remaining <= 0)) ? 'FIN' : fmtSec(t.remaining);
+        const detEl = document.getElementById(`detail-timer-val-${k}`);
+        if (detEl) detEl.textContent = (t.finished || (!t.running && t.remaining <= 0)) ? 'FIN' : fmtSec(t.remaining);
+      });
+      renderBigTimerDisplay();
+    }
 
     function createLocalOverlay(el, msg) { if (!el) return; removeLocalOverlay(el); el.style.position = 'relative'; const ov = document.createElement('div'); ov.className = 'loading-overlay'; ov.innerHTML = `<div class="spinner-lg"></div><span>${escapeHtml(msg)}</span>`; el.appendChild(ov); }
     function removeLocalOverlay(el) { el?.querySelector('.loading-overlay')?.remove(); }
@@ -1160,8 +1472,78 @@
 
     function showTab(name, btn) { ['resumen','plan','menu','memoria','chat'].forEach(t => document.getElementById('tab-' + t).classList.toggle('hidden', t !== name)); document.querySelectorAll('.tab').forEach(b => b.classList.remove('active')); if (btn) btn.classList.add('active'); if (name === 'memoria' && lastDashboard) renderCharts(); if (name === 'chat' && idToken) loadChatHistory(); }
 
-    function openSearchPopup(_t, idx) { const b = planBlocksCache[idx]; if (!b) return; const url = `https://www.google.com/search?tbm=isch&igu=1&q=${encodeURIComponent(cleanExerciseQuery(b) + ' tecnica')}`; document.getElementById('popupTitle').textContent = b.ejercicio; document.getElementById('popupFrame').src = url; document.getElementById('popupFallbackLink').href = url; document.getElementById('searchPopup').classList.remove('hidden'); }
-    function closeSearchPopup() { document.getElementById('searchPopup').classList.add('hidden'); document.getElementById('popupFrame').src = 'about:blank'; }
+    const exerciseGuideClientCache = {};
+    let currentGuideExerciseIdx = null;
+    let currentGuideReqSeq = 0;
+
+    async function loadExerciseGuideForIdx(idx, forceRegenerate) {
+      const b = planBlocksCache[idx];
+      if (!b) return;
+      currentGuideExerciseIdx = idx;
+      const reqId = ++currentGuideReqSeq;
+      const exName = String(b.ejercicio || '').trim();
+      const cacheKey = normExName(exName);
+      const fallbackUrl = `https://www.google.com/search?tbm=isch&q=${encodeURIComponent(cleanExerciseQuery(b) + ' tecnica')}`;
+      document.getElementById('popupTitle').textContent = exName;
+      document.getElementById('popupFallbackLink').href = fallbackUrl;
+      const imgEl = document.getElementById('exGuideImg');
+      const loaderEl = document.getElementById('guideLoader');
+      const loaderMsg = document.getElementById('guideLoaderMsg');
+      const errEl = document.getElementById('guideErrorBox');
+      const subEl = document.getElementById('guideStatusSub');
+      const regenBtn = document.getElementById('btnRegenGuide');
+      errEl.classList.add('hidden');
+      document.getElementById('searchPopup').classList.remove('hidden');
+
+      if (!forceRegenerate && exerciseGuideClientCache[cacheKey]) {
+        const cached = exerciseGuideClientCache[cacheKey];
+        loaderEl.classList.add('hidden');
+        imgEl.src = cached.image_data_url;
+        imgEl.classList.remove('hidden');
+        subEl.textContent = '⚡ Cargada al instante desde caché en Drive';
+        if (regenBtn) regenBtn.disabled = false;
+        return;
+      }
+
+      imgEl.classList.add('hidden');
+      loaderEl.classList.remove('hidden');
+      loaderMsg.textContent = forceRegenerate ? 'Regenerando ficha técnica 4:5...' : 'Buscando en Drive / generando ficha técnica...';
+      subEl.textContent = forceRegenerate ? 'Actualizando ficha en Drive...' : 'Verificando caché en Drive...';
+      if (regenBtn) regenBtn.disabled = true;
+
+      const res = await postApi({
+        action: 'get_exercise_guide',
+        ejercicio: exName,
+        notas: [b.maquina_o_equipo, b.clave_rapida].filter(Boolean).join(' · '),
+        force: Boolean(forceRegenerate)
+      }, { silentError: true });
+
+      if (reqId !== currentGuideReqSeq) return;
+      if (regenBtn) regenBtn.disabled = false;
+      loaderEl.classList.add('hidden');
+
+      if (res && res.ok && res.image_data_url) {
+        exerciseGuideClientCache[cacheKey] = res;
+        imgEl.src = res.image_data_url;
+        imgEl.classList.remove('hidden');
+        subEl.textContent = res.cached
+          ? '⚡ Ficha cargada desde tu Drive (costo $0)'
+          : '✨ Ficha nueva generada y guardada en Drive';
+      } else {
+        errEl.textContent = (res && res.error) ? res.error : 'No se pudo cargar la ficha técnica. Puedes usar el botón de respaldo Google Imágenes.';
+        errEl.classList.remove('hidden');
+        subEl.textContent = 'Respaldo externo disponible';
+      }
+    }
+
+    function openSearchPopup(_t, idx) { loadExerciseGuideForIdx(idx, false); }
+    function regenerateCurrentExerciseGuide() {
+      if (currentGuideExerciseIdx !== null) loadExerciseGuideForIdx(currentGuideExerciseIdx, true);
+    }
+    function closeSearchPopup() {
+      currentGuideReqSeq++;
+      document.getElementById('searchPopup').classList.add('hidden');
+    }
     const mealPlanRecipeCache = {};
     const mealPlanImgCache = {};
     let mealPopupReqId = 0;
@@ -1735,7 +2117,13 @@
         const cueHtml = hasCues
           ? `<details class="ex-cue-box"><summary class="ex-cue-summary"><span>💡 <b>Clave:</b> ${escapeHtml(cueQuick || cueEnt || cueDep)}</span><span class="ex-cue-toggle">Técnica ▾</span></summary><div class="ex-cue-body">${cueEnt ? `<div><strong style="color:#38bdf8;">🏋️ Entrenador:</strong> ${escapeHtml(cueEnt)}</div>` : ''}${cueDep ? `<div><strong style="color:#fbbf24;">🩺 Deportólogo:</strong> ${escapeHtml(cueDep)}</div>` : ''}</div></details>`
           : '';
-        return `<div class="ex-card ${isDone?'done':''}"><div style="display:flex;justify-content:space-between;gap:8px;"><div style="min-width:0;flex:1;">${renderExPhasePill(b.fase)}<strong>${escapeHtml(titleText)}</strong>${isNewExercise ? '<span class="ex-new-badge">🆕 Ejercicio nuevo</span>' : ''}${item.isExtra ? '<span class="slot-badge done" style="margin-left:6px;">✓ Extra</span>' : ''}<div style="font-size:.76rem;color:var(--muted);">${escapeHtml(srText)}${b.maquina_o_equipo ? ` · ${escapeHtml(b.maquina_o_equipo)}` : ''}${b.rir_tempo ? `<span class="ex-rir-pill">${escapeHtml(b.rir_tempo)}</span>` : ''}</div>${refStripHtml}</div><label><input type="checkbox" ${isDone?'checked':''} onchange="toggleExerciseDone(${idx},this.checked,this)" /></label></div>${cueHtml}${sec>0?`<div class="timer-bar"><span style="font-size:.72rem;color:var(--muted);">${td.isRest ? '⏱ Descanso' : '⏱ Tiempo'}</span><span class="timer-clock" id="timer-val-${idx}">${fmtSec(t.remaining)}</span><div style="display:flex;gap:4px;"><button class="btn-t start" onclick="startTimer(${idx},${sec})">▶</button><button class="btn-t" onclick="pauseTimer(${idx})">❚❚</button><button class="btn-t" onclick="resetTimer(${idx},${sec})">↺</button>${td.isRest ? '' : `<button class="btn-t" onclick="finishTimer(${idx})">✓</button>`}</div></div>`:''}<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;"><button class="btn-action btn-ex-chat" title="Consultar con Entrenador y Deportólogo" onclick="openExerciseChatModal(${idx})"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>Consultar</button><button class="btn-action" onclick="openSearchPopup('google',${idx})">Imágenes</button><a class="btn-action" href="${buildYoutubeUrl(b)}" target="_blank" rel="noopener noreferrer">YouTube</a><button class="btn-action btn-ai" onclick="openWorkoutModal(planBlocksCache[${idx}])">${isDone ? '+ Otra serie' : 'Registrar'}</button>${isDone ? `<button class="btn-action" title="Editar registro" onclick="editTodayExercise(${idx})">✎ Editar</button>` : ''}${(!isDone && (b.extra_sugerido || b.es_adicional)) ? `<button class="btn-action btn-danger-soft" title="Eliminar ejercicio adicional" onclick="removeExtraPlanExercise(${idx}, this)">🗑️ Eliminar</button>` : ''}</div></div>`;
+        const compactLoadLabel = isDone
+          ? `✓ ${[w.carga_texto || 'Sin carga', srText].filter(Boolean).join(' · ')}`
+          : `🎯 ${[planLoad || 'Peso sugerido', planSr || srText].filter(Boolean).join(' · ')}`;
+        const compactLastHtml = histRef
+          ? `<span style="font-size:.71rem;color:var(--muted);">Últ: ${escapeHtml(histRef.carga || 'N/R')} · ${escapeHtml(histRef.series_reps || '')}</span>`
+          : '';
+        return `<div class="ex-card ex-card-compact ${isDone?'done':''}" onclick="openExerciseDetailModal(${idx})"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;"><div style="min-width:0;flex:1;">${renderExPhasePill(b.fase)}<strong style="font-size:.92rem;">${escapeHtml(titleText)}</strong>${isNewExercise ? '<span class="ex-new-badge">🆕 Nuevo</span>' : ''}${item.isExtra ? '<span class="slot-badge done" style="margin-left:6px;">✓ Extra</span>' : ''}<div class="ex-compact-meta"><span class="ex-compact-load ${isDone ? 'ex-compact-done' : ''}">${escapeHtml(compactLoadLabel)}</span>${compactLastHtml}</div></div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex-shrink:0;"><label onclick="event.stopPropagation()"><input type="checkbox" ${isDone?'checked':''} onchange="toggleExerciseDone(${idx},this.checked,this)" /></label><span style="font-size:.7rem;color:#38bdf8;font-weight:700;">Detalle ▸</span></div></div></div>`;
       }).join('');
 
       const weekStartIso = mondayOfWeekClient(todayIso);
@@ -1765,6 +2153,87 @@
         return `<div class="ex-card week-day-clickable ${isDone ? 'done' : ''}" onclick="openWeekDayDetailPopup('${dayIso}','${safeDia}')"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;"><div><strong>${escapeHtml(s.dia)}${escapeHtml(dateTag)}</strong>: ${escapeHtml(s.enfoque || '')}</div><div style="display:flex;align-items:center;gap:6px;">${tag}<span style="font-size:.7rem;color:#38bdf8;font-weight:700;">Ver detalle ▸</span></div></div><div style="color:var(--muted);font-size:.78rem;margin-top:4px;">${escapeHtml(sum)}</div></div>`;
       }).join('');
       renderPlanFocusStrategy(plan.enfoque_semanal, weekStartIso);
+    }
+
+
+    let activeExDetailIdx = null;
+    function openExerciseDetailModal(idx) {
+      const item = planDisplayCache[idx];
+      if (!item) return;
+      activeExDetailIdx = idx;
+      const b = item.block, w = item.workoutRow, isDone = Boolean(w);
+      const todayIso = todayKey();
+      const titleText = w ? w.ejercicio : b.ejercicio;
+      const srText = w ? `${w.series || ''}x${w.reps || ''}` : (b.series_reps || '');
+      const histRef = getExerciseLastReference(titleText, todayIso);
+      const planLoad = String(b.carga_sugerida || '').trim();
+      const planSr = String(b.series_reps || '').trim();
+      const loggedText = w
+        ? [w.carga_texto || 'Sin carga', `${w.series || ''}x${w.reps || ''}`, w.rpe !== '' && w.rpe !== undefined ? `RPE ${w.rpe}` : '', `Dolor ${w.dolor_rodilla_0_10 || 0}/10`].filter(Boolean).join(' · ')
+        : '';
+
+      document.getElementById('exDetailTitle').textContent = titleText;
+      document.getElementById('exDetailSub').textContent = [srText, b.maquina_o_equipo, b.rir_tempo].filter(Boolean).join(' · ');
+      const saveBtn = document.getElementById('exDetailSaveBtn');
+      if (saveBtn) saveBtn.textContent = isDone ? '+ Guardar otra serie' : '✓ Guardar / Registrar serie';
+
+      let refHtml = '<div class="ex-ref-strip" style="margin-top:0;">';
+      if (histRef) {
+        const histDateShort = histRef.fecha_iso ? formatDateEs(histRef.fecha_iso, false) : String(histRef.fecha_hora || '').slice(0, 10);
+        const histParts = [histRef.carga || 'Sin carga', histRef.series_reps || '', histRef.rpe ? `RPE ${histRef.rpe}` : ''].filter(Boolean).join(' · ');
+        refHtml += `<div class="ex-hist-line">📊 <strong>Último (${escapeHtml(histDateShort || 'previo')}):</strong> ${escapeHtml(histParts)}</div>`;
+      }
+      if (isDone) {
+        refHtml += `<span class="ex-load-badge">✓ Registrado hoy: ${escapeHtml(loggedText)}</span>`;
+      } else {
+        refHtml += `<div class="ex-target-line ${!histRef ? 'new-ex' : ''}">🎯 <strong>${histRef ? 'Meta hoy' : 'Recomendado para empezar'}:</strong> ${escapeHtml([planLoad || 'Peso sugerido', planSr].filter(Boolean).join(' · '))}</div>`;
+      }
+      refHtml += '</div>';
+
+      const cueQuick = String(b.clave_rapida || '').trim();
+      const cueEnt = String(b.nota_entrenador || '').trim();
+      const cueDep = String(b.nota_deportologo || '').trim();
+      const cueHtml = (cueQuick || cueEnt || cueDep)
+        ? `<div class="ex-cue-box" style="padding:10px 12px;">
+            ${cueQuick ? `<div style="font-size:.82rem;color:#f8fafc;margin-bottom:6px;">💡 <strong>Clave técnica:</strong> ${escapeHtml(cueQuick)}</div>` : ''}
+            ${cueEnt ? `<div style="font-size:.79rem;color:#bae6fd;margin-bottom:4px;"><strong>🏋️ Entrenador:</strong> ${escapeHtml(cueEnt)}</div>` : ''}
+            ${cueDep ? `<div style="font-size:.79rem;color:#fde68a;"><strong>🩺 Deportólogo:</strong> ${escapeHtml(cueDep)}</div>` : ''}
+          </div>`
+        : '';
+
+      const td = parseDurationSec(b), sec = td.sec, t = sec > 0 ? ensureTimer(idx, sec) : null;
+      const timerHtml = sec > 0
+        ? `<div class="timer-bar" style="margin-top:0;">
+            <span style="font-size:.78rem;color:var(--muted);">${td.isRest ? '⏱ Descanso' : '⏱ Tiempo'}</span>
+            <span class="timer-clock" id="detail-timer-val-${idx}">${fmtSec(t.remaining)}</span>
+            <div style="display:flex;gap:6px;">
+              <button class="btn-t start" style="padding:6px 12px;width:auto;" onclick="startTimer(${idx},${sec},${td.isRest})">▶ Pantalla grande</button>
+              <button class="btn-t" onclick="resetTimer(${idx},${sec})">↺</button>
+            </div>
+          </div>`
+        : '';
+
+      const actionsHtml = `<div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn-action btn-ex-chat" style="flex:1;" onclick="closeExerciseDetailModal();openExerciseChatModal(${idx})">💬 Consultar</button>
+        <button class="btn-action btn-ai" style="flex:1;" onclick="openSearchPopup('google',${idx})">🖼️ Ficha técnica</button>
+        <a class="btn-action" style="flex:1;" href="${buildYoutubeUrl(b)}" target="_blank" rel="noopener noreferrer">▶ YouTube</a>
+        ${isDone ? `<button class="btn-action" onclick="closeExerciseDetailModal();editTodayExercise(${idx})">✎ Editar registro</button>` : ''}
+        ${(!isDone && (b.extra_sugerido || b.es_adicional)) ? `<button class="btn-action btn-danger-soft" onclick="closeExerciseDetailModal();removeExtraPlanExercise(${idx}, this)">🗑️ Eliminar</button>` : ''}
+      </div>`;
+
+      document.getElementById('exDetailBody').innerHTML = refHtml + cueHtml + timerHtml + actionsHtml;
+      document.getElementById('exDetailPopup').classList.remove('hidden');
+    }
+
+    function closeExerciseDetailModal() {
+      activeExDetailIdx = null;
+      document.getElementById('exDetailPopup')?.classList.add('hidden');
+    }
+
+    function saveFromExerciseDetail() {
+      const idx = activeExDetailIdx;
+      closeExerciseDetailModal();
+      if (idx !== null && planBlocksCache[idx]) openWorkoutModal(planBlocksCache[idx]);
     }
 
     function setPlanFocusTab(tab) {
@@ -2735,13 +3204,40 @@
           gymWakeLock.addEventListener('release', () => { gymWakeLock = null; });
         }
       } catch (_) {}
+      // iOS Safari fallback: tiny looping silent inline video keeps screen awake like YouTube
+      try {
+        if (!wakeVideoEl) {
+          const cv = document.createElement('canvas');
+          cv.width = 2; cv.height = 2;
+          const ctx = cv.getContext('2d');
+          if (ctx) { ctx.fillStyle = '#090d16'; ctx.fillRect(0, 0, 2, 2); }
+          if (cv.captureStream) {
+            wakeVideoEl = document.createElement('video');
+            wakeVideoEl.setAttribute('playsinline', '');
+            wakeVideoEl.setAttribute('muted', '');
+            wakeVideoEl.muted = true;
+            wakeVideoEl.loop = true;
+            wakeVideoEl.style.cssText = 'position:fixed;width:1px;height:1px;opacity:0.001;pointer-events:none;bottom:0;right:0;';
+            wakeVideoEl.srcObject = cv.captureStream(1);
+            document.body.appendChild(wakeVideoEl);
+          }
+        }
+        if (wakeVideoEl && wakeVideoEl.paused) {
+          wakeVideoEl.play().catch(() => {});
+        }
+      } catch (_) {}
     }
     function maybeReleaseGymWakeLock() {
       try {
         const anyRunning = Object.values(timers || {}).some(t => t && t.running);
-        if (!anyRunning && gymWakeLock) {
-          gymWakeLock.release().catch(() => {});
-          gymWakeLock = null;
+        if (!anyRunning) {
+          if (gymWakeLock) {
+            gymWakeLock.release().catch(() => {});
+            gymWakeLock = null;
+          }
+          if (wakeVideoEl && !wakeVideoEl.paused) {
+            wakeVideoEl.pause();
+          }
         }
       } catch (_) {}
     }
@@ -2987,11 +3483,22 @@
     }
 
     function detectCurrentAppModule() {
-      const activeNav = document.querySelector('.nav-item.active');
-      const tabName = activeNav ? activeNav.textContent.trim() : 'Resumen';
-      if (/resumen/i.test(tabName)) return `Resumen (${nutriViewDay === 'tomorrow' ? 'Mañana' : 'Hoy'})`;
-      if (/plan/i.test(tabName)) return `Plan (${planViewDay === 'tomorrow' ? 'Mañana' : 'Hoy'})`;
-      return tabName || 'General';
+      const isVisible = (id) => { const el = document.getElementById(id); return Boolean(el && !el.classList.contains('hidden')); };
+      if (isVisible('bigTimerPopup')) return 'Plan · Temporizador pantalla grande';
+      if (isVisible('searchPopup')) return 'Plan · Guía visual de ejercicios';
+      if (isVisible('exDetailPopup')) return 'Plan · Detalle de ejercicio';
+      if (isVisible('weekDayDetailPopup')) return 'Plan · Detalle día semanal';
+      if (isVisible('mealPopup')) return `Resumen · Detalle de comida (${nutriViewDay === 'tomorrow' ? 'Mañana' : 'Hoy'})`;
+      if (isVisible('workoutPopup')) return 'Plan · Registro de ejercicio';
+
+      const activeTabEl = document.querySelector('.tab.active');
+      const tabLabel = activeTabEl ? activeTabEl.textContent.trim() : '';
+      if (isVisible('tab-plan') || /plan/i.test(tabLabel)) return `Plan (${planViewDay === 'tomorrow' ? 'Mañana' : 'Hoy'})`;
+      if (isVisible('tab-menu') || /men[uú]/i.test(tabLabel)) return `Menú (${menuWeekTab === 'next' ? 'Próxima semana' : 'Semana actual'})`;
+      if (isVisible('tab-memoria') || /memoria|progreso/i.test(tabLabel)) return 'Memoria y Progreso';
+      if (isVisible('tab-chat') || /chat|junta/i.test(tabLabel)) return 'Chat · Junta Médica';
+      if (isVisible('tab-resumen') || /resumen/i.test(tabLabel)) return `Resumen (${nutriViewDay === 'tomorrow' ? 'Mañana' : 'Hoy'})`;
+      return tabLabel || 'General';
     }
 
     function selectFbChip(kind, val, btn) {
@@ -3022,8 +3529,111 @@
       document.getElementById('feedbackPopup')?.classList.remove('hidden');
     }
 
+    let fbDeployInProgress = false;
+
     function closeFeedbackModal() {
+      if (fbDeployInProgress) return;
       document.getElementById('feedbackPopup')?.classList.add('hidden');
+    }
+
+    function setFbDeployOverlay(show, title = '', detail = '', pct = 25, showReloadBtn = false, doneIcon = false) {
+      const ov = document.getElementById('fbDeployOverlay');
+      if (!ov) return;
+      ov.classList.toggle('hidden', !show);
+      if (!show) return;
+      const sp = document.getElementById('fbDeploySpinner');
+      const tEl = document.getElementById('fbDeployTitle');
+      const dEl = document.getElementById('fbDeployDetail');
+      const fEl = document.getElementById('fbDeployProgressFill');
+      const rBtn = document.getElementById('fbDeployReloadBtn');
+      if (sp) {
+        if (doneIcon) {
+          sp.className = '';
+          sp.style.cssText = 'font-size:2.4rem;line-height:1;';
+          sp.textContent = '✅';
+        } else {
+          sp.className = 'spinner-lg';
+          sp.style.cssText = '';
+          sp.textContent = '';
+        }
+      }
+      if (tEl) tEl.textContent = title;
+      if (dEl) dEl.textContent = detail;
+      if (fEl) fEl.style.width = `${Math.max(5, Math.min(100, pct))}%`;
+      if (rBtn) rBtn.classList.toggle('hidden', !showReloadBtn);
+    }
+
+    function forceCleanAppReload() {
+      try {
+        const u = new URL(window.location.href);
+        u.searchParams.set('v', String(Date.now()));
+        window.location.replace(u.toString());
+      } catch (e) {
+        window.location.reload();
+      }
+    }
+
+    async function fetchLivePageHtmlNoCache() {
+      try {
+        const base = window.location.origin + window.location.pathname;
+        const res = await fetch(`${base}?_gh_check=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) return '';
+        return await res.text();
+      } catch (e) {
+        return '';
+      }
+    }
+
+    async function waitForGitHubPagesAndReload(baselineHtml, commitSha) {
+      const startedAt = Date.now();
+      const maxWaitMs = 150000; // 2.5 min max
+      const pollMs = 4000;
+      const baseMatch = baselineHtml.match(/APP_BUILD_ID\s*=\s*['"]([^'"]+)['"]/);
+      const baseBuildId = baseMatch ? baseMatch[1] : APP_BUILD_ID;
+
+      while (Date.now() - startedAt < maxWaitMs) {
+        const elapsedSec = Math.round((Date.now() - startedAt) / 1000);
+        const pct = Math.min(92, 45 + Math.round((elapsedSec / 90) * 47));
+        setFbDeployOverlay(
+          true,
+          'Paso 2/3 · Esperando publicación en GitHub Pages...',
+          `Commit ${commitSha || 'OK'} subido. Verificando automáticamente cada 4s si la nueva versión ya está en línea (${elapsedSec}s)...`,
+          pct,
+          elapsedSec >= 20,
+          false
+        );
+        await new Promise(r => setTimeout(r, pollMs));
+        const liveHtml = await fetchLivePageHtmlNoCache();
+        if (!liveHtml) continue;
+        const liveMatch = liveHtml.match(/APP_BUILD_ID\s*=\s*['"]([^'"]+)['"]/);
+        const liveBuildId = liveMatch ? liveMatch[1] : '';
+        const buildChanged = Boolean(liveBuildId && liveBuildId !== baseBuildId);
+        const contentChanged = Boolean(baselineHtml && liveHtml.length > 1000 && liveHtml !== baselineHtml);
+        if (buildChanged || contentChanged) {
+          setFbDeployOverlay(
+            true,
+            'Paso 3/3 · ¡Nueva versión en línea!',
+            `GitHub Pages ya publicó ${liveBuildId || 'la actualización'}. Recargando Coach Guti AI automáticamente...`,
+            100,
+            false,
+            true
+          );
+          await new Promise(r => setTimeout(r, 900));
+          forceCleanAppReload();
+          return true;
+        }
+      }
+
+      setFbDeployOverlay(
+        true,
+        'Publicado en GitHub (esperando propagación)',
+        'El cambio ya quedó guardado en GitHub, pero GitHub Pages está tardando un poco más en refrescar la caché. Puedes recargar ahora.',
+        96,
+        true,
+        true
+      );
+      fbDeployInProgress = false;
+      return false;
     }
 
     async function submitFeedbackReport(btn) {
@@ -3035,10 +3645,10 @@
         nutri_day: nutriViewDay,
         plan_day: planViewDay,
         enfoque_hoy: lastDashboard?.plan_activo?.hoy?.enfoque || '',
-        version: lastDashboard?.app_version || 'v15.0'
+        version: APP_BUILD_ID
       });
 
-      setBtnLoading(btn, true, 'Guardando...');
+      setBtnLoading(btn, true);
       try {
         let attachments = [];
         const fInp = document.getElementById('fbFileInput');
@@ -3052,7 +3662,7 @@
           modulo: modulo,
           descripcion: desc,
           contexto_tecnico: ctx,
-          version_app: lastDashboard?.app_version || 'v15.0',
+          version_app: APP_BUILD_ID,
           attachments: attachments
         });
         if (d.expired) return;
@@ -3138,43 +3748,72 @@
     }
 
     async function publishStagingRelease(btn) {
-      const ok = await showAppConfirm(
-        '¿Publicar nueva versión a producción?',
-        'Se guardará respaldo automático en Drive, se actualizará GitHub Pages (index.html) y/o Apps Script (Codigo.gs), y se marcarán los reportes como solucionados.',
-        '🚀 Sí, publicar',
-        false
+      const ok = await appConfirmAsync(
+        'Se guardará respaldo automático en Drive, se actualizará GitHub Pages (index.html) y/o Apps Script (Codigo.gs), y la app se recargará sola apenas quede en línea.',
+        '🚀 ¿Publicar nueva versión a producción?'
       );
       if (!ok) return;
-      setBtnLoading(btn, true, 'Publicando...');
+      fbDeployInProgress = true;
+      setBtnLoading(btn, true);
+      setFbDeployOverlay(
+        true,
+        'Paso 1/3 · Publicando en la nube...',
+        'Creando respaldo en Drive y subiendo cambios a GitHub / Apps Script...',
+        22,
+        false,
+        false
+      );
       try {
+        const baselineHtml = await fetchLivePageHtmlNoCache();
         const d = await postApi({ action: 'publish_staging_release' });
-        if (d.expired) return;
-        if (d.ok) {
-          const r = d.deploy_result || {};
-          const parts = [];
-          if (r.github) parts.push(`GitHub commit ${r.github.commit_sha}`);
-          if (r.apps_script) parts.push(`Apps Script v${r.apps_script.version_number}${r.apps_script.deployment_updated ? ' (desplegado)' : ''}`);
-          showToast(`🚀 Publicado: ${parts.join(' · ') || 'OK'}`, 4500);
-          if (lastDashboard && d.feedback_summary) {
-            lastDashboard.feedback_summary = d.feedback_summary;
-            updateFeedbackBadgeDot(lastDashboard);
-          }
-          renderFeedbackHistory(d);
+        if (d.expired) {
+          fbDeployInProgress = false;
+          setFbDeployOverlay(false);
+          return;
         }
+        if (!d.ok) {
+          fbDeployInProgress = false;
+          setFbDeployOverlay(false);
+          showToast(`Error al publicar: ${d.error || 'revisa permisos en Apps Script / GitHub'}`, 5500);
+          return;
+        }
+        const r = d.deploy_result || {};
+        if (lastDashboard && d.feedback_summary) {
+          lastDashboard.feedback_summary = d.feedback_summary;
+          updateFeedbackBadgeDot(lastDashboard);
+        }
+        renderFeedbackHistory(d);
+
+        if (r.github) {
+          await waitForGitHubPagesAndReload(baselineHtml, r.github.commit_sha || '');
+        } else {
+          setFbDeployOverlay(
+            true,
+            '✅ Backend actualizado en Apps Script',
+            `Versión ${r.apps_script?.version_number || ''} desplegada correctamente. Recargando Coach Guti AI...`,
+            100,
+            false,
+            true
+          );
+          await new Promise(r => setTimeout(r, 1100));
+          forceCleanAppReload();
+        }
+      } catch (err) {
+        fbDeployInProgress = false;
+        setFbDeployOverlay(false);
+        showToast(`Error de red al publicar: ${err?.message || err}`, 5000);
       } finally {
         setBtnLoading(btn, false);
       }
     }
 
     async function discardStagingRelease(btn) {
-      const ok = await showAppConfirm(
-        '¿Descartar esta versión en staging?',
+      const ok = await appConfirmAsync(
         'Se limpiarán los archivos de staging/ y los reportes propuestos se marcarán como descartados.',
-        'Sí, descartar',
-        true
+        '¿Descartar esta versión en staging?'
       );
       if (!ok) return;
-      setBtnLoading(btn, true, '...');
+      setBtnLoading(btn, true);
       try {
         const d = await postApi({ action: 'discard_staging_release', reopen: false });
         if (d.expired) return;
