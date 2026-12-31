@@ -1065,11 +1065,11 @@
 
   <script>
     const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbzx8k-08F4Tx5R9iBBdcQn3j9nxTtd1X00_PJG1WgBuUKLLPHzy6KrJ7cKHoOZrjcfR/exec';
-    const APP_BUILD_ID = 'v15.5';
+    const APP_BUILD_ID = 'v15.6';
     const GOOGLE_CLIENT_ID = '25632641405-j85j7vp74sfoo8kf2d2u30s32m3g7ucs.apps.googleusercontent.com';
     const SESSION_STORAGE_KEY = 'coach_guti_session_v1';
     const TIMER_STORAGE_KEY = 'coach_timers_v2';
-    let idToken = '', pendingAction = null, lastDashboard = null, currentMealSlot = null;
+    let idToken = '', sessionToken = '', sessionExp = 0, pendingAction = null, lastDashboard = null, currentMealSlot = null;
     let planBlocksCache = [], photoFilesQueue = [], examFilesQueue = [], chatFilesQueue = [], progFilesQueue = [], woFilesQueue = [], evalFilesQueue = [], woPhotoAnalyzed = false, granularity = 'diario', rangeCode = '1W', metricMode = 'abs', chartTab = 'nutri', menuWeekTab = 'current', mealPrepBatchTab = 'tanda1', planFocusTab = 'current', woCurrentSuggestion = null, woRejectedSuggestions = [];
     let audioCtx = null;
     const timers = loadTimersState(), mealSlotsStore = {};
@@ -1103,12 +1103,22 @@
       el.innerHTML = `<strong>⚠️ Sesión expirada</strong>${escapeHtml(msg)}`;
       el.classList.remove('hidden');
     }
+    function isServerSessionValid(sTok, sExp, bufferSec = 300) {
+      if (!sTok || !sExp) return false;
+      return Date.now() < (Number(sExp) - bufferSec) * 1000;
+    }
+    function isActiveSessionValid() {
+      if (isServerSessionValid(sessionToken, sessionExp, 300)) return true;
+      if (idToken && !isTokenExpired(idToken, 45)) return true;
+      return false;
+    }
     function readStoredSession() {
       try {
         const s = JSON.parse(localStorage.getItem(SESSION_STORAGE_KEY) || 'null');
-        if (!s || !s.idToken) return null;
-        if (isTokenExpired(s.idToken, 45)) return null;
-        return s;
+        if (!s) return null;
+        if (isServerSessionValid(s.sessionToken, s.sessionExp, 300)) return s;
+        if (s.idToken && !isTokenExpired(s.idToken, 45)) return s;
+        return null;
       } catch (_) { return null; }
     }
     function writeStoredSession(credential) {
@@ -1117,13 +1127,28 @@
         const b64 = parts.length === 3 ? parts[1].replace(/-/g, '+').replace(/_/g, '/') : '';
         const pad = b64.length % 4 === 0 ? '' : '='.repeat(4 - (b64.length % 4));
         const payload = parts.length === 3 ? JSON.parse(atob(b64 + pad)) : {};
-        const s = { idToken: credential, exp: payload.exp || 0, email: payload.email || '' };
+        const s = { idToken: credential, exp: payload.exp || 0, email: payload.email || '', sessionToken: '', sessionExp: 0 };
         localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(s));
         return s;
       } catch (_) { return null; }
     }
+    function saveServerSession(newTok, newExp) {
+      if (!newTok || !newExp) return;
+      sessionToken = String(newTok);
+      sessionExp = Number(newExp);
+      try {
+        const prev = JSON.parse(localStorage.getItem(SESSION_STORAGE_KEY) || '{}');
+        localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({
+          ...prev,
+          sessionToken,
+          sessionExp
+        }));
+      } catch (_) {}
+    }
     function handleSessionExpired(reasonMsg) {
       idToken = '';
+      sessionToken = '';
+      sessionExp = 0;
       pendingAction = null;
       try { localStorage.removeItem(SESSION_STORAGE_KEY); } catch (_) {}
       closeAllOpenModals();
@@ -1136,7 +1161,7 @@
       const shell = document.getElementById('appShell');
       const isAppVisible = shell && !shell.classList.contains('hidden');
       if (!isAppVisible) return true;
-      if (!idToken || isTokenExpired(idToken, 45)) {
+      if (!isActiveSessionValid()) {
         handleSessionExpired('Tu sesión expiró automáticamente por seguridad. Inicia sesión de nuevo para continuar.');
         return false;
       }
@@ -1145,6 +1170,8 @@
     function signOutApp() {
       const prevEmail = (() => { try { return JSON.parse(localStorage.getItem(SESSION_STORAGE_KEY) || '{}').email || ''; } catch (_) { return ''; } })();
       idToken = '';
+      sessionToken = '';
+      sessionExp = 0;
       pendingAction = null;
       try { localStorage.removeItem(SESSION_STORAGE_KEY); } catch (_) {}
       if (window.google?.accounts?.id) {
@@ -1162,6 +1189,8 @@
       if (!credential) return;
       const s = writeStoredSession(credential);
       idToken = s?.idToken || credential;
+      sessionToken = '';
+      sessionExp = 0;
       pendingAction = null;
       showSessionExpiredBanner('');
       setAuthenticatedUi(true);
@@ -1186,8 +1215,10 @@
       try { hadRawSession = Boolean(localStorage.getItem(SESSION_STORAGE_KEY)); } catch (_) {}
       const stored = readStoredSession();
       if (window.google?.accounts?.id) { google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: handleCredentialResponse, auto_select: Boolean(stored), cancel_on_tap_outside: false }); renderLoginButton(); }
-      if (stored?.idToken) {
-        idToken = stored.idToken;
+      if (stored && (stored.sessionToken || stored.idToken)) {
+        idToken = stored.idToken || '';
+        sessionToken = stored.sessionToken || '';
+        sessionExp = Number(stored.sessionExp || 0);
         showSessionExpiredBanner('');
         setAuthenticatedUi(true);
         showTab('resumen', document.querySelectorAll('.tab')[0]);
@@ -1881,20 +1912,27 @@
     async function filesToTransientAttachments(files) { const out = []; for (const f of (files || [])) { if (String(f.type || '').startsWith('image/')) { const comp = await compressImage(f); if (comp) out.push(comp); } else out.push({ name: f.name, mimeType: f.type || 'application/pdf', data: await readFileB64(f) }); } return out; }
 
     async function postApi(payload, opts = {}) {
-      if (!idToken || isTokenExpired(idToken, 45)) {
+      if (!isActiveSessionValid()) {
         const isSilentRead = payload && payload.action === 'dashboard';
         handleSessionExpired(isSilentRead
           ? 'Tu sesión expiró automáticamente. Inicia sesión de nuevo para actualizar tus datos.'
           : 'Tu sesión expiró antes de completar esta acción. Inicia sesión de nuevo; tu registro o cambio NO se guardó.');
         return { ok: false, code: 'UNAUTHORIZED', expired: true };
       }
-      const res = await fetch(WEB_APP_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ ...payload, idToken }) });
+      const authBody = {};
+      if (isServerSessionValid(sessionToken, sessionExp, 60)) authBody.sessionToken = sessionToken;
+      if (idToken && !isTokenExpired(idToken, 10)) authBody.idToken = idToken;
+      const res = await fetch(WEB_APP_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ ...payload, ...authBody }) });
       const data = await res.json();
+      if (data.sessionToken && data.sessionExp) {
+        saveServerSession(data.sessionToken, data.sessionExp);
+      }
       if (data.code === 'UNAUTHORIZED') {
         const isSilentRead = payload && payload.action === 'dashboard';
+        const reasonTag = data.auth_reason ? ` (código: ${data.auth_reason})` : '';
         handleSessionExpired(isSilentRead
-          ? 'Tu sesión expiró en el servidor. Inicia sesión de nuevo para continuar.'
-          : 'Tu sesión expiró en el servidor. Inicia sesión de nuevo; tu última acción NO se guardó.');
+          ? `Tu sesión expiró en el servidor${reasonTag}. Inicia sesión de nuevo para continuar.`
+          : `Tu sesión expiró en el servidor${reasonTag}. Inicia sesión de nuevo; tu última acción NO se guardó.`);
         return { ...data, expired: true };
       }
       renderAgentConfirmation(data);
